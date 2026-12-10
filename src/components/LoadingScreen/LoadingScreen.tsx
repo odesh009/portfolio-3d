@@ -2,13 +2,20 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { useEffect, useState } from 'react';
+import { usePathname } from 'next/navigation';
 
 export default function LoadingScreen() {
+  const pathname = usePathname();
   const [isLoading, setIsLoading] = useState(true);
   const [loadingProgress, setLoadingProgress] = useState(0);
   const [shouldShow, setShouldShow] = useState(false);
 
   useEffect(() => {
+    if (pathname === '/') {
+      setIsLoading(false);
+      setShouldShow(false);
+      return;
+    }
     // Check if this is the first load in this session
     const hasLoadedBefore = sessionStorage.getItem('hasLoadedBefore');
     
@@ -85,7 +92,9 @@ export default function LoadingScreen() {
     };
 
     loadAllImages();
-  }, []);
+  }, [pathname]);
+
+  if (pathname === '/') return null;
 
   return (
     <AnimatePresence>

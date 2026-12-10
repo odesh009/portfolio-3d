@@ -2,7 +2,14 @@
 
 import { useSyncExternalStore } from 'react';
 
-export type KeyframeSectionId = 'hero' | 'signal' | 'systems' | 'cloud' | 'ground';
+export type KeyframeSectionId =
+  | 'hero'
+  | 'desk'
+  | 'rack'
+  | 'bench'
+  | 'wall'
+  | 'library'
+  | 'door';
 
 export interface SceneScrollMetrics {
   progress: number;
@@ -10,10 +17,12 @@ export interface SceneScrollMetrics {
   section: string;
   sectionProgress: Record<KeyframeSectionId, number>;
   transitions: {
-    heroToSignal: number;
-    signalToSystems: number;
-    systemsToCloud: number;
-    cloudToGround: number;
+    heroToDesk: number;
+    deskToRack: number;
+    rackToBench: number;
+    benchToWall: number;
+    wallToLibrary: number;
+    libraryToDoor: number;
   };
 }
 
@@ -26,20 +35,24 @@ interface CachedLayout {
   vh: number;
   docHeight: number;
   heroHeight: number;
-  signalTop: number;
-  systemsTop: number;
-  cloudTop: number;
-  groundTop: number;
-  groundHeight: number;
+  deskTop: number;
+  rackTop: number;
+  benchTop: number;
+  wallTop: number;
+  libraryTop: number;
+  doorTop: number;
+  doorHeight: number;
   navSections: Array<{ id: string; top: number }>;
 }
 
 const DEFAULT_SECTION_PROGRESS: Record<KeyframeSectionId, number> = {
   hero: 0,
-  signal: 0,
-  systems: 0,
-  cloud: 0,
-  ground: 0,
+  desk: 0,
+  rack: 0,
+  bench: 0,
+  wall: 0,
+  library: 0,
+  door: 0,
 };
 
 const metrics: SceneScrollMetrics = {
@@ -48,10 +61,12 @@ const metrics: SceneScrollMetrics = {
   section: 'hero',
   sectionProgress: { ...DEFAULT_SECTION_PROGRESS },
   transitions: {
-    heroToSignal: 0,
-    signalToSystems: 0,
-    systemsToCloud: 0,
-    cloudToGround: 0,
+    heroToDesk: 0,
+    deskToRack: 0,
+    rackToBench: 0,
+    benchToWall: 0,
+    wallToLibrary: 0,
+    libraryToDoor: 0,
   },
 };
 
@@ -59,11 +74,13 @@ const cachedLayout: CachedLayout = {
   vh: 900,
   docHeight: 1,
   heroHeight: 900,
-  signalTop: 900,
-  systemsTop: 1800,
-  cloudTop: 2700,
-  groundTop: 3600,
-  groundHeight: 900,
+  deskTop: 900,
+  rackTop: 1800,
+  benchTop: 2700,
+  wallTop: 3600,
+  libraryTop: 4500,
+  doorTop: 5400,
+  doorHeight: 900,
   navSections: [],
 };
 
@@ -113,11 +130,13 @@ export function refreshScrollLayout(): void {
   cachedLayout.vh = vh;
   cachedLayout.docHeight = Math.max(document.documentElement.scrollHeight - vh, 1);
   cachedLayout.heroHeight = measureSectionHeight('hero', vh);
-  cachedLayout.signalTop = measureSectionTop('signal', cachedLayout.heroHeight);
-  cachedLayout.systemsTop = measureSectionTop('systems', cachedLayout.signalTop + vh);
-  cachedLayout.cloudTop = measureSectionTop('cloud', cachedLayout.systemsTop + vh);
-  cachedLayout.groundTop = measureSectionTop('ground', cachedLayout.cloudTop + vh);
-  cachedLayout.groundHeight = measureSectionHeight('ground', vh);
+  cachedLayout.deskTop = measureSectionTop('desk', cachedLayout.heroHeight);
+  cachedLayout.rackTop = measureSectionTop('rack', cachedLayout.deskTop + vh);
+  cachedLayout.benchTop = measureSectionTop('bench', cachedLayout.rackTop + vh);
+  cachedLayout.wallTop = measureSectionTop('wall', cachedLayout.benchTop + vh);
+  cachedLayout.libraryTop = measureSectionTop('library', cachedLayout.wallTop + vh);
+  cachedLayout.doorTop = measureSectionTop('contact', cachedLayout.libraryTop + vh);
+  cachedLayout.doorHeight = measureSectionHeight('contact', vh);
 
   const sections = document.querySelectorAll<HTMLElement>('[data-nav-section]');
   const list: Array<{ id: string; top: number }> = [];
@@ -138,7 +157,6 @@ function updateMetricsFromScroll(): void {
     return;
   }
 
-  // If DOM section list wasn't populated yet (e.g. initial mount order), refresh once
   if (cachedLayout.navSections.length === 0) {
     refreshScrollLayout();
   }
@@ -148,35 +166,42 @@ function updateMetricsFromScroll(): void {
     vh,
     docHeight,
     heroHeight,
-    signalTop,
-    systemsTop,
-    cloudTop,
-    groundTop,
-    groundHeight,
+    deskTop,
+    rackTop,
+    benchTop,
+    wallTop,
+    libraryTop,
+    doorTop,
+    doorHeight,
     navSections,
   } = cachedLayout;
 
   metrics.progress = clamp01(scrollY / docHeight);
   metrics.heroProgress = clamp01(scrollY / heroHeight);
 
-  // Transition gates centered around when each section arrives in the viewport
-  const s1Start = signalTop - vh * 0.35;
-  const s2Start = systemsTop - vh * 0.35;
-  const s3Start = cloudTop - vh * 0.35;
-  const s4Start = groundTop - vh * 0.35;
-  const s4End = groundTop + groundHeight * 0.65;
+  const sDeskStart = deskTop - vh * 0.35;
+  const sRackStart = rackTop - vh * 0.35;
+  const sBenchStart = benchTop - vh * 0.35;
+  const sWallStart = wallTop - vh * 0.35;
+  const sLibraryStart = libraryTop - vh * 0.35;
+  const sDoorStart = doorTop - vh * 0.35;
+  const sDoorEnd = doorTop + doorHeight * 0.65;
 
   const blendHalf = vh * 0.28;
-  metrics.transitions.heroToSignal = smoothstep(s1Start - blendHalf, s1Start + blendHalf, scrollY);
-  metrics.transitions.signalToSystems = smoothstep(s2Start - blendHalf, s2Start + blendHalf, scrollY);
-  metrics.transitions.systemsToCloud = smoothstep(s3Start - blendHalf, s3Start + blendHalf, scrollY);
-  metrics.transitions.cloudToGround = smoothstep(s4Start - blendHalf, s4Start + blendHalf, scrollY);
+  metrics.transitions.heroToDesk = smoothstep(sDeskStart - blendHalf, sDeskStart + blendHalf, scrollY);
+  metrics.transitions.deskToRack = smoothstep(sRackStart - blendHalf, sRackStart + blendHalf, scrollY);
+  metrics.transitions.rackToBench = smoothstep(sBenchStart - blendHalf, sBenchStart + blendHalf, scrollY);
+  metrics.transitions.benchToWall = smoothstep(sWallStart - blendHalf, sWallStart + blendHalf, scrollY);
+  metrics.transitions.wallToLibrary = smoothstep(sLibraryStart - blendHalf, sLibraryStart + blendHalf, scrollY);
+  metrics.transitions.libraryToDoor = smoothstep(sDoorStart - blendHalf, sDoorStart + blendHalf, scrollY);
 
   metrics.sectionProgress.hero = metrics.heroProgress;
-  metrics.sectionProgress.signal = clamp01((scrollY - s1Start) / Math.max(s2Start - s1Start, 1));
-  metrics.sectionProgress.systems = clamp01((scrollY - s2Start) / Math.max(s3Start - s2Start, 1));
-  metrics.sectionProgress.cloud = clamp01((scrollY - s3Start) / Math.max(s4Start - s3Start, 1));
-  metrics.sectionProgress.ground = clamp01((scrollY - s4Start) / Math.max(s4End - s4Start, 1));
+  metrics.sectionProgress.desk = clamp01((scrollY - sDeskStart) / Math.max(sRackStart - sDeskStart, 1));
+  metrics.sectionProgress.rack = clamp01((scrollY - sRackStart) / Math.max(sBenchStart - sRackStart, 1));
+  metrics.sectionProgress.bench = clamp01((scrollY - sBenchStart) / Math.max(sWallStart - sBenchStart, 1));
+  metrics.sectionProgress.wall = clamp01((scrollY - sWallStart) / Math.max(sLibraryStart - sWallStart, 1));
+  metrics.sectionProgress.library = clamp01((scrollY - sLibraryStart) / Math.max(sDoorStart - sLibraryStart, 1));
+  metrics.sectionProgress.door = clamp01((scrollY - sDoorStart) / Math.max(sDoorEnd - sDoorStart, 1));
 
   const triggerY = scrollY + vh * 0.45;
   let activeSection = 'hero';
@@ -187,7 +212,7 @@ function updateMetricsFromScroll(): void {
   }
   metrics.section = activeSection;
 
-  const isScrolled = scrollY > 50;
+  const isScrolled = scrollY > 40;
   if (navSnapshot.isScrolled !== isScrolled || navSnapshot.activeSection !== activeSection) {
     navSnapshot = { isScrolled, activeSection };
     listeners.forEach((listener) => listener());

@@ -7,143 +7,71 @@ import { usePathname } from 'next/navigation';
 import { NavItem } from '@/types';
 import { useNavScrollSnapshot } from '@/lib/scrollStore';
 
-const navItems: NavItem[] = [
+const homeNavItems: NavItem[] = [
+  { label: 'Desk', href: '/#desk', heroLink: '#desk' },
+  { label: 'Rack', href: '/#rack', heroLink: '#rack' },
+  { label: 'Bench', href: '/#bench', heroLink: '#bench' },
   { label: 'Work', href: '/projects' },
-  { label: 'Stack', href: '/#signal', heroLink: '#signal' },
   { label: 'Writing', href: '/blog' },
-  { label: 'About', href: '/#about', heroLink: '#about' },
-  { label: 'Contact', href: '/contact' },
+  { label: 'Contact', href: '/#contact', heroLink: '#contact' },
 ];
 
-// Section theme colors for nav contrast
-const sectionNavColors: Record<string, {
-  text: string;
-  muted: string;
-  hover: string;
-  dot: string;
-  dotHover: string;
-}> = {
-  'hero': {
-    text: 'text-white',
-    muted: 'text-slate-300',
-    hover: 'hover:text-emerald-400',
-    dot: 'bg-slate-500',
-    dotHover: 'hover:bg-emerald-400',
-  },
-  'signal': {
-    text: 'text-white',
-    muted: 'text-slate-300',
-    hover: 'hover:text-emerald-400',
-    dot: 'bg-slate-500',
-    dotHover: 'hover:bg-emerald-400',
-  },
-  'systems': {
-    text: 'text-white',
-    muted: 'text-slate-300',
-    hover: 'hover:text-emerald-400',
-    dot: 'bg-slate-500',
-    dotHover: 'hover:bg-emerald-400',
-  },
-  'cloud': {
-    text: 'text-white',
-    muted: 'text-slate-300',
-    hover: 'hover:text-emerald-400',
-    dot: 'bg-slate-500',
-    dotHover: 'hover:bg-emerald-400',
-  },
-  'ground': {
-    text: 'text-white',
-    muted: 'text-slate-300',
-    hover: 'hover:text-emerald-400',
-    dot: 'bg-slate-500',
-    dotHover: 'hover:bg-emerald-400',
-  },
-  'work': {
-    text: 'text-white',
-    muted: 'text-slate-300',
-    hover: 'hover:text-emerald-400',
-    dot: 'bg-slate-500',
-    dotHover: 'hover:bg-emerald-400',
-  },
-  'chapter-1': {
-    text: 'text-slate-900',
-    muted: 'text-slate-700',
-    hover: 'hover:text-tech-blue-600',
-    dot: 'bg-tech-blue-400',
-    dotHover: 'hover:bg-tech-blue-600',
-  },
-  'chapter-2': {
-    text: 'text-slate-900',
-    muted: 'text-slate-700',
-    hover: 'hover:text-amber-600',
-    dot: 'bg-amber-400',
-    dotHover: 'hover:bg-amber-600',
-  },
-  'chapter-3': {
-    text: 'text-slate-900',
-    muted: 'text-slate-700',
-    hover: 'hover:text-teal-600',
-    dot: 'bg-teal-400',
-    dotHover: 'hover:bg-teal-600',
-  },
-  'chapter-4': {
-    text: 'text-slate-900',
-    muted: 'text-slate-700',
-    hover: 'hover:text-emerald-600',
-    dot: 'bg-emerald-400',
-    dotHover: 'hover:bg-emerald-600',
-  },
-  'cta': {
-    text: 'text-white',
-    muted: 'text-slate-300',
-    hover: 'hover:text-emerald-400',
-    dot: 'bg-slate-500',
-    dotHover: 'hover:bg-emerald-400',
-  },
-  'light': {
-    text: 'text-slate-900',
-    muted: 'text-slate-600',
-    hover: 'hover:text-emerald-600',
-    dot: 'bg-slate-400',
-    dotHover: 'hover:bg-emerald-600',
-  },
-};
+const subpageNavItems: NavItem[] = [
+  { label: 'Work', href: '/projects' },
+  { label: 'Writing', href: '/blog' },
+  { label: 'Photos', href: '/photography' },
+  { label: 'Contact', href: '/contact' },
+];
 
 export function Navigation() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const pathname = usePathname();
-  const isJourneyPage = pathname === '/';
-  const { isScrolled, activeSection: currentSection } = useNavScrollSnapshot();
-
-  // Get colors for current section
-  const activeSection = isJourneyPage ? currentSection : 'light';
-  const colors = sectionNavColors[activeSection] || sectionNavColors['light'];
+  const isHomePage = pathname === '/';
+  const { isScrolled } = useNavScrollSnapshot();
+  const navItems = isHomePage ? homeNavItems : subpageNavItems;
 
   return (
     <>
       <motion.nav
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-          isScrolled
-            ? `py-3 ${isJourneyPage ? 'bg-[#07090A]/80 backdrop-blur-md border-b border-[#EDEFEA]/8' : ''}`
+          isHomePage
+            ? isScrolled
+              ? 'py-2.5 bg-[#F2EFE9]/92 backdrop-blur-md border-b border-[#d8d2c7]'
+              : 'py-4 bg-transparent border-b border-[#d8d2c7]/60'
+            : isScrolled
+            ? 'py-3 bg-white/80 backdrop-blur-md border-b border-slate-200/70'
             : 'py-5'
         }`}
-        initial={{ y: -100 }}
+        initial={{ y: -80 }}
         animate={{ y: 0 }}
-        transition={{ duration: 0.5 }}
+        transition={{ duration: 0.45 }}
       >
         <div className="container mx-auto px-4 sm:px-6 md:px-8 lg:px-12 flex items-center justify-between">
           {/* Logo */}
-          <Link href={isJourneyPage ? "#hero" : "/"} className="group flex items-center gap-3">
-            <motion.div
-              className="w-10 h-10 rounded-lg bg-gradient-to-br from-tech-blue-500 to-emerald-500 flex items-center justify-center font-bold text-white shadow-md"
-              whileHover={{ scale: 1.1, rotate: 5 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              OM
-            </motion.div>
-            <span className={`hidden sm:block font-mono text-[11px] sm:text-[12px] uppercase tracking-[0.18em] font-medium transition-colors duration-500 ${colors.text} group-hover:text-emerald-500`}>
-              OM DESHMUKH
-            </span>
+          <Link href={isHomePage ? '#hero' : '/'} className="group flex items-center gap-3">
+            {isHomePage ? (
+              <>
+                <div className="w-8 h-8 rounded-md bg-[#101214] border border-[#101214] flex items-center justify-center font-mono text-xs font-semibold tracking-wider text-[#F2EFE9] transition-colors group-hover:bg-[#B87333] group-hover:border-[#B87333]">
+                  OM
+                </div>
+                <span className="hidden sm:block font-mono text-[11px] uppercase tracking-[0.18em] font-medium text-[#101214] group-hover:text-[#B87333] transition-colors">
+                  OM DESHMUKH
+                </span>
+              </>
+            ) : (
+              <>
+                <motion.div
+                  className="w-10 h-10 rounded-lg bg-gradient-to-br from-tech-blue-500 to-emerald-500 flex items-center justify-center font-bold text-white shadow-md"
+                  whileHover={{ scale: 1.1, rotate: 5 }}
+                  whileTap={{ scale: 0.95 }}
+                >
+                  OM
+                </motion.div>
+                <span className="hidden sm:block font-mono text-[11px] sm:text-[12px] uppercase tracking-[0.18em] font-medium text-slate-900 group-hover:text-emerald-600 transition-colors">
+                  OM DESHMUKH
+                </span>
+              </>
+            )}
           </Link>
 
           {/* Desktop Navigation */}
@@ -151,41 +79,28 @@ export function Navigation() {
             {navItems.map((item) => (
               <Link
                 key={item.href}
-                href={isJourneyPage && item.heroLink ? item.heroLink : item.href}
-                className={`relative px-4 py-2 text-sm font-medium transition-colors duration-500 ${colors.muted} ${colors.hover} group`}
+                href={isHomePage && item.heroLink ? item.heroLink : item.href}
+                className={
+                  isHomePage
+                    ? 'relative px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-[#6f6a63] hover:text-[#101214] transition-colors group'
+                    : 'relative px-4 py-2 text-sm font-medium text-slate-600 hover:text-emerald-600 transition-colors group'
+                }
               >
                 {item.label}
-                <motion.span
-                  className="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-gradient-to-r from-tech-blue-500 to-emerald-500 group-hover:w-full transition-all duration-300"
-                  layoutId="navUnderline"
-                />
+                {isHomePage && (
+                  <span className="absolute bottom-0 left-3.5 right-3.5 h-px bg-[#B87333] scale-x-0 group-hover:scale-x-100 transition-transform origin-left duration-200" />
+                )}
               </Link>
             ))}
           </div>
 
-          {/* Section Progress Indicator - Only on Journey Page */}
-          {isJourneyPage && (
-            <div className="hidden md:flex items-center gap-2">
-              {(['signal', 'systems', 'cloud', 'ground'] as const).map((secId) => {
-                const isActive = currentSection === secId;
-                return (
-                  <motion.a
-                    key={secId}
-                    href={`#${secId}`}
-                    className={`w-2 h-2 rounded-full transition-colors duration-300 ${
-                      isActive ? 'bg-[#3DDC84] scale-125' : `${colors.dot} ${colors.dotHover}`
-                    }`}
-                    whileHover={{ scale: 1.5 }}
-                    title={secId}
-                  />
-                );
-              })}
-            </div>
-          )}
-
           {/* Mobile Menu Button */}
           <button
-            className={`md:hidden p-2 transition-colors duration-500 ${colors.muted} ${colors.hover}`}
+            className={`md:hidden p-2 transition-colors ${
+              isHomePage
+                ? 'text-[#101214] hover:text-[#B87333]'
+                : 'text-slate-600 hover:text-emerald-600'
+            }`}
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             aria-label="Toggle menu"
           >
@@ -229,7 +144,9 @@ export function Navigation() {
             exit={{ opacity: 0 }}
           >
             <motion.div
-              className="absolute inset-0 bg-slate-950/95 backdrop-blur-lg"
+              className={`absolute inset-0 backdrop-blur-lg ${
+                isHomePage ? 'bg-[#F2EFE9]/96' : 'bg-slate-950/95'
+              }`}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
@@ -246,33 +163,21 @@ export function Navigation() {
                   initial={{ opacity: 0, x: -20 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -20 }}
-                  transition={{ delay: idx * 0.1 }}
+                  transition={{ delay: idx * 0.06 }}
                 >
                   <Link
-                    href={isJourneyPage && item.heroLink ? item.heroLink : item.href}
-                    className="text-2xl font-semibold text-slate-100 hover:text-emerald-400 transition-colors"
+                    href={isHomePage && item.heroLink ? item.heroLink : item.href}
+                    className={
+                      isHomePage
+                        ? 'font-mono text-lg uppercase tracking-[0.18em] text-[#101214] hover:text-[#B87333] transition-colors'
+                        : 'text-2xl font-semibold text-slate-100 hover:text-emerald-400 transition-colors'
+                    }
                     onClick={() => setIsMobileMenuOpen(false)}
                   >
                     {item.label}
                   </Link>
                 </motion.div>
               ))}
-
-              {/* Section links in mobile - Only on Journey Page */}
-              {isJourneyPage && (
-                <div className="flex gap-4 mt-8">
-                  {(['signal', 'systems', 'cloud', 'ground'] as const).map((secId, idx) => (
-                    <a
-                      key={secId}
-                      href={`#${secId}`}
-                      className="w-10 h-10 rounded-full bg-slate-800/50 backdrop-blur-sm flex items-center justify-center text-slate-300 hover:text-emerald-400 border border-slate-700 transition-colors"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    >
-                      {idx + 1}
-                    </a>
-                  ))}
-                </div>
-              )}
             </motion.div>
           </motion.div>
         )}

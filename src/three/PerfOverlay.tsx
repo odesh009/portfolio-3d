@@ -28,7 +28,7 @@ export function PerfProbe({
   const framesRef = useRef(0);
   const lastSampleRef = useRef(0);
 
-  // Priority 2 runs after EffectComposer (priority 1) completes all passes
+  // Default priority 0 so R3F's built-in render loop stays active; reads stats from previous frame
   useFrame(() => {
     if (!enabled) return;
 
@@ -57,7 +57,7 @@ export function PerfProbe({
       framesRef.current = 0;
       lastSampleRef.current = now;
     }
-  }, 2);
+  });
 
   return null;
 }
@@ -76,21 +76,25 @@ export function PerfOverlay({
   return (
     <div
       ref={overlayRef}
-      className="fixed bottom-4 right-4 z-50 pointer-events-none select-none rounded-md border border-[#3DDC84]/25 bg-[#07090A]/85 px-3 py-2 font-mono text-[11px] leading-relaxed text-[#EDEFEA]/85 backdrop-blur-sm"
+      style={{ right: 16, bottom: 16, fontSize: 10 }}
+      className="fixed z-50 pointer-events-none select-none whitespace-nowrap rounded border border-[#d8d2c7] bg-[#F2EFE9]/92 px-2.5 py-1 font-mono text-[10px] leading-none text-[#101214] backdrop-blur-sm"
       aria-hidden="true"
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-1.5">
         <span>
-          FPS <strong data-perf="fps" className="text-[#3DDC84]">0</strong>
+          FPS <strong data-perf="fps" className="text-[#101214]">0</strong>
         </span>
+        <span aria-hidden="true">·</span>
         <span>
-          CALLS <strong data-perf="calls" className="text-[#E0A46A]">0</strong>
+          CALLS <strong data-perf="calls" className="text-[#B87333]">0</strong>
         </span>
+        <span aria-hidden="true">·</span>
         <span>
-          TRIS <strong data-perf="tris">0</strong>
+          TRI <strong data-perf="tris">0</strong>
         </span>
+        <span aria-hidden="true">·</span>
         <span>
-          TIER <strong className="uppercase text-[#3DDC84]">{tier}</strong>
+          TIER <strong className="uppercase text-[#2F5BFF]">{tier}</strong>
         </span>
       </div>
     </div>

@@ -73,16 +73,18 @@ async function ensureDevServer() {
 
 async function waitForCanvasFrame(page) {
   await page.waitForSelector('canvas', { state: 'attached', timeout: 35_000 });
-  await page.waitForFunction(
-    () => {
-      const callsEl = document.querySelector('[data-perf="calls"]');
-      return callsEl && Number(callsEl.textContent || '0') > 0;
-    },
-    { timeout: 35_000 }
-  ).catch(() => {
-    console.warn('[shots] PerfOverlay did not populate non-zero CALLS within 35s');
-  });
-  await page.waitForTimeout(2500);
+  await page
+    .waitForFunction(
+      () => {
+        const callsEl = document.querySelector('[data-perf="calls"]');
+        return callsEl && Number(callsEl.textContent || '0') > 0;
+      },
+      { timeout: 35_000 }
+    )
+    .catch(() => {
+      console.warn('[shots] PerfOverlay did not populate non-zero CALLS within 35s');
+    });
+  await page.waitForTimeout(3200);
 }
 
 async function readPerf(page) {
@@ -90,7 +92,8 @@ async function readPerf(page) {
     fps: document.querySelector('[data-perf="fps"]')?.textContent ?? 'n/a',
     calls: document.querySelector('[data-perf="calls"]')?.textContent ?? 'n/a',
     tris: document.querySelector('[data-perf="tris"]')?.textContent ?? 'n/a',
-    tier: document.querySelector('[data-perf="tris"]')?.parentElement?.parentElement?.textContent ?? '',
+    tier:
+      document.querySelector('[data-perf="tris"]')?.parentElement?.parentElement?.textContent ?? '',
   }));
 }
 
@@ -120,7 +123,11 @@ async function main() {
     const page = await context.newPage();
     page.on('console', (msg) => {
       const text = msg.text();
-      if (text.includes('[SeedFraming]') || msg.type() === 'error') {
+      if (
+        text.includes('[StudioFraming]') ||
+        text.includes('[scene]') ||
+        msg.type() === 'error'
+      ) {
         console.log(`[browser:${msg.type()}] ${text}`);
       }
     });
@@ -128,88 +135,101 @@ async function main() {
       console.error('[browser:pageerror]', err.message);
     });
 
-    console.log(`[shots] Navigating to hero (${targetUrl}, 1440x900)...`);
+    // 1. Studio Hero (1440x900)
+    console.log(`[shots] Navigating to studio hero (${targetUrl}, 1440x900)...`);
     await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await waitForCanvasFrame(page);
 
-    const heroLayout = await page.evaluate(() => {
-      const h1 = document.querySelector('#hero h1');
-      const strip = document.querySelector('#hero')?.innerText ?? '';
-      const rect = h1?.getBoundingClientRect();
-      const cs = h1 ? getComputedStyle(h1) : null;
-      const lineHeight = cs ? parseFloat(cs.lineHeight) : 0;
-      const lines = rect && lineHeight ? Math.round(rect.height / lineHeight) : 0;
+    const heroCheck = await page.evaluate(() => {
+      const nav = document.querySelector('nav');
+      const heroCopy = document.querySelector('#hero [data-hero-card]');
+      const navRect = nav?.getBoundingClientRect();
+      const copyRect = heroCopy?.getBoundingClientRect();
       return {
-        h1Lines: lines,
-        h1Width: rect ? Math.round(rect.width) : 0,
-        hasReadouts: strip.includes('BASE') && strip.includes('STACK'),
+        navBottom: navRect ? Math.round(navRect.bottom) : 0,
+        copyTop: copyRect ? Math.round(copyRect.top) : 0,
+        copyClearsNav: navRect && copyRect ? copyRect.top >= navRect.bottom : false,
       };
     });
-    console.log('[shots] Hero layout:', heroLayout);
+    console.log('[shots] Hero layout:', heroCheck);
     console.log('[shots] Hero perf:', await readPerf(page));
-    await page.screenshot({ path: path.join(SHOTS_DIR, 'hero.png'), animations: 'disabled', timeout: 60_000 });
+    await page.screenshot({
+      path: path.join(SHOTS_DIR, 'studio-hero.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
 
-    // Check 1280x800 hero framing & headline clearance
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await page.waitForTimeout(1500);
-    await page.screenshot({ path: path.join(SHOTS_DIR, 'hero-1280.png'), animations: 'disabled', timeout: 60_000 });
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.waitForTimeout(1000);
-
-    // Scroll to signal centered
+    // 2. Studio Desk beat 01 (1440x900)
     await page.evaluate(() => {
-      const el = document.getElementById('signal');
+      const el = document.getElementById('desk');
       if (el) {
-        const y = el.getBoundingClientRect().top + window.scrollY - (window.innerHeight - el.offsetHeight) / 2;
+        const y =
+          el.getBoundingClientRect().top +
+          window.scrollY -
+          (window.innerHeight - el.offsetHeight) / 2;
         window.scrollTo({ top: Math.max(0, y), behavior: 'instant' });
       }
     });
-    await page.waitForTimeout(3500);
-    const signalLayout = await page.evaluate(() => {
-      const card = document.querySelector('#signal > div > div');
+    await page.waitForTimeout(3000);
+    const deskCheck = await page.evaluate(() => {
+      const card = document.querySelector('#desk > div > div');
       const nav = document.querySelector('nav');
       const cardRect = card?.getBoundingClientRect();
       const navRect = nav?.getBoundingClientRect();
       return {
         cardTop: cardRect ? Math.round(cardRect.top) : 0,
+        cardLeft: cardRect ? Math.round(cardRect.left) : 0,
         navBottom: navRect ? Math.round(navRect.bottom) : 0,
         clearsNav: cardRect && navRect ? cardRect.top >= navRect.bottom : false,
       };
     });
-    console.log('[shots] Signal layout:', signalLayout);
-    console.log('[shots] Signal perf:', await readPerf(page));
-    await page.screenshot({ path: path.join(SHOTS_DIR, 'signal.png'), animations: 'disabled', timeout: 60_000 });
+    console.log('[shots] Desk layout:', deskCheck);
+    console.log('[shots] Desk perf:', await readPerf(page));
+    await page.screenshot({
+      path: path.join(SHOTS_DIR, 'studio-desk.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
 
-    // Scroll to systems centered
+    // 3. Studio Rack beat 02 (1440x900)
     await page.evaluate(() => {
-      const el = document.getElementById('systems');
+      const el = document.getElementById('rack');
       if (el) {
-        const y = el.getBoundingClientRect().top + window.scrollY - (window.innerHeight - el.offsetHeight) / 2;
+        const y =
+          el.getBoundingClientRect().top +
+          window.scrollY -
+          (window.innerHeight - el.offsetHeight) / 2;
         window.scrollTo({ top: Math.max(0, y), behavior: 'instant' });
       }
     });
-    await page.waitForTimeout(3500);
-    console.log('[shots] Systems perf:', await readPerf(page));
-    await page.screenshot({ path: path.join(SHOTS_DIR, 'systems.png'), animations: 'disabled', timeout: 60_000 });
-
-    // Scroll stress check (20 consecutive scroll dispatches in-page to avoid IPC contention)
-    const scrollStats = await page.evaluate(async () => {
-      window.scrollTo({ top: 0, behavior: 'instant' });
-      const t0 = performance.now();
-      for (let i = 1; i <= 20; i++) {
-        window.scrollTo({ top: i * 120, behavior: 'instant' });
-        await new Promise((r) => setTimeout(r, 16));
-      }
-      return { elapsedMs: Math.round(performance.now() - t0) };
+    await page.waitForTimeout(3000);
+    const rackCheck = await page.evaluate(() => {
+      const card = document.querySelector('#rack > div > div');
+      const nav = document.querySelector('nav');
+      const cardRect = card?.getBoundingClientRect();
+      const navRect = nav?.getBoundingClientRect();
+      return {
+        cardTop: cardRect ? Math.round(cardRect.top) : 0,
+        cardRight: cardRect ? Math.round(cardRect.right) : 0,
+        navBottom: navRect ? Math.round(navRect.bottom) : 0,
+        clearsNav: cardRect && navRect ? cardRect.top >= navRect.bottom : false,
+      };
     });
-    console.log('[shots] 20x scroll loop:', scrollStats, 'perf:', await readPerf(page));
+    console.log('[shots] Rack layout:', rackCheck);
+    console.log('[shots] Rack perf:', await readPerf(page));
+    await page.screenshot({
+      path: path.join(SHOTS_DIR, 'studio-rack.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
     await page.evaluate(() => {
       Object.defineProperty(document, 'hidden', { value: true, configurable: true });
       document.dispatchEvent(new Event('visibilitychange'));
     });
     await Promise.race([context.close(), new Promise((r) => setTimeout(r, 1500))]);
 
-    // Mobile hero 390x844
+    // 4. Mobile studio hero (390x844)
     const mobileCtx = await browser.newContext({
       viewport: { width: 390, height: 844 },
       deviceScaleFactor: 1,
@@ -218,11 +238,15 @@ async function main() {
       sessionStorage.setItem('hasLoadedBefore', 'true');
     });
     const mobilePage = await mobileCtx.newPage();
-    console.log(`[shots] Navigating to mobile hero (${targetUrl}, 390x844)...`);
+    console.log(`[shots] Navigating to studio mobile (${targetUrl}, 390x844)...`);
     await mobilePage.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await waitForCanvasFrame(mobilePage);
-    console.log('[shots] Mobile hero perf:', await readPerf(mobilePage));
-    await mobilePage.screenshot({ path: path.join(SHOTS_DIR, 'mobile-hero.png'), animations: 'disabled', timeout: 60_000 });
+    console.log('[shots] Mobile perf:', await readPerf(mobilePage));
+    await mobilePage.screenshot({
+      path: path.join(SHOTS_DIR, 'studio-mobile.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
 
     await mobilePage.evaluate(() => {
       Object.defineProperty(document, 'hidden', { value: true, configurable: true });

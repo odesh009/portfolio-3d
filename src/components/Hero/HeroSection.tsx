@@ -2,121 +2,114 @@
 
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { useRef } from 'react';
+import Image from 'next/image';
 import Link from 'next/link';
-import { homeContent } from '@/lib/homeContent';
+import { worldContent } from '@/lib/worldContent';
 
 const EXPO_OUT = [0.16, 1, 0.3, 1] as const;
 
 export function HeroSection() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const { hero } = homeContent;
+  const { hero } = worldContent;
+
+  const commaIdx = hero.role.indexOf(',');
+  const rolePrimary = commaIdx >= 0 ? hero.role.slice(0, commaIdx).trim() : hero.role;
+  const roleSecondary =
+    commaIdx >= 0
+      ? hero.role
+          .slice(commaIdx + 1)
+          .split(',')
+          .map((part) => part.trim())
+          .filter(Boolean)
+          .join(' · ')
+      : '';
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ['start start', 'end start'],
   });
 
-  const opacity = useTransform(scrollYProgress, [0, 0.65], [1, 0]);
-  const translateY = useTransform(scrollYProgress, [0, 0.65], [0, -28]);
+  const opacity = useTransform(scrollYProgress, [0, 0.6], [1, 0]);
+  const translateY = useTransform(scrollYProgress, [0, 0.6], [0, -24]);
 
   return (
     <div
       ref={containerRef}
       id="hero"
       data-nav-section="hero"
-      className="relative min-h-[115vh] w-full flex items-stretch"
+      className="relative min-h-[115vh] w-full flex items-stretch pointer-events-none"
     >
-      {/* Readability scrim: left-weighted on desktop so the Seed at ~58% stays bright and clear */}
-      <div
-        className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#07090A]/75 via-[#07090A]/45 to-[#07090A]/80 md:bg-[linear-gradient(90deg,rgba(7,9,10,0.82)_0%,rgba(7,9,10,0.44)_36%,rgba(7,9,10,0)_54%)]"
-        aria-hidden="true"
-      />
-
-      {/* Sticky hero frame fits inside 100vh with generous header clearance & lower-left readout strip */}
-      <div className="sticky top-0 flex h-screen min-h-[680px] w-full flex-col justify-between">
-        <div className="flex-1 flex items-center">
-          <motion.div
-            className="relative z-10 container mx-auto px-4 sm:px-6 md:px-8 lg:px-12 pt-24 pb-4"
-            style={{ opacity, y: translateY }}
-          >
-            <div className="w-full md:max-w-[540px] text-left">
-              {/* Role & identity eyebrow */}
-              <motion.div
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 max-w-[44ch] font-mono text-[11px] sm:text-[12px] uppercase tracking-[0.18em] text-[#EDEFEA]/72 mb-4"
-                initial={{ opacity: 0.9, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.65, ease: EXPO_OUT }}
-              >
-                <span className="inline-flex items-center gap-2 text-[#3DDC84]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#3DDC84]" />
-                  {hero.name}
-                </span>
-                <span className="text-[#EDEFEA]/30">/</span>
-                <span className="text-[#EDEFEA]/65">{hero.role}</span>
-              </motion.div>
-
-              {/* Headline: capped measure so it reads as a composed 3-4 line column at 1440px */}
-              <motion.h1
-                className="font-semibold mb-5 text-[#EDEFEA] max-w-[540px] text-[clamp(2rem,3.1vw,3rem)] leading-[1.06] tracking-[-0.02em]"
-                initial={{ opacity: 0.95, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.75, ease: EXPO_OUT }}
-              >
-                {hero.headline}
-              </motion.h1>
-
-              {/* Sub */}
-              <motion.p
-                className="text-[16px] sm:text-[17px] text-[#EDEFEA]/74 max-w-[46ch] mb-7 leading-[1.65]"
-                initial={{ opacity: 0.95, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.8, delay: 0.08, ease: EXPO_OUT }}
-              >
-                {hero.sub}
-              </motion.p>
-
-              {/* CTAs */}
-              <motion.div
-                className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full sm:w-auto"
-                initial={{ opacity: 0.95, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.85, delay: 0.14, ease: EXPO_OUT }}
-              >
-                <Link
-                  href={hero.primaryCta.href}
-                  className="w-full sm:w-auto px-7 py-3 min-h-[44px] flex items-center justify-center rounded-full bg-[#3DDC84] text-[#07090A] font-semibold transition-colors duration-300 hover:bg-[#E0A46A] text-sm sm:text-base whitespace-nowrap"
-                >
-                  {hero.primaryCta.label}
-                </Link>
-                <Link
-                  href={hero.secondaryCta.href}
-                  className="w-full sm:w-auto px-7 py-3 min-h-[44px] flex items-center justify-center rounded-full bg-[#0F1A16]/85 text-[#EDEFEA] font-medium border border-[#B87333]/40 hover:border-[#E0A46A] transition-colors duration-300 text-sm sm:text-base whitespace-nowrap"
-                >
-                  {hero.secondaryCta.label}
-                </Link>
-              </motion.div>
-            </div>
-          </motion.div>
-        </div>
-
-        {/* Mono instrument strip pinned to lower-left of the hero inside the first viewport */}
+      {/* Sticky lower-viewport copy & mono stat strip positioned below the giant type */}
+      <div className="sticky top-0 flex h-screen min-h-[680px] w-full flex-col justify-end">
         <motion.div
-          className="relative z-10 w-full pb-5 sm:pb-7"
-          style={{ opacity }}
-          initial={{ opacity: 0.85, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.85, delay: 0.2, ease: EXPO_OUT }}
+          className="relative z-10 w-full pb-8"
+          style={{ opacity, y: translateY }}
         >
           <div className="container mx-auto px-4 sm:px-6 md:px-8 lg:px-12">
-            <div className="w-full md:max-w-[min(660px,52vw)] border-t border-b border-[#EDEFEA]/12 bg-[#07090A]/72">
-              <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#EDEFEA]/12">
-                {hero.readouts.map((item) => (
-                  <div
-                    key={item.key}
-                    className="flex flex-col gap-0.5 px-3 py-2.5 font-mono text-[11px] tracking-[0.12em]"
+            {/* Narrow bottom-left copy column clear of the 3D desk & monitors */}
+            <motion.div
+              data-hero-card
+              className="pointer-events-auto mb-5 w-full max-w-[420px] rounded-xl border border-[#d8d2c7] bg-[#F2EFE9]/92 p-4 sm:p-5 backdrop-blur-sm"
+              initial={{ opacity: 0.9, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, ease: EXPO_OUT }}
+            >
+              <div className="flex items-center gap-3 mb-2.5">
+                <Image
+                  src="/images/portrait/om-portrait-512.jpg"
+                  alt="Om Deshmukh"
+                  width={34}
+                  height={34}
+                  className="h-8 w-8 rounded-full object-cover border border-[#B87333]/60 shrink-0"
+                />
+                <div className="min-w-0 font-mono uppercase leading-snug">
+                  <div className="flex items-center gap-1.5 whitespace-nowrap text-[10px] sm:text-[11px] tracking-[0.1em] sm:tracking-[0.14em] text-[#101214]">
+                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#3DDC84] shrink-0" />
+                    <span>{rolePrimary}</span>
+                  </div>
+                  {roleSecondary && (
+                    <div className="mt-0.5 pl-3 text-[10px] tracking-[0.14em] text-[#6f6a63]">
+                      {roleSecondary}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <p className="text-[15.5px] text-[#6f6a63] leading-[1.6] mb-4">
+                {hero.sub}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-2.5">
+                {hero.ctas.map((cta, idx) => (
+                  <Link
+                    key={cta.href}
+                    href={cta.href}
+                    className={
+                      idx === 0
+                        ? 'inline-flex items-center justify-center rounded-full bg-[#101214] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F2EFE9] hover:bg-[#B87333] transition-colors'
+                        : 'inline-flex items-center justify-center rounded-full border border-[#d8d2c7] bg-[#F2EFE9] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#101214] hover:border-[#101214] transition-colors'
+                    }
                   >
-                    <span className="text-[#E0A46A]/85 uppercase">{item.key}</span>
-                    <span className="text-[#EDEFEA]/85 truncate">{item.value}</span>
+                    {cta.label}
+                  </Link>
+                ))}
+              </div>
+            </motion.div>
+
+            {/* Mono stat strip along the bottom */}
+            <div className="pointer-events-auto w-full border-t border-b border-[#d8d2c7] bg-[#F2EFE9]/92 backdrop-blur-sm">
+              <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-[#d8d2c7]">
+                {hero.stats.map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="flex items-baseline justify-between sm:justify-start sm:gap-3 px-3.5 py-2.5 font-mono"
+                  >
+                    <span className="text-sm sm:text-base font-semibold text-[#101214] tabular-nums">
+                      {stat.value}
+                    </span>
+                    <span className="text-[10px] sm:text-[11px] uppercase tracking-[0.12em] text-[#6f6a63] truncate">
+                      {stat.label}
+                    </span>
                   </div>
                 ))}
               </div>
