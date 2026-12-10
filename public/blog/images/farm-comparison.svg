@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="800px" height="500px" viewBox="0 0 800 500">
+<defs/>
+<g>
+<!-- Title -->
+<text x="400" y="25" font-family="Inter, system-ui, sans-serif" font-size="22" font-weight="bold" text-anchor="middle" fill="#1e293b">The Smart Farm Journey</text>
+
+<!-- Traditional Farm Side -->
+<rect x="30" y="60" width="350" height="400" rx="12" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+<text x="205" y="85" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="600" text-anchor="middle" fill="#92400e">🌾 Traditional Farming</text>
+
+<!-- Traditional farming icons -->
+<text x="100" y="130" font-family="Inter, system-ui, sans-serif" font-size="40">🚜</text>
+<text x="85" y="165" font-family="Inter, system-ui, sans-serif" font-size="12" text-anchor="middle" fill="#78350f">Manual work</text>
+
+<text x="200" y="130" font-family="Inter, system-ui, sans-serif" font-size="40">💭</text>
+<text x="195" y="165" font-family="Inter, system-ui, sans-serif" font-size="12" text-anchor="middle" fill="#78350f">Guesswork</text>
+
+<text x="310" y="130" font-family="Inter, system-ui, sans-serif" font-size="40">💧</text>
+<text x="300" y="165" font-family="Inter, system-ui, sans-serif" font-size="12" text-anchor="middle" fill="#78350f">Water waste</text>
+
+<!-- Traditional challenges -->
+<rect x="60" y="190" width="290" height="250" rx="8" fill="#ffffff" stroke="#fbbf24" stroke-width="1"/>
+<text x="205" y="215" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="600" text-anchor="middle" fill="#92400e">Challenges:</text>
+
+<text x="80" y="245" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#78350f">❌ Can't predict weather</text>
+<text x="80" y="270" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#78350f">❌ Don't know soil health</text>
+<text x="80" y="295" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#78350f">❌ Water entire field</text>
+<text x="80" y="320" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#78350f">❌ Pests spread before noticed</text>
+<text x="80" y="345" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#78350f">❌ Unsure when to harvest</text>
+<text x="80" y="370" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#78350f">❌ Hard physical work</text>
+<text x="80" y="395" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#78350f">❌ Unpredictable results</text>
+
+<!-- Smart Farm Side -->
+<rect x="420" y="60" width="350" height="400" rx="12" fill="#dcfce7" stroke="#10b981" stroke-width="2"/>
+<text x="595" y="85" font-family="Inter, system-ui, sans-serif" font-size="16" font-weight="600" text-anchor="middle" fill="#065f46">🤖 Smart Farming</text>
+
+<!-- Smart farming icons -->
+<text x="490" y="130" font-family="Inter, system-ui, sans-serif" font-size="40">🛰️</text>
+<text x="480" y="165" font-family="Inter, system-ui, sans-serif" font-size="12" text-anchor="middle" fill="#047857">AI + Sensors</text>
+
+<text x="590" y="130" font-family="Inter, system-ui, sans-serif" font-size="40">📱</text>
+<text x="585" y="165" font-family="Inter, system-ui, sans-serif" font-size="12" text-anchor="middle" fill="#047857">Data insights</text>
+
+<text x="700" y="130" font-family="Inter, system-ui, sans-serif" font-size="40">💚</text>
+<text x="690" y="165" font-family="Inter, system-ui, sans-serif" font-size="12" text-anchor="middle" fill="#047857">Save resources</text>
+
+<!-- Smart benefits -->
+<rect x="450" y="190" width="290" height="250" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="1"/>
+<text x="595" y="215" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="600" text-anchor="middle" fill="#065f46">Benefits:</text>
+
+<text x="470" y="245" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#047857">✅ AI predicts weather patterns</text>
+<text x="470" y="270" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#047857">✅ Sensors check soil health 24/7</text>
+<text x="470" y="295" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#047857">✅ Water only dry spots</text>
+<text x="470" y="320" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#047857">✅ Drones spot pests early</text>
+<text x="470" y="345" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#047857">✅ AI tells best harvest time</text>
+<text x="470" y="370" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#047857">✅ Robots help with work</text>
+<text x="470" y="395" font-family="Inter, system-ui, sans-serif" font-size="12" fill="#047857">✅ Better crops, less waste</text>
+
+<!-- Arrow from traditional to smart -->
+<path d="M 380 260 L 420 260" stroke="#10b981" stroke-width="3" fill="none" marker-end="url(#arrowhead)"/>
+<text x="400" y="250" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="600" text-anchor="middle" fill="#10b981">Transform!</text>
+
+<!-- Arrow markers -->
+<defs>
+  <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+    <polygon points="0 0, 10 3, 0 6" fill="#10b981"/>
+  </marker>
+</defs>
+</g>
+</svg>

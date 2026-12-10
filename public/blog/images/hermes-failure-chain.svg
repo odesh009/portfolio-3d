@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="300" viewBox="0 0 900 300">
+<text x="450" y="32" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="bold" text-anchor="middle" fill="#1e293b">A Failure That Looked Like Success</text>
+<rect x="30" y="70" width="180" height="86" rx="10" fill="#fff7ed" stroke="#f97316" stroke-width="2"/>
+<text x="120" y="100" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#7c2d12">stale process env</text>
+<text x="120" y="124" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="400" text-anchor="middle" fill="#475569">provider never initialised</text>
+<rect x="250" y="70" width="180" height="86" rx="10" fill="#fff7ed" stroke="#f97316" stroke-width="2"/>
+<text x="340" y="100" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#7c2d12">prefetch runs anyway</text>
+<text x="340" y="124" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="400" text-anchor="middle" fill="#475569">waits for the last write</text>
+<rect x="470" y="70" width="180" height="86" rx="10" fill="#fef3c7" stroke="#f59e0b" stroke-width="2"/>
+<text x="560" y="100" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#92400e">10s drain timeout</text>
+<text x="560" y="124" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="400" text-anchor="middle" fill="#475569">the wait expires</text>
+<rect x="690" y="70" width="180" height="86" rx="10" fill="#fef2f2" stroke="#ef4444" stroke-width="2"/>
+<text x="780" y="100" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#991b1b">operation dropped</text>
+<text x="780" y="124" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="400" text-anchor="middle" fill="#475569">silently, no retry, no log</text>
+<path d="M 210 113 L 246 113" stroke="#ef4444" stroke-width="2" fill="none" marker-end="url(#r)"/>
+<path d="M 430 113 L 466 113" stroke="#ef4444" stroke-width="2" fill="none" marker-end="url(#r)"/>
+<path d="M 650 113 L 686 113" stroke="#ef4444" stroke-width="2" fill="none" marker-end="url(#r)"/>
+<rect x="150" y="190" width="600" height="58" rx="10" fill="#1e293b" stroke="#1e293b" stroke-width="0"/>
+<text x="450" y="214" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="600" text-anchor="middle" fill="#f8fafc">Fast responses. No errors. Nothing remembered.</text>
+<text x="450" y="234" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="400" text-anchor="middle" fill="#cbd5e1">A silent timeout is worse than a crash, because a crash gets fixed.</text>
+<defs><marker id="r" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><polygon points="0 0, 10 3, 0 6" fill="#ef4444"/></marker></defs>
+</svg>

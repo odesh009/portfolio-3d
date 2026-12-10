@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="380" viewBox="0 0 900 380">
+  <text x="450" y="30" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="bold" text-anchor="middle" fill="#1e293b">From a working demo to a funded build: five gates, one page each</text>
+
+  <defs>
+    <marker id="arrow2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#0284c7"/>
+    </marker>
+  </defs>
+
+  <!-- demo -->
+  <rect x="330" y="58" width="240" height="54" rx="10" fill="#f1f5f9" stroke="#64748b" stroke-width="2"/>
+  <text x="450" y="80" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="#334155">A working demo</text>
+  <text x="450" y="99" font-family="Inter, system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#64748b">proves it can happen once</text>
+
+  <path d="M 450 114 L 450 146" stroke="#0284c7" stroke-width="2" fill="none" marker-end="url(#arrow2)"/>
+
+  <!-- gate band -->
+  <rect x="28" y="152" width="844" height="118" rx="10" fill="#f8fafc" stroke="#0284c7" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="44" y="172" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="700" text-anchor="start" fill="#0284c7">READINESS GATE — TWO WEEKS, FIVE ARTIFACTS</text>
+
+  <!-- five gate cards -->
+  <rect x="44" y="182" width="152" height="72" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="120" y="204" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" fill="#0c4a6e">1  Task cost</text>
+  <text x="120" y="222" font-family="Inter, system-ui, sans-serif" font-size="9.5" text-anchor="middle" fill="#475569">attempts per</text>
+  <text x="120" y="236" font-family="Inter, system-ui, sans-serif" font-size="9.5" text-anchor="middle" fill="#475569">completed task</text>
+
+  <rect x="208" y="182" width="152" height="72" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="284" y="204" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" fill="#0c4a6e">2  One trace</text>
+  <text x="284" y="222" font-family="Inter, system-ui, sans-serif" font-size="9.5" text-anchor="middle" fill="#475569">a bad run,</text>
+  <text x="284" y="236" font-family="Inter, system-ui, sans-serif" font-size="9.5" text-anchor="middle" fill="#475569">step by step</text>
+
+  <rect x="372" y="182" width="152" height="72" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="448" y="204" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" fill="#0c4a6e">3  Failure gates</text>
+  <text x="448" y="222" font-family="Inter, system-ui, sans-serif" font-size="9.5" text-anchor="middle" fill="#475569">radius, undo,</text>
+  <text x="448" y="236" font-family="Inter, system-ui, sans-serif" font-size="9.5" text-anchor="middle" fill="#475569">approval per action</text>
+
+  <rect x="536" y="182" width="152" height="72" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="612" y="204" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" fill="#0c4a6e">4  Data flow</text>
+  <text x="612" y="222" font-family="Inter, system-ui, sans-serif" font-size="9.5" text-anchor="middle" fill="#475569">every boundary</text>
+  <text x="612" y="236" font-family="Inter, system-ui, sans-serif" font-size="9.5" text-anchor="middle" fill="#475569">and retention rule</text>
+
+  <rect x="700" y="182" width="152" height="72" rx="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="1.5"/>
+  <text x="776" y="204" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="600" text-anchor="middle" fill="#0c4a6e">5  Eval set</text>
+  <text x="776" y="222" font-family="Inter, system-ui, sans-serif" font-size="9.5" text-anchor="middle" fill="#475569">the weekly</text>
+  <text x="776" y="236" font-family="Inter, system-ui, sans-serif" font-size="9.5" text-anchor="middle" fill="#475569">pass-rate number</text>
+
+  <path d="M 450 276 L 450 306" stroke="#0284c7" stroke-width="2" fill="none" marker-end="url(#arrow2)"/>
+
+  <!-- build -->
+  <rect x="240" y="310" width="420" height="54" rx="10" fill="#f0fdf4" stroke="#10b981" stroke-width="2"/>
+  <text x="450" y="332" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="#065f46">Funded build, scoped by measured gates</text>
+  <text x="450" y="351" font-family="Inter, system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#475569">every workstream traces back to a number</text>
+</svg>

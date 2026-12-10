@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="540" viewBox="0 0 900 540">
+
+  <text x="450" y="30" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="bold" text-anchor="middle" fill="#1e293b">Memory Store: Relational Model</text>
+  <text x="450" y="50" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="400" text-anchor="middle" fill="#64748b">tables, edges and cardinalities for a self-hosted fact store</text>
+
+  <!-- document -->
+  <rect x="32" y="64" width="196" height="102" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+  <text x="48" y="88" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" text-anchor="start" fill="#0c4a6e">document</text>
+  <line x1="44" y1="96" x2="216" y2="96" stroke="#0284c7" stroke-width="1" opacity="0.3"/>
+  <text x="48" y="114" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#334155">id</text>
+  <text x="48" y="127" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#334155">bank_id</text>
+  <text x="48" y="140" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#334155">source</text>
+  <text x="48" y="153" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#334155">created_at</text>
+
+  <!-- document 1:N chunk -->
+  <line x1="112" y1="166" x2="112" y2="192" stroke="#0284c7" stroke-width="1.6"/>
+  <polygon points="112,194 107,184 117,184" fill="#0284c7"/>
+  <text x="121" y="178" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="600" text-anchor="start" fill="#0284c7">1</text>
+  <text x="121" y="191" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="600" text-anchor="start" fill="#0284c7">N</text>
+
+  <!-- chunk -->
+  <rect x="32" y="198" width="196" height="102" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+  <text x="48" y="222" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" text-anchor="start" fill="#0c4a6e">chunk</text>
+  <line x1="44" y1="230" x2="216" y2="230" stroke="#0284c7" stroke-width="1" opacity="0.3"/>
+  <text x="48" y="246" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#334155">id</text>
+  <text x="48" y="259" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#334155">document_id</text>
+  <text x="48" y="272" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#334155">index</text>
+  <text x="48" y="285" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#334155">text (~3k chars)</text>
+
+  <!-- chunk 1:N memory_unit -->
+  <path d="M 228 249 L 300 249" stroke="#0284c7" stroke-width="1.6" fill="none"/>
+  <polygon points="308,249 298,244 298,254" fill="#0284c7"/>
+  <text x="240" y="241" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="600" text-anchor="start" fill="#0284c7">1</text>
+  <text x="292" y="241" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="600" text-anchor="middle" fill="#0284c7">N</text>
+
+  <!-- memory_unit — central box -->
+  <rect x="310" y="148" width="262" height="152" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="2"/>
+  <text x="330" y="174" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="600" text-anchor="start" fill="#312e81">memory_unit — fact</text>
+  <line x1="322" y1="184" x2="560" y2="184" stroke="#6366f1" stroke-width="1" opacity="0.3"/>
+  <text x="330" y="201" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#334155">id</text>
+  <text x="330" y="216" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#334155">text</text>
+  <text x="330" y="231" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#334155">fact_type: world · experience · observation</text>
+  <text x="330" y="246" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#334155">embedding 384-d · proof_count · event_date</text>
+  <line x1="322" y1="258" x2="560" y2="258" stroke="#6366f1" stroke-width="1" stroke-dasharray="3 3" opacity="0.45"/>
+  <text x="330" y="274" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="start" fill="#64748b">valid / invalidated: set by later facts</text>
+
+  <!-- memory_unit M : N entity through the link table -->
+  <line x1="572" y1="255" x2="590" y2="255" stroke="#10b981" stroke-width="1.6"/>
+  <line x1="680" y1="255" x2="698" y2="255" stroke="#10b981" stroke-width="1.6"/>
+  <text x="581" y="248" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="600" text-anchor="middle" fill="#047857">M</text>
+  <text x="689" y="248" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="600" text-anchor="middle" fill="#047857">N</text>
+
+  <!-- unit_entities link table on the connector -->
+  <rect x="592" y="230" width="88" height="54" rx="8" fill="#f0fdf4" stroke="#10b981" stroke-width="2"/>
+  <text x="636" y="222" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="600" text-anchor="middle" fill="#047857">link table</text>
+  <text x="636" y="250" font-family="Inter, system-ui, sans-serif" font-size="8.5" font-weight="400" text-anchor="middle" fill="#334155">(unit_id,</text>
+  <text x="636" y="264" font-family="Inter, system-ui, sans-serif" font-size="8.5" font-weight="400" text-anchor="middle" fill="#334155">entity_id)</text>
+
+  <!-- entity -->
+  <rect x="700" y="178" width="180" height="120" rx="10" fill="#f0fdf4" stroke="#10b981" stroke-width="2"/>
+  <text x="716" y="204" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" text-anchor="start" fill="#065f46">entity</text>
+  <text x="716" y="216" font-family="Inter, system-ui, sans-serif" font-size="8.5" font-weight="400" text-anchor="start" fill="#64748b">one node per referent</text>
+  <line x1="708" y1="224" x2="872" y2="224" stroke="#10b981" stroke-width="1" opacity="0.3"/>
+  <text x="716" y="240" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#334155">id</text>
+  <text x="716" y="253" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#334155">canonical_name</text>
+  <text x="716" y="266" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#334155">mention_count</text>
+  <text x="716" y="279" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#334155">first_seen · last_seen</text>
+
+  <!-- entity_cooccurrence self-edge -->
+  <path d="M 742 178 C 730 134, 868 134, 856 178" stroke="#10b981" stroke-width="1.6" fill="none"/>
+  <text x="780" y="104" font-family="Inter, system-ui, sans-serif" font-size="8.5" font-weight="600" text-anchor="middle" fill="#047857">entity_cooccurrence · pair order</text>
+  <text x="780" y="116" font-family="Inter, system-ui, sans-serif" font-size="8.5" font-weight="400" text-anchor="middle" fill="#475569">entity_a, entity_b, count, last_seen</text>
+  <text x="780" y="128" font-family="Inter, system-ui, sans-serif" font-size="8.5" font-weight="400" text-anchor="middle" fill="#475569">shared facts, discounted by hub degree</text>
+
+  <!-- memory_link to a peer unit -->
+  <path d="M 452 300 L 452 345 L 644 345" stroke="#f59e0b" stroke-width="1.8" fill="none"/>
+  <polygon points="654,345 644,340 644,350" fill="#f59e0b"/>
+  <text x="548" y="322" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="600" text-anchor="middle" fill="#b45309">memory_link · edge weight</text>
+  <text x="548" y="334" font-family="Inter, system-ui, sans-serif" font-size="8.5" font-weight="400" text-anchor="middle" fill="#b45309">semantic · temporal · entity · causal</text>
+  <rect x="656" y="312" width="224" height="66" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="2"/>
+  <text x="672" y="336" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="600" text-anchor="start" fill="#312e81">memory_unit (peer)</text>
+  <line x1="664" y1="344" x2="872" y2="344" stroke="#6366f1" stroke-width="1" opacity="0.3"/>
+  <text x="672" y="360" font-family="Inter, system-ui, sans-serif" font-size="8.5" font-weight="400" text-anchor="start" fill="#334155">id · text · fact_type</text>
+  <text x="672" y="372" font-family="Inter, system-ui, sans-serif" font-size="8.5" font-weight="400" text-anchor="start" fill="#334155">proof_count · event_date</text>
+
+  <!-- observation derived from memory_unit -->
+  <path d="M 430 300 L 430 382" stroke="#a78bfa" stroke-width="1.6" stroke-dasharray="4 4" fill="none"/>
+  <polygon points="430,390 425,380 435,380" fill="#a78bfa"/>
+  <text x="420" y="356" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="end" fill="#6d28d9">consolidation derives, never replaces</text>
+  <rect x="300" y="392" width="270" height="56" rx="10" fill="#f5f3ff" stroke="#a78bfa" stroke-width="2"/>
+  <text x="316" y="414" font-family="Inter, system-ui, sans-serif" font-size="11.5" font-weight="600" text-anchor="start" fill="#5b21b6">memory_unit — observation</text>
+  <line x1="308" y1="421" x2="562" y2="421" stroke="#a78bfa" stroke-width="1" opacity="0.35"/>
+  <text x="316" y="437" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="start" fill="#334155">derived fact · source_memory_ids[] · regenerated</text>
+
+  <!-- footer annotations -->
+  <line x1="44" y1="466" x2="856" y2="466" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="44" y="484" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#64748b">every fact is immutable once written; corrections arrive as new facts plus an invalidated state</text>
+  <text x="44" y="499" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#64748b">an entity is a referent, not a keyword — resolution is name + trigram + co-occurrence</text>
+  <text x="44" y="514" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#64748b">the graph is what makes retrieval recover facts that share no words with the query</text>
+</svg>

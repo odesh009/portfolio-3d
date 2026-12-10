@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="560" viewBox="0 0 900 560">
+  <text x="450" y="30" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="bold" text-anchor="middle" fill="#1e293b">Planning and execution are separate processes</text>
+
+  <!-- seam statement, top of the seam -->
+  <text x="450" y="58" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="600" text-anchor="middle" fill="#64748b">the contract is a git diff, not a shared context window</text>
+
+  <!-- ===== LANE 1 : CONTROL PLANE ===== -->
+  <text x="40" y="58" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="bold" text-anchor="start" fill="#4338ca">CONTROL PLANE — ORCHESTRATOR</text>
+  <rect x="34" y="66" width="832" height="130" rx="12" fill="#f4f5ff" stroke="#c7d2fe" stroke-width="1.2"/>
+
+  <rect x="46" y="78" width="118" height="94" rx="10" fill="#e0e7ff" stroke="#6366f1" stroke-width="2"/>
+  <text x="105" y="106" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#312e81">Message in</text>
+  <text x="105" y="126" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#4338ca">natural language,</text>
+  <text x="105" y="141" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#4338ca">from a phone</text>
+
+  <rect x="173" y="78" width="118" height="94" rx="10" fill="#e0e7ff" stroke="#6366f1" stroke-width="2"/>
+  <text x="232" y="106" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#312e81">Intent + scope</text>
+  <text x="232" y="126" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#4338ca">what the user wants,</text>
+  <text x="232" y="141" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#4338ca">what is out of scope,</text>
+  <text x="232" y="156" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#4338ca">which repo</text>
+
+  <rect x="300" y="78" width="118" height="94" rx="10" fill="#e0e7ff" stroke="#6366f1" stroke-width="2"/>
+  <text x="359" y="106" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#312e81">Task brief</text>
+  <text x="359" y="126" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#4338ca">goal, constraints,</text>
+  <text x="359" y="141" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#4338ca">acceptance criteria,</text>
+  <text x="359" y="156" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#4338ca">files to avoid</text>
+
+  <rect x="482" y="78" width="180" height="94" rx="10" fill="#e0e7ff" stroke="#6366f1" stroke-width="2"/>
+  <text x="572" y="106" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#312e81">Review</text>
+  <text x="572" y="126" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#4338ca">read the returned diff,</text>
+  <text x="572" y="141" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#4338ca">reject or merge</text>
+
+  <rect x="674" y="78" width="180" height="94" rx="10" fill="#e0e7ff" stroke="#6366f1" stroke-width="2"/>
+  <text x="764" y="106" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#312e81">Report</text>
+  <text x="764" y="126" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#4338ca">plain-language answer</text>
+  <text x="764" y="141" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#4338ca">back to the user</text>
+
+  <text x="40" y="212" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="400" text-anchor="start" fill="#64748b">holds intent, judgment, and the user&#8217;s context &#8212; never edits a file</text>
+
+  <!-- ===== the seam ===== -->
+  <path d="M 450 60 L 450 450" stroke="#cbd5e1" stroke-width="3" stroke-dasharray="7 5" fill="none"/>
+
+  <!-- ===== crossing arrows ===== -->
+  <path d="M 434 198 L 434 290" stroke="#6366f1" stroke-width="2" fill="none" marker-end="url(#arrow-indigo)"/>
+  <text x="426" y="236" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="600" text-anchor="end" fill="#4338ca">task brief</text>
+
+  <path d="M 466 290 L 466 198" stroke="#f97316" stroke-width="2" fill="none" marker-end="url(#arrow-orange)"/>
+  <text x="474" y="258" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="600" text-anchor="start" fill="#c2410c">diff + test log</text>
+
+  <!-- ===== LANE 2 : DATA PLANE ===== -->
+  <text x="40" y="284" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="bold" text-anchor="start" fill="#c2410c">DATA PLANE — CODER IN AN ISOLATED WORKTREE</text>
+  <rect x="34" y="292" width="832" height="130" rx="12" fill="#fff8f1" stroke="#fed7aa" stroke-width="1.2"/>
+
+  <rect x="46" y="304" width="180" height="94" rx="10" fill="#ffedd5" stroke="#f97316" stroke-width="2"/>
+  <text x="136" y="332" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#7c2d12">Fresh worktree</text>
+  <text x="136" y="352" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#c2410c">branch off, zero</text>
+  <text x="136" y="367" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#c2410c">conversation history</text>
+
+  <rect x="238" y="304" width="180" height="94" rx="10" fill="#ffedd5" stroke="#f97316" stroke-width="2"/>
+  <text x="328" y="332" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#7c2d12">Repository map</text>
+  <text x="328" y="352" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#c2410c">locate the right files</text>
+  <text x="328" y="367" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#c2410c">before editing</text>
+
+  <rect x="482" y="304" width="180" height="94" rx="10" fill="#ffedd5" stroke="#f97316" stroke-width="2"/>
+  <text x="572" y="332" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#7c2d12">Edit + test loop</text>
+  <text x="572" y="352" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#c2410c">run the suite,</text>
+  <text x="572" y="367" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#c2410c">fix what it broke</text>
+
+  <rect x="674" y="304" width="180" height="94" rx="10" fill="#ffedd5" stroke="#f97316" stroke-width="2"/>
+  <text x="764" y="332" font-family="Inter, system-ui, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle" fill="#7c2d12">Diff + test log</text>
+  <text x="764" y="352" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#c2410c">the only output</text>
+  <text x="764" y="367" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#c2410c">that crosses back</text>
+
+  <text x="40" y="438" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="400" text-anchor="start" fill="#64748b">holds tools, files, and test output &#8212; never decides what to build</text>
+
+  <!-- ===== FOOTER : delivery chain ===== -->
+  <rect x="34" y="458" width="832" height="66" rx="12" fill="#fffbeb" stroke="#fde68a" stroke-width="1.2"/>
+  <text x="46" y="485" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="bold" text-anchor="start" fill="#92400e">delivery</text>
+  <text x="46" y="499" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="bold" text-anchor="start" fill="#92400e">chain</text>
+
+  <rect x="168" y="468" width="144" height="34" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.6"/>
+  <text x="240" y="489" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="600" text-anchor="middle" fill="#92400e">Pull request</text>
+
+  <path d="M 320 485 L 340 485" stroke="#f59e0b" stroke-width="1.8" fill="none" marker-end="url(#arrow-amber)"/>
+
+  <rect x="346" y="468" width="144" height="34" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.6"/>
+  <text x="418" y="489" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="600" text-anchor="middle" fill="#92400e">CI: build + test</text>
+
+  <path d="M 498 485 L 518 485" stroke="#f59e0b" stroke-width="1.8" fill="none" marker-end="url(#arrow-amber)"/>
+
+  <rect x="524" y="468" width="144" height="34" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.6"/>
+  <text x="596" y="489" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="600" text-anchor="middle" fill="#92400e">Merge</text>
+
+  <path d="M 676 485 L 696 485" stroke="#f59e0b" stroke-width="1.8" fill="none" marker-end="url(#arrow-amber)"/>
+
+  <rect x="702" y="468" width="144" height="34" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.6"/>
+  <text x="774" y="489" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="600" text-anchor="middle" fill="#92400e">Deploy</text>
+
+  <defs>
+    <marker id="arrow-indigo" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><polygon points="0 0, 10 3, 0 6" fill="#6366f1"/></marker>
+    <marker id="arrow-orange" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><polygon points="0 0, 10 3, 0 6" fill="#f97316"/></marker>
+    <marker id="arrow-amber" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto"><polygon points="0 0, 10 3, 0 6" fill="#f59e0b"/></marker>
+  </defs>
+</svg>

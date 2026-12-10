@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="700px" height="450px" viewBox="0 0 700 450">
+<defs/>
+<g>
+<!-- Title -->
+<text x="350" y="25" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="bold" text-anchor="middle" fill="#1e293b">JIRA MCP Automation Flow</text>
+
+<!-- AI Assistant Box -->
+<rect x="50" y="60" width="200" height="80" rx="10" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/>
+<text x="150" y="90" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="600" text-anchor="middle" fill="#0c4a6e">AI Assistant</text>
+<text x="150" y="110" font-family="Inter, system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#475569">You ask questions</text>
+
+<!-- MCP Server Box -->
+<rect x="350" y="60" width="200" height="80" rx="10" fill="#fef3c7" stroke="#fbbf24" stroke-width="2"/>
+<text x="450" y="90" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="600" text-anchor="middle" fill="#92400e">JIRA MCP Server</text>
+<text x="450" y="110" font-family="Inter, system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#78350f">Handles automation</text>
+
+<!-- Arrow AI to MCP -->
+<path d="M 250 100 L 350 100" stroke="#0284c7" stroke-width="2" fill="none" marker-end="url(#arrowhead)"/>
+<text x="290" y="93" font-family="Inter, system-ui, sans-serif" font-size="9" fill="#0284c7">Requests</text>
+
+<!-- JIRA API Box -->
+<rect x="350" y="200" width="200" height="60" rx="10" fill="#dcfce7" stroke="#10b981" stroke-width="2"/>
+<text x="450" y="225" font-family="Inter, system-ui, sans-serif" font-size="15" font-weight="600" text-anchor="middle" fill="#065f46">JIRA API</text>
+<text x="450" y="245" font-family="Inter, system-ui, sans-serif" font-size="10" text-anchor="middle" fill="#047857">Official interface</text>
+
+<!-- Arrow MCP to JIRA -->
+<path d="M 450 140 L 450 200" stroke="#fbbf24" stroke-width="2" fill="none" marker-end="url(#arrowhead2)"/>
+<text x="465" y="175" font-family="Inter, system-ui, sans-serif" font-size="9" fill="#fbbf24">API Calls</text>
+
+<!-- Projects Box -->
+<rect x="100" y="320" width="150" height="60" rx="8" fill="#f0f9ff" stroke="#3b82f6" stroke-width="1.5"/>
+<text x="175" y="345" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="600" text-anchor="middle" fill="#1e40af">📋 Projects</text>
+<text x="175" y="365" font-family="Inter, system-ui, sans-serif" font-size="9" text-anchor="middle" fill="#475569">Create &amp; manage</text>
+
+<!-- Issues Box -->
+<rect x="275" y="320" width="150" height="60" rx="8" fill="#f0fdf4" stroke="#10b981" stroke-width="1.5"/>
+<text x="350" y="345" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="600" text-anchor="middle" fill="#065f46">🎫 Issues</text>
+<text x="350" y="365" font-family="Inter, system-ui, sans-serif" font-size="9" text-anchor="middle" fill="#475569">Create &amp; update</text>
+
+<!-- Sprints Box -->
+<rect x="450" y="320" width="150" height="60" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+<text x="525" y="345" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="600" text-anchor="middle" fill="#92400e">🏃 Sprints</text>
+<text x="525" y="365" font-family="Inter, system-ui, sans-serif" font-size="9" text-anchor="middle" fill="#475569">Plan &amp; track</text>
+
+<!-- Arrows from JIRA to functions -->
+<path d="M 400 260 L 175 320" stroke="#10b981" stroke-width="1.5" fill="none"/>
+<path d="M 450 260 L 350 320" stroke="#10b981" stroke-width="1.5" fill="none"/>
+<path d="M 500 260 L 525 320" stroke="#10b981" stroke-width="1.5" fill="none"/>
+
+<!-- Examples Box -->
+<rect x="25" y="180" width="180" height="100" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="3,3"/>
+<text x="115" y="195" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="600" text-anchor="middle" fill="#475569">Example Tasks:</text>
+<text x="115" y="215" font-family="Inter, system-ui, sans-serif" font-size="9" text-anchor="middle" fill="#64748b">"Create a bug ticket"</text>
+<text x="115" y="230" font-family="Inter, system-ui, sans-serif" font-size="9" text-anchor="middle" fill="#64748b">"Plan next sprint"</text>
+<text x="115" y="245" font-family="Inter, system-ui, sans-serif" font-size="9" text-anchor="middle" fill="#64748b">"Move ticket to done"</text>
+<text x="115" y="260" font-family="Inter, system-ui, sans-serif" font-size="9" text-anchor="middle" fill="#64748b">"Who's working on what?"</text>
+
+<!-- Benefits Box -->
+<rect x="50" y="400" width="600" height="35" rx="6" fill="#eff6ff" stroke="#3b82f6" stroke-width="1"/>
+<text x="350" y="422" font-family="Inter, system-ui, sans-serif" font-size="11" font-weight="600" text-anchor="middle" fill="#1e40af">Result: AI handles repetitive JIRA tasks, you focus on building!</text>
+
+<!-- Arrow markers -->
+<defs>
+  <marker id="arrowhead" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+    <polygon points="0 0, 10 3, 0 6" fill="#0284c7"/>
+  </marker>
+  <marker id="arrowhead2" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+    <polygon points="0 0, 10 3, 0 6" fill="#fbbf24"/>
+  </marker>
+</defs>
+</g>
+</svg>

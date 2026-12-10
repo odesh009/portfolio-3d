@@ -1,0 +1,131 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="620" viewBox="0 0 900 620">
+<defs>
+  <marker id="arrowWrite" markerWidth="9" markerHeight="6" viewBox="0 0 9 6" markerUnits="userSpaceOnUse" refX="9" refY="3" orient="auto">
+    <polygon points="0 0, 9 3, 0 6" fill="#6366f1"/>
+  </marker>
+  <marker id="arrowRead" markerWidth="9" markerHeight="6" viewBox="0 0 9 6" markerUnits="userSpaceOnUse" refX="9" refY="3" orient="auto">
+    <polygon points="0 0, 9 3, 0 6" fill="#10b981"/>
+  </marker>
+  <marker id="arrowWriteRet" markerWidth="9" markerHeight="6" viewBox="0 0 9 6" markerUnits="userSpaceOnUse" refX="9" refY="3" orient="auto">
+    <polygon points="0 0, 9 3, 0 6" fill="#6366f1"/>
+  </marker>
+  <marker id="arrowReadRet" markerWidth="9" markerHeight="6" viewBox="0 0 9 6" markerUnits="userSpaceOnUse" refX="9" refY="3" orient="auto">
+    <polygon points="0 0, 9 3, 0 6" fill="#10b981"/>
+  </marker>
+</defs>
+
+<text x="450" y="30" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="bold" text-anchor="middle" fill="#1e293b">How a Turn Is Written, and How It Is Read Back</text>
+
+<!-- ============ WRITE PATH ============ -->
+<text x="40" y="58" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="600" text-anchor="start" fill="#4f46e5">WRITE PATH</text>
+<text x="860" y="58" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="400" text-anchor="end" fill="#64748b">cheap, once per turn</text>
+
+<!-- row 1: stages 1-4 -->
+<rect x="140" y="66" width="140" height="74" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="2"/>
+<text x="210" y="88" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle" fill="#4338ca">1 turn</text>
+<text x="210" y="106" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">one message,</text>
+<text x="210" y="119" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">not a batch</text>
+
+<path d="M 280.5 103 L 299.5 103" stroke="#6366f1" stroke-width="1.6" fill="none" marker-end="url(#arrowWrite)"/>
+
+<rect x="300" y="66" width="140" height="74" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="2"/>
+<text x="370" y="88" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle" fill="#4338ca">chunk</text>
+<text x="370" y="106" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">≈3k chars,</text>
+<text x="370" y="119" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">message kept whole</text>
+
+<path d="M 440.5 103 L 459.5 103" stroke="#6366f1" stroke-width="1.6" fill="none" marker-end="url(#arrowWrite)"/>
+
+<rect x="460" y="66" width="140" height="74" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="2"/>
+<text x="530" y="88" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle" fill="#4338ca">extract</text>
+<text x="530" y="104" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">strict JSON: facts,</text>
+<text x="530" y="117" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">who / where / when,</text>
+<text x="530" y="130" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">entities</text>
+
+<path d="M 600.5 103 L 619.5 103" stroke="#6366f1" stroke-width="1.6" fill="none" marker-end="url(#arrowWrite)"/>
+
+<rect x="620" y="66" width="140" height="74" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="2"/>
+<text x="690" y="88" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle" fill="#4338ca">resolve entities</text>
+<text x="690" y="104" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">normalise the name,</text>
+<text x="690" y="117" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">trigram + co-occurrence</text>
+<text x="690" y="130" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">one node per referent</text>
+
+<!-- return arrow: row 1 -> row 2 -->
+<path d="M 690 141 L 690 157 L 371 157 L 371 163.5" stroke="#6366f1" stroke-width="1.6" fill="none" marker-end="url(#arrowWriteRet)"/>
+<text x="530" y="150" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#6366f1">next row</text>
+
+<!-- row 2: stages 5-6 -->
+<rect x="300" y="164" width="140" height="74" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="2"/>
+<text x="370" y="186" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle" fill="#4338ca">embed</text>
+<text x="370" y="204" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">local ONNX model,</text>
+<text x="370" y="217" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">384 dims</text>
+
+<path d="M 440.5 201 L 459.5 201" stroke="#6366f1" stroke-width="1.6" fill="none" marker-end="url(#arrowWrite)"/>
+
+<rect x="460" y="164" width="140" height="74" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="2"/>
+<text x="530" y="186" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle" fill="#4338ca">store</text>
+<text x="530" y="202" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">fact row + entity</text>
+<text x="530" y="215" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">links + semantic links</text>
+
+<!-- write cost strip -->
+<rect x="40" y="258" width="820" height="52" rx="10" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1.5"/>
+<text x="58" y="280" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#475569">cost — only the extract step calls a remote model: ≈3k in / 350 out tokens, about a tenth of a cent per turn</text>
+<text x="58" y="294" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#64748b">embed and store are local and free</text>
+
+<!-- ============ BETWEEN LANES ============ -->
+<line x1="40" y1="320" x2="860" y2="320" stroke="#e2e8f0" stroke-width="1"/>
+<text x="450" y="336" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#64748b">the write and read paths never share a timestamped guarantee — a fact written on this turn</text>
+<text x="450" y="349" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="middle" fill="#64748b">may not be visible to this turn's retrieval, and waiting for it is how silent drops happen</text>
+
+<!-- ============ READ PATH ============ -->
+<text x="40" y="372" font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="600" text-anchor="start" fill="#047857">READ PATH</text>
+<text x="860" y="372" font-family="Inter, system-ui, sans-serif" font-size="10" font-weight="400" text-anchor="end" fill="#64748b">budgeted every turn</text>
+
+<rect x="140" y="380" width="140" height="74" rx="10" fill="#f0fdf4" stroke="#10b981" stroke-width="2"/>
+<text x="210" y="402" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle" fill="#065f46">turn arrives</text>
+<text x="210" y="420" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">incoming user</text>
+<text x="210" y="433" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">message</text>
+
+<path d="M 280.5 417 L 299.5 417" stroke="#10b981" stroke-width="1.6" fill="none" marker-end="url(#arrowRead)"/>
+
+<rect x="300" y="380" width="140" height="74" rx="10" fill="#f0fdf4" stroke="#10b981" stroke-width="2"/>
+<text x="370" y="402" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle" fill="#065f46">query build</text>
+<text x="370" y="420" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">message + a little</text>
+<text x="370" y="433" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">recent context, capped</text>
+
+<path d="M 440.5 417 L 459.5 417" stroke="#10b981" stroke-width="1.6" fill="none" marker-end="url(#arrowRead)"/>
+
+<rect x="460" y="380" width="140" height="74" rx="10" fill="#f0fdf4" stroke="#10b981" stroke-width="2"/>
+<text x="530" y="402" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle" fill="#065f46">four retrieval arms</text>
+<text x="530" y="420" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">vector · keyword</text>
+<text x="530" y="433" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">entity graph · chunks</text>
+
+<path d="M 600.5 417 L 619.5 417" stroke="#10b981" stroke-width="1.6" fill="none" marker-end="url(#arrowRead)"/>
+
+<rect x="620" y="380" width="140" height="74" rx="10" fill="#f0fdf4" stroke="#10b981" stroke-width="2"/>
+<text x="690" y="400" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle" fill="#065f46">reciprocal</text>
+<text x="690" y="412" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle" fill="#065f46">rank fusion</text>
+<text x="690" y="429" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">merge four ranked lists</text>
+<text x="690" y="442" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">no model call</text>
+
+<!-- return arrow: row 1 -> row 2 -->
+<path d="M 690 455 L 690 473 L 371 473 L 371 479.5" stroke="#10b981" stroke-width="1.6" fill="none" marker-end="url(#arrowReadRet)"/>
+<text x="530" y="466" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#047857">next row</text>
+
+<rect x="300" y="480" width="140" height="74" rx="10" fill="#f0fdf4" stroke="#10b981" stroke-width="2"/>
+<text x="370" y="502" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle" fill="#065f46">rerank</text>
+<text x="370" y="518" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">cross-encoder on the</text>
+<text x="370" y="531" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">top candidates only,</text>
+<text x="370" y="544" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">hard candidate cap</text>
+
+<path d="M 440.5 517 L 459.5 517" stroke="#10b981" stroke-width="1.6" fill="none" marker-end="url(#arrowRead)"/>
+
+<rect x="460" y="480" width="140" height="74" rx="10" fill="#f0fdf4" stroke="#10b981" stroke-width="2"/>
+<text x="530" y="502" font-family="Inter, system-ui, sans-serif" font-size="10.5" font-weight="600" text-anchor="middle" fill="#065f46">token cap</text>
+<text x="530" y="518" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">hard ceiling on what</text>
+<text x="530" y="531" font-family="Inter, system-ui, sans-serif" font-size="9" font-weight="400" text-anchor="middle" fill="#475569">reaches the model</text>
+
+<!-- read cost strip -->
+<rect x="40" y="566" width="820" height="44" rx="10" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1.5"/>
+<text x="58" y="585" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#475569">cost — fusion is free and fast; rerank is the only paid, latency-sensitive step, so it is capped</text>
+<text x="58" y="599" font-family="Inter, system-ui, sans-serif" font-size="9.5" font-weight="400" text-anchor="start" fill="#64748b">rerank can be switched off entirely — the block then falls back to fusion order</text>
+</svg>

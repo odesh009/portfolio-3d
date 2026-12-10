@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="360" viewBox="0 0 900 360">
+  <text x="450" y="30" font-family="Inter, system-ui, sans-serif" font-size="20" font-weight="bold" text-anchor="middle" fill="#1e293b">The eval loop: drift becomes a number, not an opinion</text>
+
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#6366f1"/>
+    </marker>
+  </defs>
+
+  <!-- A: frozen set -->
+  <rect x="60" y="72" width="310" height="86" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="2"/>
+  <text x="215" y="102" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="#312e81">Frozen task set</text>
+  <text x="215" y="124" font-family="Inter, system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#475569">30-50 real tasks with known correct answers</text>
+  <text x="215" y="142" font-family="Inter, system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#475569">chosen by the buyer, not by the builder</text>
+
+  <!-- B: weekly run -->
+  <rect x="530" y="72" width="310" height="86" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="2"/>
+  <text x="685" y="102" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="#312e81">Same run, every week</text>
+  <text x="685" y="124" font-family="Inter, system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#475569">same tasks, same scoring, same model setting</text>
+  <text x="685" y="142" font-family="Inter, system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#475569">minutes to run, no researcher required</text>
+
+  <!-- C: pass rate -->
+  <rect x="530" y="216" width="310" height="86" rx="10" fill="#f0fdf4" stroke="#10b981" stroke-width="2"/>
+  <text x="685" y="246" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="#065f46">Pass rate vs baseline</text>
+  <text x="685" y="268" font-family="Inter, system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#475569">one number per week, plotted</text>
+  <text x="685" y="286" font-family="Inter, system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#475569">7 points down is a regression, not noise</text>
+
+  <!-- D: owner -->
+  <rect x="60" y="216" width="310" height="86" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="2"/>
+  <text x="215" y="246" font-family="Inter, system-ui, sans-serif" font-size="14" font-weight="600" text-anchor="middle" fill="#78350f">A named owner acts</text>
+  <text x="215" y="268" font-family="Inter, system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#475569">fix the prompt, pin the model, or roll back</text>
+  <text x="215" y="286" font-family="Inter, system-ui, sans-serif" font-size="11" text-anchor="middle" fill="#475569">without waiting for an incident report</text>
+
+  <!-- connectors -->
+  <path d="M 374 115 L 524 115" stroke="#6366f1" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 685 162 L 685 210" stroke="#6366f1" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 526 259 L 376 259" stroke="#6366f1" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+  <path d="M 215 212 L 215 164" stroke="#6366f1" stroke-width="2" fill="none" marker-end="url(#arrow)"/>
+
+  <text x="450" y="330" font-family="Inter, system-ui, sans-serif" font-size="10.5" text-anchor="middle" fill="#94a3b8">month 1: 47/50 · month 2: 46/50 · month 3: 39/50 — the drop is the argument</text>
+</svg>

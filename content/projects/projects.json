@@ -1,0 +1,88 @@
+[
+  {
+    "id": "1",
+    "title": "Bitbucket MCP Server",
+    "description": "Model Context Protocol server for Bitbucket integration, enabling AI assistants to interact with repositories, pull requests, and code workflows.",
+    "category": "it",
+    "technologies": ["Python", "MCP", "Bitbucket API", "FastMCP"],
+    "featured": true,
+    "githubUrl": "https://github.com/odesh009/bitbucket-mcp",
+    "blogSlug": "bitbucket-mcp-server"
+  },
+  {
+    "id": "2",
+    "title": "JIRA MCP Server",
+    "description": "MCP server for JIRA integration, enabling AI-powered project management, issue tracking, and sprint automation.",
+    "category": "it",
+    "technologies": ["Python", "MCP", "JIRA API", "Agile"],
+    "featured": true,
+    "githubUrl": "https://github.com/odesh009/jira-mcp",
+    "blogSlug": "jira-mcp-server"
+  },
+  {
+    "id": "3",
+    "title": "Salesforce CPQ Implementation",
+    "description": "Enterprise-grade Configure, Price, Quote solution handling complex pricing rules for 1000+ products.",
+    "category": "it",
+    "technologies": ["Salesforce", "Apex", "LWC", "Integration"],
+    "featured": true
+  },
+  {
+    "id": "4",
+    "title": "AWS Cloud Migration",
+    "description": "Migrated legacy on-premise systems to AWS, achieving 40% cost reduction and 99.9% uptime.",
+    "category": "it",
+    "technologies": ["AWS", "Terraform", "Docker", "Lambda"],
+    "featured": true
+  },
+  {
+    "id": "5",
+    "title": "Smart Irrigation System",
+    "description": "IoT-based irrigation system using soil moisture sensors and weather data for optimal water usage.",
+    "category": "agriculture",
+    "technologies": ["IoT", "Python", "Raspberry Pi", "ML"],
+    "featured": true
+  },
+  {
+    "id": "6",
+    "title": "Drone Crop Monitoring",
+    "description": "AI-powered drone solution for crop health analysis using multispectral imaging.",
+    "category": "agriculture",
+    "technologies": ["Computer Vision", "Python", "TensorFlow", "Drone API"],
+    "featured": false
+  },
+  {
+    "id": "7",
+    "title": "AI Chatbot Platform",
+    "description": "Conversational AI platform integrated with Salesforce Service Cloud for customer support.",
+    "category": "hybrid",
+    "technologies": ["Node.js", "OpenAI", "Salesforce", "NLP"],
+    "featured": true
+  },
+  {
+    "id": "8",
+    "title": "Farm Management Dashboard",
+    "description": "Full-stack dashboard for monitoring farm operations, equipment, and crop lifecycle.",
+    "category": "hybrid",
+    "technologies": ["Next.js", "Firebase", "Charts", "Weather API"],
+    "featured": false
+  },
+  {
+    "id": "9",
+    "title": "Jugaad",
+    "tagline": "Talk a character out of the code they are guarding",
+    "description": "A browser game where seven Hindi-film flavoured characters each guard a secret code. Flatter, argue and outsmart them in 25 messages, then guess it in 10. Every round draws a brand new code, so yesterday's answer is worthless.",
+    "category": "it",
+    "technologies": ["React", "FastAPI", "LangGraph", "OpenRouter", "SQLite", "Docker"],
+    "featured": true,
+    "spotlight": true,
+    "liveUrl": "https://jugaad.omdeshmukh.com",
+    "githubUrl": "https://github.com/odesh009/Jugaad",
+    "image": "/projects/juggad-cover.png",
+    "highlights": [
+      { "value": "7", "label": "Characters" },
+      { "value": "529", "label": "Codes per round" },
+      { "value": "114", "label": "Backend tests" }
+    ]
+  }
+]

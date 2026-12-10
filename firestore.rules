@@ -1,0 +1,51 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Blog Posts (for Likes)
+    match /posts/{slug} {
+      // Anyone can read the like count
+      allow read: if true;
+
+      // Allow users to update likes only if:
+      // 1. They are only changing the 'likes' field
+      // 2. The likes count is being incremented (prevent resetting or decrementing)
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+                    && request.resource.data.likes == resource.data.likes + 1;
+      
+      // Allow creating the document if it doesn't exist (first like)
+      allow create: if request.resource.data.keys().hasAll(['likes'])
+                    && request.resource.data.likes == 1;
+    }
+
+    // Comments Subcollection
+    match /posts/{slug}/comments/{commentId} {
+      // Anyone can read comments
+      allow read: if true;
+
+      // Allow creating comments with specific validation
+      allow create: if request.resource.data.keys().hasAll(['name', 'content', 'createdAt'])
+                    && request.resource.data.name is string
+                    && request.resource.data.name.size() > 0
+                    && request.resource.data.name.size() < 100
+                    && request.resource.data.content is string
+                    && request.resource.data.content.size() > 0
+                    && request.resource.data.content.size() < 2000; // Limit comment length
+
+      // No one can edit or delete comments (except admin via console)
+      allow update, delete: if false;
+    }
+
+    // Contact Form
+    match /contacts/{document} {
+      // Allow anyone to submit a contact form
+      allow create: if request.resource.data.keys().hasAll(['name', 'email', 'message'])
+                    && request.resource.data.name is string
+                    && request.resource.data.email is string
+                    && request.resource.data.message is string;
+      
+      // No one can read (except admin), update, or delete
+      allow read, update, delete: if false;
+    }
+  }
+}
