@@ -2,8 +2,13 @@
 
 import { HeroSection } from '@/components/Hero/HeroSection';
 import { Chapter } from '@/components/Chapter/Chapter';
+import { SceneProvider } from '@/context/SceneContext';
+import { SceneHost } from '@/components/three/SceneHost';
 import { motion } from 'framer-motion';
+import Link from 'next/link';
 import { Chapter as ChapterType } from '@/types';
+
+const EXPO_OUT = [0.16, 1, 0.3, 1] as const;
 
 // Chapter data
 const chapters: ChapterType[] = [
@@ -63,72 +68,78 @@ const chapters: ChapterType[] = [
 
 export default function Home() {
   return (
-    <div className="scroll-snap-container">
-      {/* Hero Section */}
-      <section className="scroll-snap-section">
-        <HeroSection />
-      </section>
+    <SceneProvider>
+      {/* Persistent full-viewport 3D canvas (home page only) */}
+      <SceneHost />
 
-      {/* Chapters */}
-      {chapters.map((chapter, index) => (
-        <Chapter key={chapter.id} chapter={chapter} index={index} />
-      ))}
+      {/* Document flow sections sitting above the 3D world */}
+      <div className="relative z-10">
+        {/* Hero Section */}
+        <section className="relative">
+          <HeroSection />
+        </section>
 
+        {/* Chapters */}
+        {chapters.map((chapter, index) => (
+          <Chapter key={chapter.id} chapter={chapter} index={index} />
+        ))}
 
-
-      {/* Call to Action Section */}
-      <section id="contact" data-nav-section="cta" className="scroll-snap-section relative flex items-center justify-center bg-gradient-to-b from-emerald-900/50 to-slate-950">
-        <div className="container mx-auto px-6 text-center">
-          <motion.h2
-            className="text-4xl lg:text-5xl font-bold mb-6"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-          >
-            <span className="text-slate-100">Ready to </span>
-            <span className="gradient-text-reverse">Connect?</span>
-          </motion.h2>
-          <motion.p
-            className="text-xl text-slate-400 max-w-2xl mx-auto mb-8"
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-          >
-            Whether you want to discuss cloud architecture, explore AgriTech innovations, 
-            or just say hello — I&apos;d love to hear from you.
-          </motion.p>
-          <motion.div
-            className="flex flex-wrap gap-4 justify-center"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-          >
-            <motion.a
-              href="/contact"
-              className="px-8 py-3 rounded-full bg-gradient-to-r from-emerald-500 to-tech-blue-500 text-white font-semibold shadow-lg shadow-emerald-500/30"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+        {/* Call to Action Section */}
+        <section
+          id="contact"
+          data-nav-section="cta"
+          className="relative min-h-screen flex items-center justify-center bg-gradient-to-b from-[#0F1A16]/95 to-[#07090A]"
+        >
+          <div className="container mx-auto px-6 py-24 text-center">
+            <motion.h2
+              className="text-4xl lg:text-5xl font-bold mb-6"
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.7, ease: EXPO_OUT }}
             >
-              Get in Touch
-            </motion.a>
-            <motion.a
-              href="/blog"
-              className="px-8 py-3 rounded-full glass-card text-slate-100 font-semibold border border-slate-700"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+              <span className="text-[#EDEFEA]">Ready to </span>
+              <span className="text-[#3DDC84]">Connect?</span>
+            </motion.h2>
+            <motion.p
+              className="text-xl text-[#EDEFEA]/70 max-w-2xl mx-auto mb-8"
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.7, delay: 0.1, ease: EXPO_OUT }}
             >
-              Read My Blog
-            </motion.a>
-          </motion.div>
-          
-          {/* Footer inside CTA */}
-          <div className="mt-16 pt-8 border-t border-slate-800 text-slate-500">
-            <p>© {new Date().getFullYear()} Om Deshmukh. Built with Next.js, Tailwind CSS, and Framer Motion.</p>
-            <p className="mt-2 text-sm">From Circuits to Soil — Tech to Earth 🌾</p>
+              Whether you want to discuss cloud architecture, explore AgriTech innovations,
+              or just say hello — I&apos;d love to hear from you.
+            </motion.p>
+            <motion.div
+              className="flex flex-wrap gap-4 justify-center"
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.3 }}
+              transition={{ duration: 0.7, delay: 0.2, ease: EXPO_OUT }}
+            >
+              <Link
+                href="/contact"
+                className="px-8 py-3 rounded-full bg-[#3DDC84] text-[#07090A] font-semibold transition-colors duration-500 hover:bg-[#E0A46A]"
+              >
+                Get in Touch
+              </Link>
+              <Link
+                href="/blog"
+                className="px-8 py-3 rounded-full bg-[#0F1A16]/80 text-[#EDEFEA] font-semibold border border-[#B87333]/40 hover:border-[#E0A46A] transition-colors duration-500"
+              >
+                Read My Blog
+              </Link>
+            </motion.div>
+
+            {/* Footer inside CTA */}
+            <div className="mt-16 pt-8 border-t border-[#EDEFEA]/10 text-[#EDEFEA]/50">
+              <p>© {new Date().getFullYear()} Om Deshmukh. Built with Next.js, Tailwind CSS, and Framer Motion.</p>
+              <p className="mt-2 text-sm">From Circuits to Soil — Tech to Earth 🌾</p>
+            </div>
           </div>
-        </div>
-      </section>
-
-    </div>
+        </section>
+      </div>
+    </SceneProvider>
   );
 }

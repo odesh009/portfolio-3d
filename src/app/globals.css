@@ -102,20 +102,13 @@ body {
     overflow-x: hidden;
 }
 
-/* ===== SCROLL SNAP CONTAINER ===== */
+/* ===== DOCUMENT FLOW (scroll-snap neutralised for continuous 3D camera path) ===== */
 .scroll-snap-container {
-    height: 100vh;
-    overflow-y: scroll;
-    scroll-snap-type: y mandatory;
-    scroll-behavior: smooth;
+    min-height: 100vh;
 }
 
 .scroll-snap-section {
-    scroll-snap-align: start;
-    scroll-snap-stop: always;
     min-height: 100vh;
-    height: 100vh;
-    overflow: hidden;
 }
 
 /* ===== SCROLLBAR STYLING ===== */
