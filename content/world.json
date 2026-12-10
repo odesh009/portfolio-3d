@@ -1,0 +1,171 @@
+{
+  "meta": {
+    "name": "Om Deshmukh",
+    "role": "AI · Salesforce · Cloud architect",
+    "tagline": "Hard-core tech, shipped.",
+    "location": "Pune, India",
+    "email": "odesh009@gmail.com",
+    "availability": "Open to the right conversations"
+  },
+  "hero": {
+    "line1": "OM",
+    "line2": "DESHMUKH",
+    "role": "Solution architect — agentic AI, Salesforce, cloud",
+    "headline": "I build the systems other people demo.",
+    "sub": "Eleven and a half years of enterprise architecture, now spent on agent stacks that survive contact with production. Salesforce and AWS underneath, Python and TypeScript on top, and a greenhouse at the end of the desk.",
+    "stats": [
+      { "value": "11.5", "label": "years shipping" },
+      { "value": "13", "label": "Salesforce certifications" },
+      { "value": "10+", "label": "enterprise systems integrated" },
+      { "value": "4", "label": "live projects of mine" }
+    ],
+    "ctas": [
+      { "label": "Walk the studio", "href": "#desk" },
+      { "label": "Read the writing", "href": "/blog" }
+    ]
+  },
+  "stations": [
+    {
+      "id": "desk",
+      "index": "01",
+      "label": "Desk",
+      "anchor": "desk",
+      "title": "What I do now",
+      "kicker": "AGENT SYSTEMS · SALESFORCE · CLOUD",
+      "body": "Agent stacks wired into enterprise CRM, memory layers that decay properly, and MCP servers that put JIRA and Bitbucket inside an agent's reach. The architectural work is Salesforce and AWS; the interesting part is what happens when the agent touches them.",
+      "items": [
+        { "name": "Agentic AI", "detail": "LangGraph, tool loops, eval harnesses" },
+        { "name": "Salesforce", "detail": "Sales, Service, Experience, Data Cloud, Agentforce, CPQ" },
+        { "name": "Cloud", "detail": "AWS, Docker, event-driven integration, CI/CD" },
+        { "name": "Memory", "detail": "Retrieval, retention, decay, repair" },
+        { "name": "Integrations", "detail": "MuleSoft, REST, OAuth2, 10+ systems" },
+        { "name": "AgriTech", "detail": "Soil sensing, irrigation, drone imaging" }
+      ],
+      "screens": [
+        { "id": "agent-log", "title": "agent.log", "lines": ["turn 04  tool_call  jira.search", "turn 04  ok  12 issues", "turn 05  recall  bank=hermes", "turn 06  write  memory", "status    retained"] },
+        { "id": "salesforce", "title": "org.graph", "lines": ["Sales Cloud", "Service Cloud", "Data Cloud", "Agentforce"] },
+        { "id": "terminal", "title": "~/portfolio", "lines": ["$ agy build --scope hero", "checks  tsc eslint build", "deploy  preview channel", "live    omdeshmukh.com"] }
+      ]
+    },
+    {
+      "id": "rack",
+      "index": "02",
+      "label": "Rack",
+      "anchor": "rack",
+      "title": "Where the discipline comes from",
+      "kicker": "ENTERPRISE SCALE, ENTERPRISE CONSEQUENCES",
+      "body": "Eleven years of enterprise architecture is the training ground, not the story. CPQ rules for a thousand-plus products, ten systems stitched through MuleSoft and event-driven APIs, reusable assets that gave back five hundred hours of engineering capacity, and a three-week process cut to one.",
+      "stats": [
+        { "value": "500+", "label": "engineering hours saved" },
+        { "value": "3 wk → 1 wk", "label": "process turnaround" },
+        { "value": "1k+", "label": "daily payments handled" },
+        { "value": "99.9%", "label": "uptime after migration" }
+      ],
+      "items": [
+        { "name": "CPQ", "detail": "1000+ products, complex pricing rules" },
+        { "name": "Migration", "detail": "on-prem to AWS, 40% cost reduction" },
+        { "name": "Integration", "detail": "10+ external systems, MuleSoft, events" },
+        { "name": "Security", "detail": "OAuth2 across every surface" }
+      ]
+    },
+    {
+      "id": "bench",
+      "index": "03",
+      "label": "Bench",
+      "anchor": "bench",
+      "title": "Circuits to soil",
+      "kicker": "THE PART THAT IS STILL A PROTOTYPE",
+      "body": "Half the bench is a soldering iron and a drone; the other half is a tray of soil with a sensor in it. Soil moisture, weather-aware irrigation, multispectral passes from the air, and an agent that decides what to do about all of it. The prototypes are real. The claims stop where the demo does.",
+      "items": [
+        { "name": "Smart irrigation", "detail": "soil moisture + weather data" },
+        { "name": "Drone imaging", "detail": "multispectral crop health" },
+        { "name": "Farm dashboard", "detail": "crop lifecycle, equipment, weather" },
+        { "name": "The arc", "detail": "hardware → Java → cloud → agents → soil" }
+      ],
+      "originLine": "Hardware and networking, then Java, then cloud architecture, then agents. Same instinct every time: find out how the thing underneath actually works."
+    },
+    {
+      "id": "wall",
+      "index": "04",
+      "label": "Wall",
+      "anchor": "wall",
+      "title": "Proof, on the wall",
+      "kicker": "CERTIFICATIONS · PEOPLE · NUMBERS",
+      "body": "Thirteen Salesforce certifications from Administrator to Application Architect, twelve of them framed here. The rest is what people said after working with me, which is worth more than the frames.",
+      "certs": [
+        "Administrator",
+        "Sales Cloud Consultant",
+        "Service Cloud Consultant",
+        "CPQ Specialist",
+        "Platform App Builder",
+        "Platform Developer I",
+        "Platform Developer II",
+        "JavaScript Developer I",
+        "Data Architect",
+        "Sharing & Visibility Architect",
+        "Application Architect",
+        "AI Associate"
+      ],
+      "testimonials": [
+        { "name": "Venkat Ramana G", "text": "Strong ownership and driving for results all the time. Hard working and greatly skilled Salesforce technical professional." },
+        { "name": "Jennifer Colburn", "text": "He is able to create elegant solutions to complex problems, and can discuss technical challenges in terms that the business can understand." },
+        { "name": "Ashish Agarwal", "text": "One of the most technically proficient and solution-oriented professionals I have ever met. Constantly looks for ways to simplify complex problems." },
+        { "name": "Hriday Daga", "text": "Goes above and beyond to come up with a quality solution, and breaks complex capabilities into small deliverables." }
+      ]
+    },
+    {
+      "id": "library",
+      "index": "05",
+      "label": "Library",
+      "anchor": "library",
+      "title": "Writing",
+      "kicker": "NOTES FROM THE WORK",
+      "body": "Long-form posts about agent memory, agent stacks, and why most of them fail in public. Every post has a diagram, because a claim without a picture is usually a claim without a test.",
+      "links": [
+        { "label": "Anatomy of a personal AI agent", "href": "/blog/personal-ai-agent-stack" },
+        { "label": "Automating pull request reviews with MCP", "href": "/blog/ai-powered-code-review" },
+        { "label": "Five questions that decide whether an AI agent gets funded", "href": "/blog/five-questions-ai-agent-funded" },
+        { "label": "Building a Bitbucket MCP server", "href": "/blog/bitbucket-mcp-server" },
+        { "label": "Scaling cloud architecture on AWS", "href": "/blog/scalable-cloud-architecture" },
+        { "label": "The future of farming", "href": "/blog/future-of-agritech" },
+        { "label": "All writing", "href": "/blog" }
+      ]
+    },
+    {
+      "id": "door",
+      "index": "06",
+      "label": "Door",
+      "anchor": "contact",
+      "title": "Next",
+      "kicker": "OPEN TO THE RIGHT CONVERSATIONS",
+      "body": "Agent systems, Salesforce architecture, or AgriTech with a real deadline. Email is fastest, and I answer it.",
+      "links": [
+        { "label": "odesh009@gmail.com", "href": "mailto:odesh009@gmail.com" },
+        { "label": "GitHub", "href": "https://github.com/odesh009" },
+        { "label": "LinkedIn", "href": "https://linkedin.com/in/odesh009" }
+      ]
+    }
+  ],
+  "projects": [
+    { "title": "Jugaad", "year": "2026", "category": "AI product", "tech": ["React", "FastAPI", "LangGraph", "SQLite"], "blurb": "Seven characters guard a code. Talk it out of them in 25 messages.", "liveUrl": "https://jugaad.omdeshmukh.com", "githubUrl": "https://github.com/odesh009/Jugaad", "featured": true },
+    { "title": "Bitbucket MCP", "year": "2026", "category": "Agent tooling", "tech": ["Python", "MCP", "FastMCP"], "blurb": "An MCP server so an agent can read repos, PRs and review comments.", "githubUrl": "https://github.com/odesh009/bitbucket-mcp", "featured": true },
+    { "title": "JIRA MCP", "year": "2026", "category": "Agent tooling", "tech": ["Python", "MCP", "JIRA API"], "blurb": "Sprint automation and issue search inside an agent's reach.", "githubUrl": "https://github.com/odesh009/jira-mcp", "featured": true },
+    { "title": "Hindsight memory", "year": "2026", "category": "AI infrastructure", "tech": ["Python", "Docker", "Retrieval", "Decay"], "blurb": "A memory bank with retention, recall and repair instead of accumulation.", "featured": true },
+    { "title": "Personal agent stack", "year": "2026", "category": "AI infrastructure", "tech": ["OpenRouter", "MCP", "Skills", "Cron"], "blurb": "The agent that runs my desk: memory, tools, skills, scheduled work." },
+    { "title": "Salesforce CPQ implementation", "year": "2023", "category": "Enterprise", "tech": ["Salesforce", "Apex", "LWC"], "blurb": "Configure-price-quote for 1000+ products with layered pricing rules." },
+    { "title": "AWS cloud migration", "year": "2022", "category": "Cloud", "tech": ["AWS", "Terraform", "Docker", "Lambda"], "blurb": "Legacy on-prem estate moved to AWS, 40% cost down, 99.9% uptime." },
+    { "title": "Survey asset", "year": "2019", "category": "Enterprise", "tech": ["Salesforce", "LWC", "Reusable"], "blurb": "One asset reused across ten projects; 500+ hours of dev capacity back." },
+    { "title": "Smart irrigation", "year": "2025", "category": "AgriTech", "tech": ["IoT", "Python", "Raspberry Pi", "ML"], "blurb": "Soil moisture and weather data deciding when water actually goes out." },
+    { "title": "Drone crop monitoring", "year": "2025", "category": "AgriTech", "tech": ["Computer vision", "TensorFlow", "Drone API"], "blurb": "Multispectral passes turned into a crop health map a farmer can read." },
+    { "title": "Farm management dashboard", "year": "2024", "category": "AgriTech", "tech": ["Next.js", "Firebase", "Charts"], "blurb": "Equipment, crop lifecycle and weather in one screen that loads on 3G." },
+    { "title": "AI support platform", "year": "2024", "category": "AI product", "tech": ["Node.js", "OpenAI", "Salesforce"], "blurb": "Conversational support wired into Service Cloud with guardrails." }
+  ],
+  "timeline": [
+    { "year": "2009", "label": "Hardware and networking", "note": "dismantling things to see how they work" },
+    { "year": "2012", "label": "Java and the JVM", "note": "object-oriented thinking, clean code" },
+    { "year": "2015", "label": "Salesforce platform", "note": "Apex, LWC, CPQ, the enterprise turn" },
+    { "year": "2019", "label": "Architecture", "note": "Data Architect, Application Architect, integrations" },
+    { "year": "2024", "label": "Agentic AI", "note": "Agentforce, LangGraph, MCP, memory" },
+    { "year": "2026", "label": "Agents and soil", "note": "my own agent stack, AgriTech prototypes" }
+  ]
+}
