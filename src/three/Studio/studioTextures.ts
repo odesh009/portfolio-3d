@@ -406,3 +406,241 @@ export function createPolaroidTexture(
   texture.needsUpdate = true;
   return texture;
 }
+
+/**
+ * Generates a framed 2D stylised cartoon portrait of Om (maroon shirt, beard, tortoiseshell glasses)
+ * matching the procedural 3D character and public/images/portrait/om-portrait.jpg.
+ */
+export function createCartoonPortraitTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  if (ctx) {
+    // Neutral light grey studio backdrop
+    ctx.fillStyle = '#DEDAD3';
+    ctx.fillRect(0, 0, size, size);
+
+    // Subtle radial highlight behind head
+    const bgGrad = ctx.createRadialGradient(256, 210, 40, 256, 230, 260);
+    bgGrad.addColorStop(0, 'rgba(255, 252, 246, 0.35)');
+    bgGrad.addColorStop(1, 'rgba(0, 0, 0, 0.04)');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, size, size);
+
+    // Maroon shirt shoulders & torso
+    ctx.fillStyle = '#6B1D2C';
+    ctx.beginPath();
+    ctx.moveTo(46, size);
+    ctx.quadraticCurveTo(64, 378, 178, 360);
+    ctx.lineTo(334, 360);
+    ctx.quadraticCurveTo(448, 378, 466, size);
+    ctx.closePath();
+    ctx.fill();
+
+    // Shirt placket & two cream buttons
+    ctx.fillStyle = '#551522';
+    ctx.fillRect(246, 374, 20, size - 374);
+    for (const by of [424, 480]) {
+      ctx.fillStyle = '#EAE3D6';
+      ctx.beginPath();
+      ctx.arc(256, by, 7, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Neck
+    ctx.fillStyle = '#A86D47';
+    ctx.beginPath();
+    ctx.roundRect(216, 298, 80, 88, 28);
+    ctx.fill();
+
+    // Shirt collar flaps
+    ctx.fillStyle = '#5B1826';
+    ctx.beginPath();
+    ctx.moveTo(212, 344);
+    ctx.lineTo(254, 386);
+    ctx.lineTo(186, 404);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(300, 344);
+    ctx.lineTo(258, 386);
+    ctx.lineTo(326, 404);
+    ctx.closePath();
+    ctx.fill();
+
+    // Ears
+    ctx.fillStyle = '#A86D47';
+    for (const ex of [150, 362]) {
+      ctx.beginPath();
+      ctx.ellipse(ex, 224, 18, 28, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Head base (rounded cartoon silhouette)
+    ctx.fillStyle = '#B67B52';
+    ctx.beginPath();
+    ctx.roundRect(156, 114, 200, 226, 94);
+    ctx.fill();
+
+    // Swept dark hair + front-right quiff
+    ctx.fillStyle = '#17181C';
+    ctx.beginPath();
+    ctx.moveTo(154, 206);
+    ctx.quadraticCurveTo(146, 106, 220, 74);
+    ctx.quadraticCurveTo(298, 52, 348, 102);
+    ctx.quadraticCurveTo(372, 134, 358, 208);
+    ctx.quadraticCurveTo(346, 152, 316, 138);
+    ctx.quadraticCurveTo(254, 118, 190, 146);
+    ctx.quadraticCurveTo(164, 164, 154, 206);
+    ctx.closePath();
+    ctx.fill();
+
+    // Full dark beard following jaw & chin
+    ctx.fillStyle = '#191A1E';
+    ctx.beginPath();
+    ctx.moveTo(156, 234);
+    ctx.quadraticCurveTo(156, 346, 256, 348);
+    ctx.quadraticCurveTo(356, 346, 356, 234);
+    ctx.quadraticCurveTo(344, 266, 314, 276);
+    ctx.quadraticCurveTo(256, 268, 198, 276);
+    ctx.quadraticCurveTo(168, 266, 156, 234);
+    ctx.closePath();
+    ctx.fill();
+
+    // Cheek opening so beard frames mouth cleanly
+    ctx.fillStyle = '#B67B52';
+    ctx.beginPath();
+    ctx.ellipse(256, 274, 52, 26, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Moustache
+    ctx.fillStyle = '#17181C';
+    ctx.beginPath();
+    ctx.moveTo(210, 268);
+    ctx.quadraticCurveTo(234, 250, 256, 258);
+    ctx.quadraticCurveTo(278, 250, 302, 268);
+    ctx.quadraticCurveTo(282, 278, 256, 270);
+    ctx.quadraticCurveTo(230, 278, 210, 268);
+    ctx.closePath();
+    ctx.fill();
+
+    // Gentle smile
+    ctx.strokeStyle = '#6A382C';
+    ctx.lineWidth = 5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(256, 280, 22, 0.18 * Math.PI, 0.82 * Math.PI);
+    ctx.stroke();
+
+    // Nose
+    ctx.fillStyle = '#A06640';
+    ctx.beginPath();
+    ctx.roundRect(245, 208, 22, 34, 11);
+    ctx.fill();
+
+    // Eyebrows
+    ctx.strokeStyle = '#17181C';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(184, 184);
+    ctx.quadraticCurveTo(208, 174, 232, 182);
+    ctx.moveTo(280, 182);
+    ctx.quadraticCurveTo(304, 174, 328, 184);
+    ctx.stroke();
+
+    // Eyes (sclera + dark iris + highlight)
+    for (const ex of [209, 303]) {
+      ctx.fillStyle = '#F7F4ED';
+      ctx.beginPath();
+      ctx.ellipse(ex, 212, 18, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#191412';
+      ctx.beginPath();
+      ctx.arc(ex, 212, 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.arc(ex + 4, 208, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Tortoiseshell glasses frames + bridge + temples
+    ctx.strokeStyle = '#6E3E22';
+    ctx.lineWidth = 9;
+    ctx.beginPath();
+    ctx.roundRect(172, 188, 72, 52, 14);
+    ctx.roundRect(268, 188, 72, 52, 14);
+    ctx.stroke();
+
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(244, 204);
+    ctx.lineTo(268, 204);
+    ctx.moveTo(156, 204);
+    ctx.lineTo(172, 204);
+    ctx.moveTo(340, 204);
+    ctx.lineTo(356, 204);
+    ctx.stroke();
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/**
+ * Generates a minimalist wall clock face texture with hands baked in (saves 2 draw calls).
+ */
+export function createClockFaceTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  if (ctx) {
+    const c = size / 2;
+    ctx.fillStyle = '#F7F3EB';
+    ctx.fillRect(0, 0, size, size);
+
+    // Subtle 12/3/6/9 ticks
+    ctx.fillStyle = '#9B9488';
+    ctx.fillRect(c - 2, 14, 4, 12);
+    ctx.fillRect(c - 2, size - 26, 4, 12);
+    ctx.fillRect(14, c - 2, 12, 4);
+    ctx.fillRect(size - 26, c - 2, 12, 4);
+
+    // Hands (~10:08)
+    ctx.strokeStyle = '#181A1E';
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(c, c);
+    ctx.lineTo(c - 44, c - 36);
+    ctx.stroke();
+
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.moveTo(c, c);
+    ctx.lineTo(c + 34, c - 68);
+    ctx.stroke();
+
+    ctx.fillStyle = '#181A1E';
+    ctx.beginPath();
+    ctx.arc(c, c, 7, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}

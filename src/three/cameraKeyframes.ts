@@ -57,38 +57,38 @@ export const CAMERA_KEYFRAMES: readonly CameraKeyframe[] = [
   },
   {
     id: 'desk',
-    position: [1.10, 1.38, 2.25],
-    target: [0.72, 1.06, -0.14],
+    position: [2.20, 1.44, 2.48],
+    target: [0.80, 0.94, 0.04],
     exposure: 1.0,
   },
   {
     id: 'rack',
-    position: [3.35, 1.32, 2.55],
-    target: [1.15, 0.96, -0.88],
+    position: [3.15, 1.38, 2.55],
+    target: [1.05, 0.86, -0.95],
     exposure: 1.0,
   },
   {
     id: 'bench',
-    position: [3.35, 1.32, 2.55],
-    target: [1.15, 0.96, -0.88],
+    position: [3.15, 1.38, 2.55],
+    target: [1.05, 0.86, -0.95],
     exposure: 1.0,
   },
   {
     id: 'wall',
-    position: [3.35, 1.32, 2.55],
-    target: [1.15, 0.96, -0.88],
+    position: [3.15, 1.38, 2.55],
+    target: [1.05, 0.86, -0.95],
     exposure: 1.0,
   },
   {
     id: 'library',
-    position: [3.35, 1.32, 2.55],
-    target: [1.15, 0.96, -0.88],
+    position: [3.15, 1.38, 2.55],
+    target: [1.05, 0.86, -0.95],
     exposure: 1.0,
   },
   {
     id: 'door',
-    position: [3.35, 1.32, 2.55],
-    target: [1.15, 0.96, -0.88],
+    position: [3.15, 1.38, 2.55],
+    target: [1.05, 0.86, -0.95],
     exposure: 1.0,
   },
 ];
@@ -132,13 +132,13 @@ export function evaluateCameraKeyframe(
   exposure = lerp(exposure, rack.exposure, tRack);
 
   if (isMobile) {
-    // Pull hero back on narrow portrait viewports so the full desk sits cleanly below the giant type
-    const mobileHeroPos: [number, number, number] = [2.4, 2.5, 14.8];
-    const mobileHeroTarget: [number, number, number] = [0.1, 0.28, -0.2];
-    const mobileDeskPos: [number, number, number] = [1.2, 1.55, 4.4];
-    const mobileDeskTarget: [number, number, number] = [0.35, 1.05, -0.1];
-    const mobileRackPos: [number, number, number] = [3.4, 1.35, 4.4];
-    const mobileRackTarget: [number, number, number] = [1.85, 0.95, -0.85];
+    // Pull hero back on narrow portrait viewports so the full desk & rack sit cleanly with >=24px margin
+    const mobileHeroPos: [number, number, number] = [2.4, 2.5, 15.6];
+    const mobileHeroTarget: [number, number, number] = [0.15, 0.28, -0.2];
+    const mobileDeskPos: [number, number, number] = [1.45, 1.58, 4.6];
+    const mobileDeskTarget: [number, number, number] = [0.22, 0.95, 0.05];
+    const mobileRackPos: [number, number, number] = [3.1, 1.32, 4.1];
+    const mobileRackTarget: [number, number, number] = [1.64, 0.72, -1.0];
 
     posX = lerp(mobileHeroPos[0], mobileDeskPos[0], tDesk);
     posY = lerp(mobileHeroPos[1], mobileDeskPos[1], tDesk);

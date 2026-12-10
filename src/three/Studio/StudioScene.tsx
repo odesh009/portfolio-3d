@@ -2,10 +2,15 @@
 
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { ContactShadows, RoundedBox } from '@react-three/drei';
+import { ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { worldContent } from '@/lib/worldContent';
+import { Character } from './Character';
+import { ColoredGeometryPart, mergeColoredParts } from './geometryHelpers';
 import {
+  createCartoonPortraitTexture,
+  createClockFaceTexture,
   createFloorTexture,
   createLeafTexture,
   createPolaroidTexture,
@@ -18,14 +23,11 @@ const KEYCAP_ROWS = 5;
 const KEYCAP_COLS = 13;
 const KEYCAP_COUNT = KEYCAP_ROWS * KEYCAP_COLS;
 
-const RACK_BLADES = 8;
-const RACK_LEDS = 42;
+const RACK_BLADES = 6;
+const RACK_VENT_SLOTS = 18;
+const RACK_LEDS = 36;
 
-const BOOK_COUNT = 4;
-const WALL_BOOK_COUNT = 3;
-const ROTOR_COUNT = 4;
 const SPROUT_COUNT = 6;
-const BOARD_STACK_COUNT = 3;
 const PLANT_LEAF_COUNT = 6;
 const STICKY_NOTE_COUNT = 4;
 const PEN_COUNT = 3;
@@ -38,8 +40,46 @@ const POLAROID_LAYOUT = [
   { x: -0.41, y: -0.14, z: 0.018, rotZ: -0.05, kind: 'rack' as const },
 ];
 
+function transformParts(
+  parts: ColoredGeometryPart[],
+  offset: [number, number, number],
+  rotY = 0
+): ColoredGeometryPart[] {
+  if (rotY === 0 && offset[0] === 0 && offset[1] === 0 && offset[2] === 0) {
+    return parts;
+  }
+  const groupMat = new THREE.Matrix4().compose(
+    new THREE.Vector3(...offset),
+    new THREE.Quaternion().setFromEuler(new THREE.Euler(0, rotY, 0)),
+    new THREE.Vector3(1, 1, 1)
+  );
+  const localMat = new THREE.Matrix4();
+  const pos = new THREE.Vector3();
+  const quat = new THREE.Quaternion();
+  const scale = new THREE.Vector3();
+  const euler = new THREE.Euler();
+
+  return parts.map((p) => {
+    localMat.compose(
+      new THREE.Vector3(...(p.position ?? [0, 0, 0])),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(...(p.rotation ?? [0, 0, 0]))),
+      new THREE.Vector3(...(p.scale ?? [1, 1, 1]))
+    );
+    localMat.premultiply(groupMat);
+    localMat.decompose(pos, quat, scale);
+    euler.setFromQuaternion(quat);
+    return {
+      ...p,
+      position: [pos.x, pos.y, pos.z],
+      rotation: [euler.x, euler.y, euler.z],
+      scale: [scale.x, scale.y, scale.z],
+    };
+  });
+}
+
 /**
- * Procedural 3D studio diorama built with RoundedBox and instanced details.
+ * Procedural 3D studio diorama built with RoundedBoxGeometry, merged vertex-colored assemblies,
+ * instanced details, and the seated character of Om.
  * Zero external models, zero CDN requests, zero @react-three/drei Text.
  */
 export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
@@ -47,14 +87,9 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
   const drawerFrontsRef = useRef<THREE.InstancedMesh>(null);
   const drawerPullsRef = useRef<THREE.InstancedMesh>(null);
   const bladesRef = useRef<THREE.InstancedMesh>(null);
+  const ventsRef = useRef<THREE.InstancedMesh>(null);
   const ledsRef = useRef<THREE.InstancedMesh>(null);
-  const booksRef = useRef<THREE.InstancedMesh>(null);
-  const wallBooksRef = useRef<THREE.InstancedMesh>(null);
-  const rotorsRef = useRef<THREE.InstancedMesh>(null);
   const sproutsRef = useRef<THREE.InstancedMesh>(null);
-  const boardsRef = useRef<THREE.InstancedMesh>(null);
-  const shelfLegsRef = useRef<THREE.InstancedMesh>(null);
-  const armrestsRef = useRef<THREE.InstancedMesh>(null);
   const polaroidCardsRef = useRef<THREE.InstancedMesh>(null);
   const plantLeavesRef = useRef<THREE.InstancedMesh>(null);
   const stickyNotesRef = useRef<THREE.InstancedMesh>(null);
@@ -66,6 +101,8 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
   const leafTex = useMemo(() => createLeafTexture(), []);
   const stickyNoteTex = useMemo(() => createStickyNoteTexture(), []);
   const whiteboardTex = useMemo(() => createWhiteboardTexture(), []);
+  const cartoonPortraitTex = useMemo(() => createCartoonPortraitTexture(), []);
+  const clockFaceTex = useMemo(() => createClockFaceTexture(), []);
 
   const screenTextures = useMemo(() => {
     const deskScreens = worldContent.stations[0]?.screens ?? [];
@@ -81,19 +118,14 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
     []
   );
 
-  // Portrait textures loaded from local /images/portrait/om-portrait-512.jpg
-  const { portraitTex, portraitCropTex } = useMemo(() => {
-    const main = new THREE.TextureLoader().load('/images/portrait/om-portrait-512.jpg');
-    main.colorSpace = THREE.SRGBColorSpace;
-    main.anisotropy = 8;
-
+  // Real photo kept on the small polaroid pinned to the photo board
+  const portraitCropTex = useMemo(() => {
     const crop = new THREE.TextureLoader().load('/images/portrait/om-portrait-512.jpg');
     crop.colorSpace = THREE.SRGBColorSpace;
     crop.anisotropy = 4;
     crop.repeat.set(0.68, 0.68);
     crop.offset.set(0.16, 0.22);
-
-    return { portraitTex: main, portraitCropTex: crop };
+    return crop;
   }, []);
 
   // Vertex-colored back wall geometry for subtle room corner & skirting shadows
@@ -112,7 +144,7 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
 
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i);
-      const y = pos.getY(i); // -h/2 .. +h/2
+      const y = pos.getY(i);
       const nx = Math.min(1, Math.abs(x) / (w * 0.48));
       const nyBottom = Math.max(0, Math.min(1, 1 - (y + h / 2) / 0.52));
       const nyTop = Math.max(0, Math.min(1, (y + h / 2 - (h - 0.35)) / 0.35));
@@ -131,28 +163,548 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
     return geo;
   }, []);
 
-  // Subtle dark monitor power cable behind the screens
-  const cableGeo = useMemo(() => {
-    const curve = new THREE.CatmullRomCurve3([
+  // Merged wall static geometry (wall backing, skirting, whiteboard frame, wall shelf + brackets + books + vase,
+  // photo board + mat, clock rim, coat hook + jacket, pendant lamp wall plate/arm/cord/shade)
+  const wallStaticGeo = useMemo(() => {
+    const wallBooks: ColoredGeometryPart[] = [
+      {
+        geometry: new THREE.BoxGeometry(0.042, 0.21, 0.15),
+        color: '#2B2E33',
+        position: [-0.22, 0.115, 0],
+      },
+      {
+        geometry: new THREE.BoxGeometry(0.038, 0.195, 0.14),
+        color: '#2F5BFF',
+        position: [-0.17, 0.108, 0],
+        rotation: [0, 0, 0.02],
+      },
+      {
+        geometry: new THREE.BoxGeometry(0.036, 0.19, 0.14),
+        color: '#D8D2C7',
+        position: [-0.10, 0.105, 0],
+        rotation: [0, 0, -0.22],
+      },
+    ];
+
+    const parts: ColoredGeometryPart[] = [
+      // Wall backing thickness & skirting board
+      {
+        geometry: new THREE.BoxGeometry(8.4, 1.92, 0.08),
+        color: '#E5DDD0',
+        position: [-0.55, 0.96, -1.40],
+      },
+      {
+        geometry: new THREE.BoxGeometry(8.4, 0.084, 0.03),
+        color: '#2B2825',
+        position: [-0.55, 0.042, -1.345],
+      },
+      // Whiteboard frame
+      {
+        geometry: new RoundedBoxGeometry(0.92, 0.68, 0.024, 1, 0.008),
+        color: '#2D3138',
+        position: [-2.25, 1.38, -1.335],
+      },
+      // Wall shelf + brackets + stoneware + books
+      ...transformParts(
+        [
+          {
+            geometry: new RoundedBoxGeometry(0.68, 0.028, 0.20, 1, 0.006),
+            color: '#C8B499',
+          },
+          {
+            geometry: new THREE.BoxGeometry(0.022, 0.06, 0.12),
+            color: '#2B2F36',
+            position: [-0.22, -0.04, -0.04],
+          },
+          {
+            geometry: new THREE.BoxGeometry(0.022, 0.06, 0.12),
+            color: '#2B2F36',
+            position: [0.22, -0.04, -0.04],
+          },
+          {
+            geometry: new THREE.CylinderGeometry(0.036, 0.046, 0.10, 10),
+            color: '#D6CEC0',
+            position: [0.20, 0.065, 0.01],
+          },
+          ...wallBooks,
+        ],
+        [-1.25, 1.46, -1.24]
+      ),
+      // Photo board backing + portrait off-white mat
+      {
+        geometry: new RoundedBoxGeometry(1.24, 0.64, 0.022, 1, 0.01),
+        color: '#DDD5C6',
+        position: [-0.14, 1.48, -1.335],
+      },
+      {
+        geometry: new THREE.BoxGeometry(0.42, 0.42, 0.004),
+        color: '#F7F4ED',
+        position: [-0.15, 1.48, -1.309],
+      },
+      // Wall clock rim
+      {
+        geometry: new THREE.CylinderGeometry(0.155, 0.155, 0.026, 20),
+        color: '#272B31',
+        position: [0.96, 1.60, -1.33],
+        rotation: [Math.PI / 2, 0, 0],
+      },
+      // Coat hook + jacket (kept clear of scaled-down rack)
+      ...transformParts(
+        [
+          {
+            geometry: new THREE.BoxGeometry(0.028, 0.04, 0.03),
+            color: '#2B2F36',
+            position: [0, 0.02, 0.015],
+          },
+          {
+            geometry: new RoundedBoxGeometry(0.24, 0.56, 0.06, 1, 0.022),
+            color: '#343B46',
+            position: [0, -0.28, 0.032],
+            rotation: [0.03, 0, -0.03],
+          },
+        ],
+        [1.26, 1.44, -1.325]
+      ),
+      // Pendant lamp lowered & shifted left of wall clock so arm/cable stay clear of clock & header
+      ...transformParts(
+        [
+          {
+            geometry: new THREE.BoxGeometry(0.055, 0.075, 0.02),
+            color: '#202328',
+            position: [0, 0.06, -1.25],
+          },
+          {
+            geometry: new THREE.BoxGeometry(0.016, 0.016, 1.25),
+            color: '#202328',
+            position: [0, 0.06, -0.625],
+          },
+          {
+            geometry: new THREE.CylinderGeometry(0.005, 0.005, 0.06, 6),
+            color: '#1D2024',
+            position: [0, 0.035, 0],
+          },
+          {
+            geometry: new THREE.CylinderGeometry(0.048, 0.165, 0.13, 16),
+            color: '#202328',
+            position: [0, -0.01, 0],
+          },
+        ],
+        [0.70, 1.50, -0.04]
+      ),
+    ];
+
+    return mergeColoredParts(parts);
+  }, []);
+
+  // Copper portrait frame (kept separate for metallic copper material)
+  const copperFrameGeo = useMemo(
+    () => new RoundedBoxGeometry(0.48, 0.48, 0.018, 1, 0.006),
+    []
+  );
+
+  // Merged desk & desk props static geometry (in desk local space -> 1 draw call!)
+  const deskStaticGeo = useMemo(() => {
+    const cableCurve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(-0.24, 1.02, -0.22),
       new THREE.Vector3(-0.18, 0.80, -0.34),
       new THREE.Vector3(0.14, 0.78, -0.36),
       new THREE.Vector3(0.42, 0.80, -0.28),
       new THREE.Vector3(0.44, 1.02, -0.18),
     ]);
-    return new THREE.TubeGeometry(curve, 16, 0.008, 6, false);
+
+    const parts: ColoredGeometryPart[] = [
+      // Slab + two drawer pedestals
+      {
+        geometry: new RoundedBoxGeometry(2.32, 0.06, 0.94, 2, 0.018),
+        color: '#EDE9E0',
+        position: [0, 0.74, 0],
+      },
+      {
+        geometry: new RoundedBoxGeometry(0.44, 0.71, 0.82, 1, 0.018),
+        color: '#26292E',
+        position: [-0.82, 0.355, 0],
+      },
+      {
+        geometry: new RoundedBoxGeometry(0.44, 0.71, 0.82, 1, 0.018),
+        color: '#26292E',
+        position: [0.82, 0.355, 0],
+      },
+      // Desk mat
+      {
+        geometry: new RoundedBoxGeometry(0.96, 0.008, 0.42, 1, 0.003),
+        color: '#1E2125',
+        position: [0.10, 0.774, 0.16],
+      },
+      // Monitor 1 stand & bezel
+      ...transformParts(
+        [
+          {
+            geometry: new RoundedBoxGeometry(0.07, 0.24, 0.06, 1, 0.008),
+            color: '#2B2E34',
+            position: [0, 0.12, -0.02],
+          },
+          {
+            geometry: new RoundedBoxGeometry(0.64, 0.39, 0.028, 1, 0.01),
+            color: '#1C1F24',
+            position: [0, 0.39, 0],
+          },
+        ],
+        [-0.24, 0.77, -0.14],
+        0.16
+      ),
+      // Monitor 2 stand & bezel
+      ...transformParts(
+        [
+          {
+            geometry: new RoundedBoxGeometry(0.07, 0.24, 0.06, 1, 0.008),
+            color: '#2B2E34',
+            position: [0, 0.12, -0.02],
+          },
+          {
+            geometry: new RoundedBoxGeometry(0.64, 0.39, 0.028, 1, 0.01),
+            color: '#1C1F24',
+            position: [0, 0.39, 0],
+          },
+        ],
+        [0.44, 0.77, -0.11],
+        -0.09
+      ),
+      // Laptop base & lid
+      ...transformParts(
+        [
+          {
+            geometry: new RoundedBoxGeometry(0.37, 0.016, 0.25, 1, 0.005),
+            color: '#2C3036',
+            position: [0, 0.008, 0],
+          },
+          {
+            geometry: new RoundedBoxGeometry(0.37, 0.23, 0.012, 1, 0.004),
+            color: '#23262B',
+            position: [0, 0.115 * Math.cos(-0.32) + 0.016, -0.12 + 0.115 * Math.sin(-0.32)],
+            rotation: [-0.32, 0, 0],
+          },
+        ],
+        [0.88, 0.774, 0.08],
+        -0.34
+      ),
+      // Mechanical keyboard chassis
+      {
+        geometry: new RoundedBoxGeometry(0.40, 0.022, 0.14, 1, 0.005),
+        color: '#22252B',
+        position: [0.08, 0.785, 0.22],
+      },
+      // Mouse
+      {
+        geometry: new RoundedBoxGeometry(0.062, 0.028, 0.105, 1, 0.01),
+        color: '#272B30',
+        position: [0.41, 0.788, 0.22],
+      },
+      // Phone body
+      {
+        geometry: new RoundedBoxGeometry(0.068, 0.009, 0.138, 1, 0.003),
+        color: '#1C1F24',
+        position: [0.56, 0.778, 0.25],
+        rotation: [0, -0.22, 0],
+      },
+      // Notebook cover & spine
+      ...transformParts(
+        [
+          {
+            geometry: new RoundedBoxGeometry(0.16, 0.014, 0.21, 1, 0.003),
+            color: '#CBBBA3',
+          },
+          {
+            geometry: new THREE.BoxGeometry(0.016, 0.015, 0.21),
+            color: '#2B2E33',
+            position: [-0.072, 0.001, 0],
+          },
+        ],
+        [-0.36, 0.778, 0.26],
+        0.12
+      ),
+      // Mug 1 & Mug 2
+      {
+        geometry: new THREE.CylinderGeometry(0.040, 0.036, 0.098, 12),
+        color: '#F5F0E6',
+        position: [-0.45, 0.822, 0.12],
+      },
+      {
+        geometry: new THREE.CylinderGeometry(0.038, 0.035, 0.092, 12),
+        color: '#343942',
+        position: [0.60, 0.818, 0.02],
+      },
+      // Pen cup
+      {
+        geometry: new THREE.CylinderGeometry(0.036, 0.032, 0.092, 12),
+        color: '#2C3037',
+        position: [-0.58, 0.816, 0.02],
+      },
+      // Headphones on stand
+      ...transformParts(
+        [
+          {
+            geometry: new THREE.CylinderGeometry(0.055, 0.058, 0.016, 12),
+            color: '#25282E',
+            position: [0, 0.008, 0],
+          },
+          {
+            geometry: new THREE.BoxGeometry(0.016, 0.23, 0.016),
+            color: '#3A3F47',
+            position: [0, 0.125, 0],
+          },
+          {
+            geometry: new RoundedBoxGeometry(0.14, 0.024, 0.035, 1, 0.006),
+            color: '#23262C',
+            position: [0, 0.24, 0],
+          },
+          {
+            geometry: new RoundedBoxGeometry(0.034, 0.082, 0.068, 1, 0.012),
+            color: '#1E2126',
+            position: [-0.068, 0.16, 0],
+          },
+          {
+            geometry: new RoundedBoxGeometry(0.034, 0.082, 0.068, 1, 0.012),
+            color: '#1E2126',
+            position: [0.068, 0.16, 0],
+          },
+        ],
+        [0.74, 0.77, -0.22],
+        -0.3
+      ),
+      // USB hub body
+      {
+        geometry: new RoundedBoxGeometry(0.11, 0.02, 0.052, 1, 0.004),
+        color: '#2A2E35',
+        position: [0.96, 0.78, -0.26],
+      },
+      // Desk lamp
+      ...transformParts(
+        [
+          {
+            geometry: new THREE.CylinderGeometry(0.085, 0.09, 0.03, 14),
+            color: '#26292E',
+            position: [0, 0.015, 0],
+          },
+          {
+            geometry: new RoundedBoxGeometry(0.024, 0.42, 0.024, 1, 0.005),
+            color: '#3A3E45',
+            position: [0.05, 0.22, 0.02],
+            rotation: [0.12, 0, -0.22],
+          },
+          {
+            geometry: new RoundedBoxGeometry(0.17, 0.075, 0.10, 1, 0.018),
+            color: '#26292E',
+            position: [0.15, 0.42, 0.06],
+            rotation: [0.2, 0, -0.36],
+          },
+        ],
+        [-0.86, 0.77, -0.18]
+      ),
+      // Small desk succulent
+      ...transformParts(
+        [
+          {
+            geometry: new THREE.CylinderGeometry(0.06, 0.048, 0.104, 12),
+            color: '#D6CEC0',
+            position: [0, 0.052, 0],
+          },
+          {
+            geometry: new RoundedBoxGeometry(0.10, 0.095, 0.10, 1, 0.032),
+            color: '#587259',
+            position: [0, 0.14, 0],
+          },
+        ],
+        [-0.66, 0.77, -0.26]
+      ),
+      // Monitor cable run
+      {
+        geometry: new THREE.TubeGeometry(cableCurve, 16, 0.008, 6, false),
+        color: '#181A1E',
+      },
+    ];
+
+    return mergeColoredParts(parts);
   }, []);
 
-  // The ONE copper cable: running from the desk USB hub down to the server rack
+  // Merged office chair geometry (1 draw call)
+  const chairStaticGeo = useMemo(() => {
+    const parts: ColoredGeometryPart[] = [
+      {
+        geometry: new THREE.CylinderGeometry(0.032, 0.27, 0.42, 12),
+        color: '#22252A',
+        position: [0, 0.21, 0],
+      },
+      {
+        geometry: new RoundedBoxGeometry(0.48, 0.08, 0.46, 1, 0.022),
+        color: '#C66B35',
+        position: [0, 0.45, 0],
+      },
+      {
+        geometry: new RoundedBoxGeometry(0.44, 0.46, 0.07, 1, 0.022),
+        color: '#C66B35',
+        position: [0, 0.73, 0.21],
+        rotation: [0.08, 0, 0],
+      },
+      {
+        geometry: new THREE.BoxGeometry(0.055, 0.04, 0.26),
+        color: '#25282D',
+        position: [-0.29, 0.59, 0.02],
+      },
+      {
+        geometry: new THREE.BoxGeometry(0.055, 0.04, 0.26),
+        color: '#25282D',
+        position: [0.29, 0.59, 0.02],
+      },
+    ];
+    return mergeColoredParts(parts);
+  }, []);
+
+  // Merged room floor props & low-shelf static props (potted plant pot/soil, messenger bag,
+  // low shelf, drone, trophy, terrarium tray/soil, books, hardware boards -> 1 draw call!)
+  const roomPropsStaticGeo = useMemo(() => {
+    const lowShelfParts: ColoredGeometryPart[] = [
+      // Top & bottom shelf slabs
+      {
+        geometry: new RoundedBoxGeometry(1.28, 0.042, 0.46, 1, 0.012),
+        color: '#EAE5DB',
+        position: [0, 0.82, 0],
+      },
+      {
+        geometry: new RoundedBoxGeometry(1.24, 0.036, 0.42, 1, 0.01),
+        color: '#DCD6CA',
+        position: [0, 0.42, 0],
+      },
+      // 4 legs
+      ...[
+        [-0.60, -0.19],
+        [0.60, -0.19],
+        [-0.60, 0.19],
+        [0.60, 0.19],
+      ].map(([lx, lz]) => ({
+        geometry: new THREE.BoxGeometry(0.04, 0.82, 0.04),
+        color: '#272A30',
+        position: [lx, 0.42, lz] as [number, number, number],
+      })),
+      // Drone body + 4 rotors
+      {
+        geometry: new RoundedBoxGeometry(0.14, 0.045, 0.14, 1, 0.012),
+        color: '#22252A',
+        position: [-0.34, 0.88, 0],
+      },
+      ...[
+        [-0.12, -0.10],
+        [0.12, -0.10],
+        [-0.12, 0.10],
+        [0.12, 0.10],
+      ].map(([ox, oz]) => ({
+        geometry: new THREE.CylinderGeometry(0.062, 0.062, 0.012, 10),
+        color: '#6D737C',
+        position: [-0.34 + ox, 0.90, oz] as [number, number, number],
+      })),
+      // Trophy base & cup
+      {
+        geometry: new THREE.BoxGeometry(0.09, 0.028, 0.065),
+        color: '#23262B',
+        position: [0, 0.854, -0.02],
+      },
+      {
+        geometry: new THREE.CylinderGeometry(0.032, 0.018, 0.095, 10),
+        color: '#C8B17A',
+        position: [0, 0.915, -0.02],
+      },
+      // Terrarium tray & soil
+      {
+        geometry: new RoundedBoxGeometry(0.38, 0.06, 0.26, 1, 0.01),
+        color: '#2C3036',
+        position: [0.34, 0.87, 0],
+      },
+      {
+        geometry: new THREE.BoxGeometry(0.34, 0.025, 0.22),
+        color: '#4A3A2F',
+        position: [0.34, 0.895, 0],
+      },
+      // 4 books on lower shelf left
+      ...[
+        { y: 0.455, sx: 0.26, sy: 0.042, sz: 0.19, rotY: 0.04, hex: '#2B2E33' },
+        { y: 0.498, sx: 0.24, sy: 0.040, sz: 0.18, rotY: -0.06, hex: '#5E6570' },
+        { y: 0.538, sx: 0.22, sy: 0.036, sz: 0.17, rotY: 0.09, hex: '#2F5BFF' },
+        { y: 0.573, sx: 0.21, sy: 0.032, sz: 0.16, rotY: -0.03, hex: '#D8D2C7' },
+      ].map((b) => ({
+        geometry: new THREE.BoxGeometry(b.sx, b.sy, b.sz),
+        color: b.hex,
+        position: [-0.34, b.y, 0] as [number, number, number],
+        rotation: [0, b.rotY, 0] as [number, number, number],
+      })),
+      // 3 hardware boards on lower shelf right
+      ...[
+        { y: 0.448, rotY: 0.02, hex: '#1D2C3A' },
+        { y: 0.468, rotY: -0.08, hex: '#2B3540' },
+        { y: 0.488, rotY: 0.06, hex: '#20262E' },
+      ].map((b) => ({
+        geometry: new THREE.BoxGeometry(0.32, 0.016, 0.22),
+        color: b.hex,
+        position: [0.24, b.y, 0] as [number, number, number],
+        rotation: [0, b.rotY, 0] as [number, number, number],
+      })),
+    ];
+
+    const parts: ColoredGeometryPart[] = [
+      // Potted plant pot & soil
+      ...transformParts(
+        [
+          {
+            geometry: new THREE.CylinderGeometry(0.14, 0.105, 0.44, 12),
+            color: '#CFC6B7',
+            position: [0, 0.22, 0],
+          },
+          {
+            geometry: new THREE.CylinderGeometry(0.125, 0.125, 0.02, 12),
+            color: '#46372C',
+            position: [0, 0.43, 0],
+          },
+        ],
+        [-0.86, 0, -1.04]
+      ),
+      // Structured messenger bag on floor under right desk
+      ...transformParts(
+        [
+          {
+            geometry: new RoundedBoxGeometry(0.32, 0.24, 0.12, 1, 0.02),
+            color: '#3A4048',
+            position: [0, 0.12, 0],
+          },
+          {
+            geometry: new RoundedBoxGeometry(0.325, 0.10, 0.125, 1, 0.015),
+            color: '#2B3036',
+            position: [0, 0.19, 0.005],
+          },
+        ],
+        [0.90, 0, -0.34],
+        0.28
+      ),
+      // Low shelf with props (left side)
+      ...transformParts(lowShelfParts, [-1.58, 0, -0.78], 0.16),
+    ];
+
+    return mergeColoredParts(parts);
+  }, []);
+
+  // Scaled-down matte server rack (~65% size, pushed back toward wall)
+  const rackCabinetGeo = useMemo(
+    () => new RoundedBoxGeometry(0.45, 1.22, 0.45, 1, 0.016),
+    []
+  );
+
+  // The ONE copper cable: running from the desk USB hub down to the scaled server rack
   const copperRackCableGeo = useMemo(() => {
     const curve = new THREE.CatmullRomCurve3([
       new THREE.Vector3(1.16, 0.78, -0.30),
-      new THREE.Vector3(1.26, 0.54, -0.48),
-      new THREE.Vector3(1.36, 0.14, -0.68),
-      new THREE.Vector3(1.48, 0.10, -0.82),
-      new THREE.Vector3(1.56, 0.34, -0.88),
+      new THREE.Vector3(1.24, 0.52, -0.52),
+      new THREE.Vector3(1.32, 0.14, -0.78),
+      new THREE.Vector3(1.42, 0.10, -0.96),
+      new THREE.Vector3(1.50, 0.30, -1.04),
     ]);
-    return new THREE.TubeGeometry(curve, 20, 0.011, 6, false);
+    return new THREE.TubeGeometry(curve, 20, 0.010, 6, false);
   }, []);
 
   useEffect(() => {
@@ -161,14 +713,20 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       leafTex.dispose();
       stickyNoteTex.dispose();
       whiteboardTex.dispose();
+      cartoonPortraitTex.dispose();
+      clockFaceTex.dispose();
       screenTextures.forEach((t) => t.dispose());
       polaroidTextures.ndvi.dispose();
       polaroidTextures.circuit.dispose();
       polaroidTextures.rack.dispose();
-      portraitTex.dispose();
       portraitCropTex.dispose();
       wallGeo.dispose();
-      cableGeo.dispose();
+      wallStaticGeo.dispose();
+      copperFrameGeo.dispose();
+      deskStaticGeo.dispose();
+      chairStaticGeo.dispose();
+      roomPropsStaticGeo.dispose();
+      rackCabinetGeo.dispose();
       copperRackCableGeo.dispose();
     };
   }, [
@@ -176,16 +734,22 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
     leafTex,
     stickyNoteTex,
     whiteboardTex,
+    cartoonPortraitTex,
+    clockFaceTex,
     screenTextures,
     polaroidTextures,
-    portraitTex,
     portraitCropTex,
     wallGeo,
-    cableGeo,
+    wallStaticGeo,
+    copperFrameGeo,
+    deskStaticGeo,
+    chairStaticGeo,
+    roomPropsStaticGeo,
+    rackCabinetGeo,
     copperRackCableGeo,
   ]);
 
-  // Populate instanced keycaps (no copper or bright green)
+  // Populate instanced keycaps
   useEffect(() => {
     const mesh = keycapsRef.current;
     if (!mesh) return;
@@ -203,11 +767,11 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         mesh.setMatrixAt(idx, dummy.matrix);
 
         if (r === 0 && c === 0) {
-          color.set('#2F5BFF'); // Blue Esc
+          color.set('#2F5BFF');
         } else if (c === 0 || c === KEYCAP_COLS - 1 || r === KEYCAP_ROWS - 1) {
-          color.set('#3A3F47'); // Graphite modifiers
+          color.set('#3A3F47');
         } else {
-          color.set('#ECE8DF'); // Warm off-white alphas
+          color.set('#ECE8DF');
         }
         mesh.setColorAt(idx, color);
         idx++;
@@ -241,25 +805,12 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
     pulls.instanceMatrix.needsUpdate = true;
   }, []);
 
-  // Populate chair armrests
-  useEffect(() => {
-    const mesh = armrestsRef.current;
-    if (!mesh) return;
-    const dummy = new THREE.Object3D();
-    [-0.29, 0.29].forEach((x, idx) => {
-      dummy.position.set(x, 0.59, 0.02);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(idx, dummy.matrix);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-  }, []);
-
   // Server LED metadata: strictly TWO green LEDs; rest are amber, blue, or crisp cool white
   const ledMeta = useMemo(() => {
     const list: Array<{ phase: number; speed: number; baseHex: string }> = [];
     for (let i = 0; i < RACK_LEDS; i++) {
-      const isGreen = i === 8 || i === 27;
-      const isBlue = !isGreen && (i === 3 || i === 14 || i === 32 || i === 39);
+      const isGreen = i === 7 || i === 25;
+      const isBlue = !isGreen && (i === 3 || i === 13 || i === 29 || i === 34);
       const isAmber = !isGreen && !isBlue && i % 3 === 1;
       list.push({
         phase: (i * 1.37) % (Math.PI * 2),
@@ -276,17 +827,33 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
     return list;
   }, []);
 
+  // Populate scaled-down matte server rack blades, vent slots, and LEDs
   useEffect(() => {
     const blades = bladesRef.current;
     if (blades) {
       const dummy = new THREE.Object3D();
       for (let i = 0; i < RACK_BLADES; i++) {
-        const y = 0.22 + i * 0.20;
-        dummy.position.set(0, y, 0.325);
+        const y = 0.19 + i * 0.168;
+        dummy.position.set(0, y, 0.218);
         dummy.updateMatrix();
         blades.setMatrixAt(i, dummy.matrix);
       }
       blades.instanceMatrix.needsUpdate = true;
+    }
+
+    const vents = ventsRef.current;
+    if (vents) {
+      const dummy = new THREE.Object3D();
+      let vIdx = 0;
+      for (let b = 0; b < RACK_BLADES; b++) {
+        const baseY = 0.19 + b * 0.168;
+        for (let slot = 0; slot < 3; slot++) {
+          dummy.position.set(-0.045, baseY + 0.028 - slot * 0.018, 0.232);
+          dummy.updateMatrix();
+          vents.setMatrixAt(vIdx++, dummy.matrix);
+        }
+      }
+      vents.instanceMatrix.needsUpdate = true;
     }
 
     const leds = ledsRef.current;
@@ -294,11 +861,11 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       const dummy = new THREE.Object3D();
       const color = new THREE.Color();
       let idx = 0;
-      for (let row = 0; row < 7; row++) {
-        const y = 0.325 + row * 0.20;
+      for (let row = 0; row < RACK_BLADES; row++) {
+        const y = 0.155 + row * 0.168;
         for (let col = 0; col < 6; col++) {
-          const x = -0.20 + col * 0.068;
-          dummy.position.set(x, y, 0.346);
+          const x = -0.13 + col * 0.052;
+          dummy.position.set(x, y, 0.233);
           dummy.updateMatrix();
           leds.setMatrixAt(idx, dummy.matrix);
           color.set(ledMeta[idx].baseHex);
@@ -311,72 +878,8 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
     }
   }, [ledMeta]);
 
-  // Populate low-shelf props & wall-shelf books
+  // Populate sprouts, polaroids, plant leaves, sticky notes, pens, shipping boxes
   useEffect(() => {
-    const books = booksRef.current;
-    if (books) {
-      const dummy = new THREE.Object3D();
-      const color = new THREE.Color();
-      const bookSpecs = [
-        { y: 0.455, sx: 0.26, sy: 0.042, sz: 0.19, rotY: 0.04, hex: '#2B2E33' },
-        { y: 0.498, sx: 0.24, sy: 0.040, sz: 0.18, rotY: -0.06, hex: '#5E6570' },
-        { y: 0.538, sx: 0.22, sy: 0.036, sz: 0.17, rotY: 0.09, hex: '#2F5BFF' },
-        { y: 0.573, sx: 0.21, sy: 0.032, sz: 0.16, rotY: -0.03, hex: '#D8D2C7' },
-      ];
-      bookSpecs.forEach((b, i) => {
-        dummy.position.set(-0.34, b.y, 0.0);
-        dummy.rotation.set(0, b.rotY, 0);
-        dummy.scale.set(b.sx, b.sy, b.sz);
-        dummy.updateMatrix();
-        books.setMatrixAt(i, dummy.matrix);
-        color.set(b.hex);
-        books.setColorAt(i, color);
-      });
-      books.instanceMatrix.needsUpdate = true;
-      if (books.instanceColor) books.instanceColor.needsUpdate = true;
-    }
-
-    const wallBooks = wallBooksRef.current;
-    if (wallBooks) {
-      const dummy = new THREE.Object3D();
-      const color = new THREE.Color();
-      const specs = [
-        { x: -0.22, y: 0.115, sx: 0.042, sy: 0.21, sz: 0.15, rotZ: 0.0, hex: '#2B2E33' },
-        { x: -0.17, y: 0.108, sx: 0.038, sy: 0.195, sz: 0.14, rotZ: 0.02, hex: '#2F5BFF' },
-        { x: -0.10, y: 0.105, sx: 0.036, sy: 0.19, sz: 0.14, rotZ: -0.22, hex: '#D8D2C7' },
-      ];
-      specs.forEach((b, i) => {
-        dummy.position.set(b.x, b.y, 0);
-        dummy.rotation.set(0, 0, b.rotZ);
-        dummy.scale.set(b.sx, b.sy, b.sz);
-        dummy.updateMatrix();
-        wallBooks.setMatrixAt(i, dummy.matrix);
-        color.set(b.hex);
-        wallBooks.setColorAt(i, color);
-      });
-      wallBooks.instanceMatrix.needsUpdate = true;
-      if (wallBooks.instanceColor) wallBooks.instanceColor.needsUpdate = true;
-    }
-
-    const rotors = rotorsRef.current;
-    if (rotors) {
-      const dummy = new THREE.Object3D();
-      const offsets: Array<[number, number]> = [
-        [-0.12, -0.10],
-        [0.12, -0.10],
-        [-0.12, 0.10],
-        [0.12, 0.10],
-      ];
-      offsets.forEach(([ox, oz], i) => {
-        dummy.position.set(-0.34 + ox, 0.90, 0.0 + oz);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        rotors.setMatrixAt(i, dummy.matrix);
-      });
-      rotors.instanceMatrix.needsUpdate = true;
-    }
-
     const sprouts = sproutsRef.current;
     if (sprouts) {
       const dummy = new THREE.Object3D();
@@ -387,7 +890,7 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         [0.39, 0.91, -0.04, '#3DDC84'],
         [0.28, 0.93, 0.08, '#2D8653'],
         [0.42, 0.92, 0.06, '#3DDC84'],
-        [0.46, 0.94, 0.0, '#8D9399'], // Steel moisture probe
+        [0.46, 0.94, 0.0, '#8D9399'],
       ];
       pos.forEach(([x, y, z, hex], i) => {
         dummy.position.set(x, y, z);
@@ -401,50 +904,6 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       if (sprouts.instanceColor) sprouts.instanceColor.needsUpdate = true;
     }
 
-    const boards = boardsRef.current;
-    if (boards) {
-      const dummy = new THREE.Object3D();
-      const color = new THREE.Color();
-      const stack = [
-        { y: 0.448, rotY: 0.02, hex: '#1D2C3A' },
-        { y: 0.468, rotY: -0.08, hex: '#2B3540' },
-        { y: 0.488, rotY: 0.06, hex: '#20262E' },
-      ];
-      stack.forEach((b, i) => {
-        dummy.position.set(0.24, b.y, 0.0);
-        dummy.rotation.set(0, b.rotY, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        boards.setMatrixAt(i, dummy.matrix);
-        color.set(b.hex);
-        boards.setColorAt(i, color);
-      });
-      boards.instanceMatrix.needsUpdate = true;
-      if (boards.instanceColor) boards.instanceColor.needsUpdate = true;
-    }
-
-    const shelfLegs = shelfLegsRef.current;
-    if (shelfLegs) {
-      const dummy = new THREE.Object3D();
-      const legOffsets: Array<[number, number]> = [
-        [-0.60, -0.19],
-        [0.60, -0.19],
-        [-0.60, 0.19],
-        [0.60, 0.19],
-      ];
-      legOffsets.forEach(([lx, lz], i) => {
-        dummy.position.set(lx, 0.42, lz);
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        shelfLegs.setMatrixAt(i, dummy.matrix);
-      });
-      shelfLegs.instanceMatrix.needsUpdate = true;
-    }
-  }, []);
-
-  // Populate polaroids, potted plant leaves, sticky notes, pens, shipping boxes
-  useEffect(() => {
     const cards = polaroidCardsRef.current;
     if (cards) {
       const dummy = new THREE.Object3D();
@@ -530,9 +989,9 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       const dummy = new THREE.Object3D();
       const color = new THREE.Color();
       const boxSpecs = [
-        { x: 0, y: 0.11, z: 0, sx: 0.34, sy: 0.22, sz: 0.30, ry: 0.04, hex: '#C6A87E' },
-        { x: -0.02, y: 0.30, z: 0.01, sx: 0.28, sy: 0.16, sz: 0.25, ry: -0.14, hex: '#B9986E' },
-        { x: 0.01, y: 0.44, z: -0.01, sx: 0.21, sy: 0.12, sz: 0.19, ry: 0.18, hex: '#D0B48C' },
+        { x: 0, y: 0.095, z: 0, sx: 0.28, sy: 0.19, sz: 0.24, ry: 0.04, hex: '#C6A87E' },
+        { x: -0.015, y: 0.26, z: 0.01, sx: 0.22, sy: 0.14, sz: 0.20, ry: -0.14, hex: '#B9986E' },
+        { x: 0.01, y: 0.38, z: -0.01, sx: 0.17, sy: 0.10, sz: 0.15, ry: 0.18, hex: '#D0B48C' },
       ];
       boxSpecs.forEach((b, i) => {
         dummy.position.set(b.x, b.y, b.z);
@@ -548,7 +1007,7 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
     }
   }, []);
 
-  // Animate slow random blink on the 42 rack LEDs
+  // Animate slow random blink on the rack LEDs
   const tempLedColor = useMemo(() => new THREE.Color(), []);
   const offColor = useMemo(() => new THREE.Color('#252B31'), []);
   const ledTimerRef = useRef(0);
@@ -585,113 +1044,59 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         />
       </mesh>
 
-      {/* Grounded contact shadows */}
+      {/* Soft grounded contact shadows (subtle so tall rack casts no heavy black blob) */}
       <ContactShadows
         position={[0.2, 0.002, -0.25]}
-        opacity={0.48}
+        opacity={0.26}
         scale={10.0}
-        blur={1.9}
-        far={2.4}
+        blur={2.4}
+        far={1.35}
         resolution={isHighTier ? 512 : 256}
         frames={1}
-        color="#2B241C"
+        color="#3D3329"
       />
 
-      {/* Explicit soft contact shadow ellipses under chair & pedestals so low-tier reads crisp */}
+      {/* Soft contact shadow ellipse under chair */}
       <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-0.08, 0.003, 0.72]}>
-        <circleGeometry args={[0.38, 18]} />
-        <meshBasicMaterial color="#2A221A" transparent opacity={0.18} depthWrite={false} />
+        <circleGeometry args={[0.36, 18]} />
+        <meshBasicMaterial color="#2A221A" transparent opacity={0.14} depthWrite={false} />
       </mesh>
 
-      {/* === ARCHITECTURAL BACK WALL (#EFE9DF with corner & floor gradients) === */}
-      <group position={[-0.55, 0.96, -1.36]}>
-        {/* Backing box thickness */}
-        <mesh position={[0, 0, -0.04]}>
-          <boxGeometry args={[8.4, 1.92, 0.08]} />
-          <meshStandardMaterial color="#E5DDD0" roughness={0.9} metalness={0} />
-        </mesh>
-        {/* Front vertex-shaded wall plane */}
-        <mesh geometry={wallGeo} position={[0, 0, 0.002]}>
-          <meshStandardMaterial vertexColors roughness={0.88} metalness={0} />
-        </mesh>
-      </group>
-
-      {/* Wall skirting board (always rendered) */}
-      <mesh position={[-0.55, 0.042, -1.345]}>
-        <boxGeometry args={[8.4, 0.084, 0.03]} />
-        <meshStandardMaterial color="#2B2825" roughness={0.82} metalness={0.06} />
+      {/* === BACK WALL FRONT SHADED PLANE + MERGED WALL STATIC PROPS === */}
+      <mesh geometry={wallGeo} position={[-0.55, 0.96, -1.358]}>
+        <meshStandardMaterial vertexColors roughness={0.88} metalness={0} />
       </mesh>
 
-      {/* === WALL OBJECT 1: WHITEBOARD CORNER (left) === */}
-      <group position={[-2.25, 1.38, -1.335]}>
-        <RoundedBox args={[0.92, 0.68, 0.024]} radius={0.008} smoothness={1}>
-          <meshStandardMaterial color="#2D3138" roughness={0.78} metalness={0.1} />
-        </RoundedBox>
-        <mesh position={[0, 0, 0.014]}>
-          <planeGeometry args={[0.86, 0.62]} />
-          <meshStandardMaterial map={whiteboardTex} roughness={0.62} metalness={0} />
+      <mesh geometry={wallStaticGeo}>
+        <meshStandardMaterial vertexColors roughness={0.82} metalness={0.08} />
+      </mesh>
+
+      {/* Whiteboard canvas */}
+      <mesh position={[-2.25, 1.38, -1.321]}>
+        <planeGeometry args={[0.86, 0.62]} />
+        <meshStandardMaterial map={whiteboardTex} roughness={0.62} metalness={0} />
+      </mesh>
+
+      {/* Framed cartoon portrait (copper frame + 2D illustrated portrait) */}
+      <group position={[-0.15, 1.48, -1.317]}>
+        <mesh geometry={copperFrameGeo}>
+          <meshStandardMaterial color="#B87333" roughness={0.28} metalness={0.8} />
+        </mesh>
+        <mesh position={[0, 0, 0.012]}>
+          <planeGeometry args={[0.37, 0.37]} />
+          <meshStandardMaterial
+            map={cartoonPortraitTex}
+            emissiveMap={cartoonPortraitTex}
+            emissive="#ffffff"
+            emissiveIntensity={0.06}
+            roughness={0.68}
+            metalness={0}
+          />
         </mesh>
       </group>
 
-      {/* === WALL OBJECT 2: WALL SHELF WITH 3 BOOKS + SMALL OBJECT === */}
-      <group position={[-1.25, 1.46, -1.24]}>
-        <RoundedBox args={[0.68, 0.028, 0.20]} radius={0.006} smoothness={1}>
-          <meshStandardMaterial color="#C8B499" roughness={0.82} metalness={0.02} />
-        </RoundedBox>
-        {/* Two small wall brackets */}
-        <mesh position={[-0.22, -0.04, -0.04]}>
-          <boxGeometry args={[0.022, 0.06, 0.12]} />
-          <meshStandardMaterial color="#2B2F36" roughness={0.78} metalness={0.14} />
-        </mesh>
-        <mesh position={[0.22, -0.04, -0.04]}>
-          <boxGeometry args={[0.022, 0.06, 0.12]} />
-          <meshStandardMaterial color="#2B2F36" roughness={0.78} metalness={0.14} />
-        </mesh>
-        {/* 3 books (instanced) */}
-        <instancedMesh
-          ref={wallBooksRef}
-          args={[undefined, undefined, WALL_BOOK_COUNT]}
-          frustumCulled={false}
-        >
-          <boxGeometry args={[1, 1, 1]} />
-          <meshStandardMaterial roughness={0.82} metalness={0.04} />
-        </instancedMesh>
-        {/* Small stoneware object on right end of wall shelf */}
-        <mesh position={[0.20, 0.065, 0.01]}>
-          <cylinderGeometry args={[0.036, 0.046, 0.10, 10]} />
-          <meshStandardMaterial color="#D6CEC0" roughness={0.72} metalness={0.05} />
-        </mesh>
-      </group>
-
-      {/* === WALL OBJECT 3: PHOTO BOARD (Copper frame ONLY on main portrait) === */}
+      {/* Photo board polaroids (keeps one real-photo polaroid of Om) */}
       <group position={[-0.14, 1.48, -1.335]}>
-        <RoundedBox args={[1.24, 0.64, 0.022]} radius={0.01} smoothness={1}>
-          <meshStandardMaterial color="#DDD5C6" roughness={0.9} metalness={0} />
-        </RoundedBox>
-
-        {/* Main portrait: copper frame (#B87333) + off-white mat + 1:1 photo */}
-        <group position={[-0.01, 0.0, 0.018]}>
-          <RoundedBox args={[0.48, 0.48, 0.018]} radius={0.006} smoothness={1}>
-            <meshStandardMaterial color="#B87333" roughness={0.28} metalness={0.8} />
-          </RoundedBox>
-          <mesh position={[0, 0, 0.01]}>
-            <planeGeometry args={[0.42, 0.42]} />
-            <meshStandardMaterial color="#F7F4ED" roughness={0.85} metalness={0} />
-          </mesh>
-          <mesh position={[0, 0, 0.012]}>
-            <planeGeometry args={[0.37, 0.37]} />
-            <meshStandardMaterial
-              map={portraitTex}
-              emissiveMap={portraitTex}
-              emissive="#ffffff"
-              emissiveIntensity={0.08}
-              roughness={0.68}
-              metalness={0}
-            />
-          </mesh>
-        </group>
-
-        {/* Polaroids */}
         <instancedMesh
           ref={polaroidCardsRef}
           args={[undefined, undefined, POLAROID_LAYOUT.length]}
@@ -724,69 +1129,14 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         })}
       </group>
 
-      {/* === WALL OBJECT 4: MINIMALIST WALL CLOCK === */}
-      <group position={[0.92, 1.54, -1.33]}>
-        {/* Rim */}
-        <mesh rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.165, 0.165, 0.026, 20]} />
-          <meshStandardMaterial color="#272B31" roughness={0.72} metalness={0.18} />
-        </mesh>
-        {/* Face */}
-        <mesh position={[0, 0, 0.014]}>
-          <circleGeometry args={[0.145, 20]} />
-          <meshStandardMaterial color="#F7F3EB" roughness={0.82} metalness={0} />
-        </mesh>
-        {/* Hour & minute hands */}
-        <mesh position={[0.028, 0.032, 0.017]} rotation={[0, 0, -0.7]}>
-          <boxGeometry args={[0.009, 0.075, 0.004]} />
-          <meshStandardMaterial color="#181A1E" roughness={0.6} />
-        </mesh>
-        <mesh position={[-0.02, 0.042, 0.018]} rotation={[0, 0, 0.42]}>
-          <boxGeometry args={[0.007, 0.105, 0.004]} />
-          <meshStandardMaterial color="#181A1E" roughness={0.6} />
-        </mesh>
-      </group>
+      {/* Wall clock face (hands baked onto canvas texture) */}
+      <mesh position={[0.96, 1.60, -1.316]}>
+        <circleGeometry args={[0.135, 20]} />
+        <meshStandardMaterial map={clockFaceTex} roughness={0.82} metalness={0} />
+      </mesh>
 
-      {/* === WALL OBJECT 5: COAT ON A HOOK === */}
-      <group position={[1.24, 1.48, -1.325]}>
-        <mesh position={[0, 0.02, 0.015]}>
-          <boxGeometry args={[0.028, 0.04, 0.03]} />
-          <meshStandardMaterial color="#2B2F36" roughness={0.6} metalness={0.35} />
-        </mesh>
-        {/* Draped jacket body */}
-        <RoundedBox
-          args={[0.24, 0.56, 0.06]}
-          radius={0.022}
-          smoothness={1}
-          position={[0, -0.28, 0.032]}
-          rotation={[0.03, 0, -0.03]}
-        >
-          <meshStandardMaterial color="#343B46" roughness={0.88} metalness={0.02} />
-        </RoundedBox>
-      </group>
-
-      {/* === PENDANT LAMP (cantilevered from wall arm, warm bulb & pool on desk) === */}
-      <group position={[0.82, 1.64, -0.04]}>
-        {/* Wall-mount plate & horizontal boom arm reaching from back wall */}
-        <mesh position={[0, 0.24, -1.25]}>
-          <boxGeometry args={[0.055, 0.09, 0.02]} />
-          <meshStandardMaterial color="#202328" roughness={0.68} metalness={0.25} />
-        </mesh>
-        <mesh position={[0, 0.24, -0.625]}>
-          <boxGeometry args={[0.016, 0.018, 1.25]} />
-          <meshStandardMaterial color="#202328" roughness={0.65} metalness={0.28} />
-        </mesh>
-        {/* Short vertical drop cord */}
-        <mesh position={[0, 0.145, 0]}>
-          <cylinderGeometry args={[0.005, 0.005, 0.19, 6]} />
-          <meshStandardMaterial color="#1D2024" roughness={0.75} metalness={0.2} />
-        </mesh>
-        {/* Matte charcoal shade cone */}
-        <mesh position={[0, 0, 0]}>
-          <cylinderGeometry args={[0.048, 0.165, 0.14, 16]} />
-          <meshStandardMaterial color="#202328" roughness={0.68} metalness={0.22} />
-        </mesh>
-        {/* Warm recessed diffuser inside shade (no visible bulb outside shade) */}
+      {/* Pendant lamp diffuser + practical warm pool on desk */}
+      <group position={[0.70, 1.49, -0.04]}>
         <mesh position={[0, -0.066, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <circleGeometry args={[0.148, 16]} />
           <meshStandardMaterial
@@ -796,7 +1146,6 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
             roughness={0.4}
           />
         </mesh>
-        {/* Strong warm practical casting a visible pool onto the desk */}
         <pointLight
           position={[0, -0.14, 0.04]}
           color="#ffc67d"
@@ -806,35 +1155,11 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         />
       </group>
 
-      {/* === DESK ASSEMBLY (angled toward camera) === */}
+      {/* === DESK ASSEMBLY (merged static geometry + screens/instanced details) === */}
       <group position={[0.22, 0, -0.14]} rotation={[0, 0.14, 0]}>
-        {/* Slab */}
-        <RoundedBox
-          args={[2.32, 0.06, 0.94]}
-          radius={0.018}
-          smoothness={2}
-          position={[0, 0.74, 0]}
-        >
-          <meshStandardMaterial color="#EDE9E0" roughness={0.78} metalness={0.04} />
-        </RoundedBox>
-
-        {/* Two drawer pedestals */}
-        <RoundedBox
-          args={[0.44, 0.71, 0.82]}
-          radius={0.018}
-          smoothness={1}
-          position={[-0.82, 0.355, 0]}
-        >
-          <meshStandardMaterial color="#26292E" roughness={0.82} metalness={0.08} />
-        </RoundedBox>
-        <RoundedBox
-          args={[0.44, 0.71, 0.82]}
-          radius={0.018}
-          smoothness={1}
-          position={[0.82, 0.355, 0]}
-        >
-          <meshStandardMaterial color="#26292E" roughness={0.82} metalness={0.08} />
-        </RoundedBox>
+        <mesh geometry={deskStaticGeo}>
+          <meshStandardMaterial vertexColors roughness={0.78} metalness={0.08} />
+        </mesh>
 
         <instancedMesh
           ref={drawerFrontsRef}
@@ -853,24 +1178,8 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
           <meshStandardMaterial color="#737982" roughness={0.35} metalness={0.65} />
         </instancedMesh>
 
-        {/* Desk mat */}
-        <RoundedBox
-          args={[0.96, 0.008, 0.42]}
-          radius={0.003}
-          smoothness={1}
-          position={[0.10, 0.774, 0.16]}
-        >
-          <meshStandardMaterial color="#1E2125" roughness={0.88} metalness={0.02} />
-        </RoundedBox>
-
-        {/* Upright Monitor 1: agent.log + Sticky Notes cluster on bezel */}
+        {/* Monitor 1 screen + sticky notes */}
         <group position={[-0.24, 0.77, -0.14]} rotation={[0, 0.16, 0]}>
-          <RoundedBox args={[0.07, 0.24, 0.06]} radius={0.008} smoothness={1} position={[0, 0.12, -0.02]}>
-            <meshStandardMaterial color="#2B2E34" roughness={0.78} metalness={0.14} />
-          </RoundedBox>
-          <RoundedBox args={[0.64, 0.39, 0.028]} radius={0.01} smoothness={1} position={[0, 0.39, 0]}>
-            <meshStandardMaterial color="#1C1F24" roughness={0.75} metalness={0.12} />
-          </RoundedBox>
           <mesh position={[0, 0.39, 0.016]}>
             <planeGeometry args={[0.59, 0.34]} />
             <meshStandardMaterial
@@ -882,7 +1191,6 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
               metalness={0.08}
             />
           </mesh>
-          {/* Sticky notes cluster on bezel */}
           <instancedMesh
             ref={stickyNotesRef}
             args={[undefined, undefined, STICKY_NOTE_COUNT]}
@@ -893,14 +1201,8 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
           </instancedMesh>
         </group>
 
-        {/* Upright Monitor 2: org.graph (Salesforce) */}
+        {/* Monitor 2 screen */}
         <group position={[0.44, 0.77, -0.11]} rotation={[0, -0.09, 0]}>
-          <RoundedBox args={[0.07, 0.24, 0.06]} radius={0.008} smoothness={1} position={[0, 0.12, -0.02]}>
-            <meshStandardMaterial color="#2B2E34" roughness={0.78} metalness={0.14} />
-          </RoundedBox>
-          <RoundedBox args={[0.64, 0.39, 0.028]} radius={0.01} smoothness={1} position={[0, 0.39, 0]}>
-            <meshStandardMaterial color="#1C1F24" roughness={0.75} metalness={0.12} />
-          </RoundedBox>
           <mesh position={[0, 0.39, 0.016]}>
             <planeGeometry args={[0.59, 0.34]} />
             <meshStandardMaterial
@@ -914,15 +1216,9 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
           </mesh>
         </group>
 
-        {/* Laptop: ~/portfolio terminal */}
+        {/* Laptop screen */}
         <group position={[0.88, 0.774, 0.08]} rotation={[0, -0.34, 0]}>
-          <RoundedBox args={[0.37, 0.016, 0.25]} radius={0.005} smoothness={1} position={[0, 0.008, 0]}>
-            <meshStandardMaterial color="#2C3036" roughness={0.72} metalness={0.18} />
-          </RoundedBox>
           <group position={[0, 0.016, -0.12]} rotation={[-0.32, 0, 0]}>
-            <RoundedBox args={[0.37, 0.23, 0.012]} radius={0.004} smoothness={1} position={[0, 0.115, 0]}>
-              <meshStandardMaterial color="#23262B" roughness={0.74} metalness={0.16} />
-            </RoundedBox>
             <mesh position={[0, 0.115, 0.007]}>
               <planeGeometry args={[0.34, 0.205]} />
               <meshStandardMaterial
@@ -937,11 +1233,8 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
           </group>
         </group>
 
-        {/* Mechanical Keyboard + instanced keycaps */}
+        {/* Instanced keycaps */}
         <group position={[0.08, 0.785, 0.22]}>
-          <RoundedBox args={[0.40, 0.022, 0.14]} radius={0.005} smoothness={1}>
-            <meshStandardMaterial color="#22252B" roughness={0.78} metalness={0.12} />
-          </RoundedBox>
           <instancedMesh
             ref={keycapsRef}
             args={[undefined, undefined, KEYCAP_COUNT]}
@@ -952,21 +1245,8 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
           </instancedMesh>
         </group>
 
-        {/* Mouse */}
-        <RoundedBox
-          args={[0.062, 0.028, 0.105]}
-          radius={0.01}
-          smoothness={1}
-          position={[0.41, 0.788, 0.22]}
-        >
-          <meshStandardMaterial color="#272B30" roughness={0.74} metalness={0.1} />
-        </RoundedBox>
-
-        {/* Phone on desk */}
+        {/* Phone screen */}
         <group position={[0.56, 0.778, 0.25]} rotation={[0, -0.22, 0]}>
-          <RoundedBox args={[0.068, 0.009, 0.138]} radius={0.003} smoothness={1}>
-            <meshStandardMaterial color="#1C1F24" roughness={0.5} metalness={0.25} />
-          </RoundedBox>
           <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[0.058, 0.124]} />
             <meshStandardMaterial
@@ -978,35 +1258,8 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
           </mesh>
         </group>
 
-        {/* Notebook */}
-        <group position={[-0.36, 0.778, 0.26]} rotation={[0, 0.12, 0]}>
-          <RoundedBox args={[0.16, 0.014, 0.21]} radius={0.003} smoothness={1}>
-            <meshStandardMaterial color="#CBBBA3" roughness={0.85} metalness={0} />
-          </RoundedBox>
-          <mesh position={[-0.072, 0.001, 0]}>
-            <boxGeometry args={[0.016, 0.015, 0.21]} />
-            <meshStandardMaterial color="#2B2E33" roughness={0.8} />
-          </mesh>
-        </group>
-
-        {/* Mug 1 (cream stoneware) */}
-        <mesh position={[-0.45, 0.822, 0.12]}>
-          <cylinderGeometry args={[0.040, 0.036, 0.098, 12]} />
-          <meshStandardMaterial color="#F5F0E6" roughness={0.72} metalness={0.02} />
-        </mesh>
-
-        {/* Mug 2 (dark slate ceramic) */}
-        <mesh position={[0.60, 0.818, 0.02]}>
-          <cylinderGeometry args={[0.038, 0.035, 0.092, 12]} />
-          <meshStandardMaterial color="#343942" roughness={0.7} metalness={0.04} />
-        </mesh>
-
-        {/* Pen cup with 3 pens */}
+        {/* Pens in cup */}
         <group position={[-0.58, 0.77, 0.02]}>
-          <mesh position={[0, 0.046, 0]}>
-            <cylinderGeometry args={[0.036, 0.032, 0.092, 12]} />
-            <meshStandardMaterial color="#2C3037" roughness={0.76} metalness={0.14} />
-          </mesh>
           <instancedMesh
             ref={pensRef}
             args={[undefined, undefined, PEN_COUNT]}
@@ -1017,93 +1270,20 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
           </instancedMesh>
         </group>
 
-        {/* Headphones on a stand */}
-        <group position={[0.74, 0.77, -0.22]} rotation={[0, -0.3, 0]}>
-          <mesh position={[0, 0.008, 0]}>
-            <cylinderGeometry args={[0.055, 0.058, 0.016, 12]} />
-            <meshStandardMaterial color="#25282E" roughness={0.7} metalness={0.2} />
-          </mesh>
-          <mesh position={[0, 0.125, 0]}>
-            <boxGeometry args={[0.016, 0.23, 0.016]} />
-            <meshStandardMaterial color="#3A3F47" roughness={0.55} metalness={0.4} />
-          </mesh>
-          {/* Headband */}
-          <RoundedBox args={[0.14, 0.024, 0.035]} radius={0.006} smoothness={1} position={[0, 0.24, 0]}>
-            <meshStandardMaterial color="#23262C" roughness={0.74} metalness={0.12} />
-          </RoundedBox>
-          {/* Two earcups */}
-          <RoundedBox args={[0.034, 0.082, 0.068]} radius={0.012} smoothness={1} position={[-0.068, 0.16, 0]}>
-            <meshStandardMaterial color="#1E2126" roughness={0.78} metalness={0.1} />
-          </RoundedBox>
-          <RoundedBox args={[0.034, 0.082, 0.068]} radius={0.012} smoothness={1} position={[0.068, 0.16, 0]}>
-            <meshStandardMaterial color="#1E2126" roughness={0.78} metalness={0.1} />
-          </RoundedBox>
-        </group>
-
-        {/* USB hub on back-right of desk */}
-        <group position={[0.96, 0.78, -0.26]}>
-          <RoundedBox args={[0.11, 0.02, 0.052]} radius={0.004} smoothness={1}>
-            <meshStandardMaterial color="#2A2E35" roughness={0.68} metalness={0.22} />
-          </RoundedBox>
-          <mesh position={[-0.035, 0.011, 0]}>
-            <boxGeometry args={[0.012, 0.003, 0.012]} />
-            <meshBasicMaterial color="#2F5BFF" />
-          </mesh>
-        </group>
-
-        {/* Desk lamp (matte charcoal arm, warm pointLight, no visible bulb) */}
-        <group position={[-0.86, 0.77, -0.18]}>
-          <mesh position={[0, 0.015, 0]}>
-            <cylinderGeometry args={[0.085, 0.09, 0.03, 14]} />
-            <meshStandardMaterial color="#26292E" roughness={0.76} metalness={0.16} />
-          </mesh>
-          <RoundedBox
-            args={[0.024, 0.42, 0.024]}
-            radius={0.005}
-            smoothness={1}
-            position={[0.05, 0.22, 0.02]}
-            rotation={[0.12, 0, -0.22]}
-          >
-            <meshStandardMaterial color="#3A3E45" roughness={0.52} metalness={0.45} />
-          </RoundedBox>
-          <RoundedBox
-            args={[0.17, 0.075, 0.10]}
-            radius={0.018}
-            smoothness={1}
-            position={[0.15, 0.42, 0.06]}
-            rotation={[0.2, 0, -0.36]}
-          >
-            <meshStandardMaterial color="#26292E" roughness={0.74} metalness={0.14} />
-          </RoundedBox>
-          <pointLight
-            position={[0.17, 0.34, 0.10]}
-            color="#ffd4a3"
-            intensity={2.0}
-            distance={3.2}
-            decay={2}
-          />
-        </group>
-
-        {/* Small desk succulent in matte stoneware pot */}
-        <group position={[-0.66, 0.77, -0.26]}>
-          <mesh position={[0, 0.052, 0]}>
-            <cylinderGeometry args={[0.06, 0.048, 0.104, 12]} />
-            <meshStandardMaterial color="#D6CEC0" roughness={0.82} metalness={0.02} />
-          </mesh>
-          <RoundedBox
-            args={[0.10, 0.095, 0.10]}
-            radius={0.032}
-            smoothness={1}
-            position={[0, 0.14, 0]}
-          >
-            <meshStandardMaterial color="#587259" roughness={0.86} metalness={0} />
-          </RoundedBox>
-        </group>
-
-        {/* Monitor cable run */}
-        <mesh geometry={cableGeo}>
-          <meshStandardMaterial color="#181A1E" roughness={0.86} metalness={0.04} />
+        {/* USB hub status LED */}
+        <mesh position={[0.925, 0.791, -0.26]}>
+          <boxGeometry args={[0.012, 0.003, 0.012]} />
+          <meshBasicMaterial color="#2F5BFF" />
         </mesh>
+
+        {/* Desk lamp warm practical */}
+        <pointLight
+          position={[-0.69, 1.11, -0.08]}
+          color="#ffd4a3"
+          intensity={2.0}
+          distance={3.2}
+          decay={2}
+        />
       </group>
 
       {/* THE ONE COPPER CABLE: USB hub to server rack (#B87333) */}
@@ -1111,49 +1291,22 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         <meshStandardMaterial color="#B87333" roughness={0.34} metalness={0.75} />
       </mesh>
 
-      {/* === OFFICE CHAIR (copper-orange seat, positioned as if he just got up) === */}
+      {/* === OFFICE CHAIR === */}
       <group position={[-0.08, 0, 0.70]} rotation={[0, -0.46, 0]}>
-        <mesh position={[0, 0.21, 0]}>
-          <cylinderGeometry args={[0.032, 0.27, 0.42, 12]} />
-          <meshStandardMaterial color="#22252A" roughness={0.78} metalness={0.16} />
+        <mesh geometry={chairStaticGeo}>
+          <meshStandardMaterial vertexColors roughness={0.76} metalness={0.12} />
         </mesh>
-        <RoundedBox
-          args={[0.48, 0.08, 0.46]}
-          radius={0.022}
-          smoothness={1}
-          position={[0, 0.45, 0]}
-        >
-          <meshStandardMaterial color="#C66B35" roughness={0.74} metalness={0.12} />
-        </RoundedBox>
-        <RoundedBox
-          args={[0.44, 0.46, 0.07]}
-          radius={0.022}
-          smoothness={1}
-          position={[0, 0.73, 0.21]}
-          rotation={[0.08, 0, 0]}
-        >
-          <meshStandardMaterial color="#C66B35" roughness={0.74} metalness={0.12} />
-        </RoundedBox>
-        <instancedMesh
-          ref={armrestsRef}
-          args={[undefined, undefined, 2]}
-          frustumCulled={false}
-        >
-          <boxGeometry args={[0.055, 0.04, 0.26]} />
-          <meshStandardMaterial color="#25282D" roughness={0.78} metalness={0.12} />
-        </instancedMesh>
       </group>
 
-      {/* === ROOM PROP: POTTED PLANT WITH 6 LEAF PLANES === */}
+      {/* === STYLISED CHARACTER OF OM SEATED AT DESK === */}
+      <Character isHighTier={isHighTier} />
+
+      {/* === ROOM PROPS (merged static pots/bag/shelf + instanced leaves/sprouts/boxes) === */}
+      <mesh geometry={roomPropsStaticGeo}>
+        <meshStandardMaterial vertexColors roughness={0.82} metalness={0.08} />
+      </mesh>
+
       <group position={[-0.86, 0, -1.04]}>
-        <mesh position={[0, 0.22, 0]}>
-          <cylinderGeometry args={[0.14, 0.105, 0.44, 12]} />
-          <meshStandardMaterial color="#CFC6B7" roughness={0.85} metalness={0.02} />
-        </mesh>
-        <mesh position={[0, 0.43, 0]}>
-          <cylinderGeometry args={[0.125, 0.125, 0.02, 12]} />
-          <meshStandardMaterial color="#46372C" roughness={0.95} />
-        </mesh>
         <instancedMesh
           ref={plantLeavesRef}
           args={[undefined, undefined, PLANT_LEAF_COUNT]}
@@ -1170,24 +1323,18 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         </instancedMesh>
       </group>
 
-      {/* === ROOM PROP: WASTEBASKET === */}
-      <mesh position={[1.38, 0.17, -0.36]}>
-        <cylinderGeometry args={[0.125, 0.10, 0.34, 14]} />
-        <meshStandardMaterial color="#25282D" roughness={0.82} metalness={0.12} />
-      </mesh>
-
-      {/* === ROOM PROP: STRUCTURED MESSENGER BAG ON FLOOR === */}
-      <group position={[0.90, 0, -0.34]} rotation={[0, 0.28, 0]}>
-        <RoundedBox args={[0.32, 0.24, 0.12]} radius={0.02} smoothness={1} position={[0, 0.12, 0]}>
-          <meshStandardMaterial color="#3A4048" roughness={0.88} metalness={0.02} />
-        </RoundedBox>
-        <RoundedBox args={[0.325, 0.10, 0.125]} radius={0.015} smoothness={1} position={[0, 0.19, 0.005]}>
-          <meshStandardMaterial color="#2B3036" roughness={0.86} metalness={0.04} />
-        </RoundedBox>
+      <group position={[-1.58, 0, -0.78]} rotation={[0, 0.16, 0]}>
+        <instancedMesh
+          ref={sproutsRef}
+          args={[undefined, undefined, SPROUT_COUNT]}
+          frustumCulled={false}
+        >
+          <boxGeometry args={[0.032, 0.06, 0.032]} />
+          <meshStandardMaterial roughness={0.8} metalness={0.05} />
+        </instancedMesh>
       </group>
 
-      {/* === ROOM PROP: STACK OF SHIPPING BOXES BY THE RACK === */}
-      <group position={[1.26, 0, -0.94]}>
+      <group position={[1.26, 0, -1.06]}>
         <instancedMesh
           ref={shippingBoxesRef}
           args={[undefined, undefined, SHIPPING_BOX_COUNT]}
@@ -1198,141 +1345,40 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         </instancedMesh>
       </group>
 
-      {/* === SERVER RACK (inside right margin, bright LEDs in right third) === */}
-      <group position={[1.80, 0, -0.96]} rotation={[0, -0.26, 0]}>
-        <RoundedBox
-          args={[0.68, 1.84, 0.68]}
-          radius={0.022}
-          smoothness={1}
-          position={[0, 0.92, 0]}
-        >
-          <meshStandardMaterial color="#17191E" roughness={0.78} metalness={0.14} />
-        </RoundedBox>
+      {/* === SERVER RACK (~65% scale, pushed back toward wall, matte vented front) === */}
+      <group position={[1.64, 0, -1.08]} rotation={[0, -0.22, 0]}>
+        <mesh geometry={rackCabinetGeo} position={[0, 0.61, 0]}>
+          <meshStandardMaterial color="#17191E" roughness={0.92} metalness={0.04} />
+        </mesh>
 
-        {/* Server blades */}
+        {/* Matte server blades */}
         <instancedMesh
           ref={bladesRef}
           args={[undefined, undefined, RACK_BLADES]}
           frustumCulled={false}
         >
-          <boxGeometry args={[0.56, 0.145, 0.032]} />
-          <meshStandardMaterial color="#252A32" roughness={0.72} metalness={0.16} />
+          <boxGeometry args={[0.37, 0.118, 0.022]} />
+          <meshStandardMaterial color="#1E2229" roughness={0.92} metalness={0.04} />
         </instancedMesh>
 
-        {/* 42 bright self-luminous LEDs (2 green, rest amber/blue/white; never frustum-culled) */}
+        {/* Dark matte front vent slots (breaks up flat panels so it reads as a server rack) */}
+        <instancedMesh
+          ref={ventsRef}
+          args={[undefined, undefined, RACK_VENT_SLOTS]}
+          frustumCulled={false}
+        >
+          <boxGeometry args={[0.24, 0.007, 0.006]} />
+          <meshStandardMaterial color="#0C0E11" roughness={0.96} metalness={0.02} />
+        </instancedMesh>
+
+        {/* 36 crisp self-luminous LEDs */}
         <instancedMesh
           ref={ledsRef}
           args={[undefined, undefined, RACK_LEDS]}
           frustumCulled={false}
         >
-          <boxGeometry args={[0.024, 0.016, 0.018]} />
+          <boxGeometry args={[0.017, 0.011, 0.010]} />
           <meshBasicMaterial color="#ffffff" toneMapped={false} />
-        </instancedMesh>
-
-        {/* Brushed graphite top accent bar (no copper) */}
-        <mesh position={[0, 1.78, 0.342]}>
-          <boxGeometry args={[0.56, 0.022, 0.012]} />
-          <meshStandardMaterial color="#5A616B" roughness={0.4} metalness={0.65} />
-        </mesh>
-      </group>
-
-      {/* === LOW SHELF WITH PROPS (left side) === */}
-      <group position={[-1.58, 0, -0.78]} rotation={[0, 0.16, 0]}>
-        <RoundedBox
-          args={[1.28, 0.042, 0.46]}
-          radius={0.012}
-          smoothness={1}
-          position={[0, 0.82, 0]}
-        >
-          <meshStandardMaterial color="#EAE5DB" roughness={0.82} metalness={0.04} />
-        </RoundedBox>
-        <RoundedBox
-          args={[1.24, 0.036, 0.42]}
-          radius={0.01}
-          smoothness={1}
-          position={[0, 0.42, 0]}
-        >
-          <meshStandardMaterial color="#DCD6CA" roughness={0.84} metalness={0.04} />
-        </RoundedBox>
-        <instancedMesh
-          ref={shelfLegsRef}
-          args={[undefined, undefined, 4]}
-          frustumCulled={false}
-        >
-          <boxGeometry args={[0.04, 0.82, 0.04]} />
-          <meshStandardMaterial color="#272A30" roughness={0.82} metalness={0.1} />
-        </instancedMesh>
-
-        {/* Drone (top-left, gunmetal rotors) */}
-        <RoundedBox
-          args={[0.14, 0.045, 0.14]}
-          radius={0.012}
-          smoothness={1}
-          position={[-0.34, 0.88, 0]}
-        >
-          <meshStandardMaterial color="#22252A" roughness={0.72} metalness={0.18} />
-        </RoundedBox>
-        <instancedMesh
-          ref={rotorsRef}
-          args={[undefined, undefined, ROTOR_COUNT]}
-          frustumCulled={false}
-        >
-          <cylinderGeometry args={[0.062, 0.062, 0.012, 10]} />
-          <meshStandardMaterial color="#6D737C" roughness={0.38} metalness={0.65} />
-        </instancedMesh>
-
-        {/* Small Trophy / Plaque (top-center, champagne gold & slate) */}
-        <group position={[0.0, 0.84, -0.02]}>
-          <mesh position={[0, 0.014, 0]}>
-            <boxGeometry args={[0.09, 0.028, 0.065]} />
-            <meshStandardMaterial color="#23262B" roughness={0.75} metalness={0.15} />
-          </mesh>
-          <mesh position={[0, 0.075, 0]}>
-            <cylinderGeometry args={[0.032, 0.018, 0.095, 10]} />
-            <meshStandardMaterial color="#C8B17A" roughness={0.32} metalness={0.78} />
-          </mesh>
-        </group>
-
-        {/* Terrarium tray + soil + green sprouts (top-right) */}
-        <RoundedBox
-          args={[0.38, 0.06, 0.26]}
-          radius={0.01}
-          smoothness={1}
-          position={[0.34, 0.87, 0]}
-        >
-          <meshStandardMaterial color="#2C3036" roughness={0.78} metalness={0.12} />
-        </RoundedBox>
-        <mesh position={[0.34, 0.895, 0]}>
-          <boxGeometry args={[0.34, 0.025, 0.22]} />
-          <meshStandardMaterial color="#4A3A2F" roughness={0.92} metalness={0} />
-        </mesh>
-        <instancedMesh
-          ref={sproutsRef}
-          args={[undefined, undefined, SPROUT_COUNT]}
-          frustumCulled={false}
-        >
-          <boxGeometry args={[0.032, 0.06, 0.032]} />
-          <meshStandardMaterial roughness={0.8} metalness={0.05} />
-        </instancedMesh>
-
-        {/* Stack of 4 books (lower shelf left) */}
-        <instancedMesh
-          ref={booksRef}
-          args={[undefined, undefined, BOOK_COUNT]}
-          frustumCulled={false}
-        >
-          <boxGeometry args={[1, 1, 1]} />
-          <meshStandardMaterial roughness={0.82} metalness={0.04} />
-        </instancedMesh>
-
-        {/* Stack of 3 hardware boards (lower shelf right) */}
-        <instancedMesh
-          ref={boardsRef}
-          args={[undefined, undefined, BOARD_STACK_COUNT]}
-          frustumCulled={false}
-        >
-          <boxGeometry args={[0.32, 0.016, 0.22]} />
-          <meshStandardMaterial roughness={0.7} metalness={0.18} />
         </instancedMesh>
       </group>
     </group>
