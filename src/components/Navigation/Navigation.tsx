@@ -51,10 +51,10 @@ export function Navigation() {
           <Link href={isHomePage ? '#hero' : '/'} className="group flex items-center gap-3">
             {isHomePage ? (
               <>
-                <div className="w-8 h-8 rounded-md bg-[#101214] border border-[#101214] flex items-center justify-center font-mono text-xs font-semibold tracking-wider text-[#F2EFE9] transition-colors group-hover:bg-[#B87333] group-hover:border-[#B87333]">
+                <div className="w-8 h-8 rounded-md bg-[#14161A] border border-[#14161A] flex items-center justify-center font-mono text-xs font-semibold tracking-wider text-[#F2EFE9] transition-colors group-hover:bg-[#B87333] group-hover:border-[#B87333]">
                   OM
                 </div>
-                <span className="hidden sm:block font-mono text-[11px] uppercase tracking-[0.18em] font-medium text-[#101214] group-hover:text-[#B87333] transition-colors">
+                <span className="hidden sm:block font-mono text-[10.5px] uppercase tracking-[0.16em] font-medium text-[#14161A] group-hover:text-[#B87333] transition-colors">
                   OM DESHMUKH
                 </span>
               </>

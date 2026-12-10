@@ -148,6 +148,9 @@ async function main() {
       return {
         navBottom: navRect ? Math.round(navRect.bottom) : 0,
         copyTop: copyRect ? Math.round(copyRect.top) : 0,
+        copyLeft: copyRect ? Math.round(copyRect.left) : 0,
+        copyRight: copyRect ? Math.round(copyRect.right) : 0,
+        copyWidth: copyRect ? Math.round(copyRect.width) : 0,
         copyClearsNav: navRect && copyRect ? copyRect.top >= navRect.bottom : false,
       };
     });

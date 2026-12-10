@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { StationScreen } from '@/lib/worldContent';
+import { STUDIO_PALETTE } from './palette';
 
 /**
  * Generates a radial-faded floor texture (#E6DFD3) with a subtle architectural plank pattern.
@@ -15,8 +16,8 @@ export function createFloorTexture(): THREE.CanvasTexture {
   if (ctx) {
     const half = size / 2;
 
-    // Warm floor base (#e6dfd3)
-    ctx.fillStyle = '#E6DFD3';
+    // Warm floor base (wall token)
+    ctx.fillStyle = STUDIO_PALETTE.wall;
     ctx.fillRect(0, 0, size, size);
 
     // Subtle architectural plank rows with gentle tonal variation
@@ -83,8 +84,8 @@ export function createLeafTexture(): THREE.CanvasTexture {
   if (ctx) {
     ctx.clearRect(0, 0, size, size);
 
-    // Leaf silhouette
-    ctx.fillStyle = '#4A6B53';
+    // Leaf silhouette (graphite monochrome to keep green strictly on LEDs, sprout, and monitor accent)
+    ctx.fillStyle = STUDIO_PALETTE.graphite;
     ctx.beginPath();
     ctx.moveTo(64, 118);
     ctx.bezierCurveTo(22, 92, 18, 44, 64, 10);
@@ -93,7 +94,7 @@ export function createLeafTexture(): THREE.CanvasTexture {
     ctx.fill();
 
     // Subtle midrib + side veins
-    ctx.strokeStyle = '#6A8B71';
+    ctx.strokeStyle = STUDIO_PALETTE.metal;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(64, 114);
@@ -162,11 +163,11 @@ export function createWhiteboardTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d');
 
   if (ctx) {
-    ctx.fillStyle = '#F7F4EE';
+    ctx.fillStyle = STUDIO_PALETTE.paper;
     ctx.fillRect(0, 0, width, height);
 
     // Subtle grid dots
-    ctx.fillStyle = 'rgba(16, 18, 20, 0.08)';
+    ctx.fillStyle = 'rgba(20, 22, 26, 0.08)';
     for (let y = 24; y < height; y += 24) {
       for (let x = 24; x < width; x += 24) {
         ctx.fillRect(x, y, 2, 2);
@@ -174,19 +175,19 @@ export function createWhiteboardTexture(): THREE.CanvasTexture {
     }
 
     // Header rule
-    ctx.fillStyle = '#2A2E34';
+    ctx.fillStyle = STUDIO_PALETTE.graphite;
     ctx.fillRect(22, 26, 92, 6);
-    ctx.fillStyle = '#2F5BFF';
+    ctx.fillStyle = STUDIO_PALETTE.metal;
     ctx.fillRect(22, 38, 46, 3);
 
     // Architecture boxes + flow lines
-    ctx.strokeStyle = '#2A2E34';
+    ctx.strokeStyle = STUDIO_PALETTE.graphite;
     ctx.lineWidth = 3;
     ctx.strokeRect(24, 68, 74, 44);
     ctx.strokeRect(156, 68, 74, 44);
     ctx.strokeRect(90, 152, 76, 46);
 
-    ctx.strokeStyle = '#B87333';
+    ctx.strokeStyle = STUDIO_PALETTE.ink;
     ctx.lineWidth = 2.5;
     ctx.beginPath();
     ctx.moveTo(98, 90);
@@ -198,7 +199,7 @@ export function createWhiteboardTexture(): THREE.CanvasTexture {
     ctx.stroke();
 
     // Small status dot
-    ctx.fillStyle = '#3DDC84';
+    ctx.fillStyle = STUDIO_PALETTE.green;
     ctx.beginPath();
     ctx.arc(216, 32, 6, 0, Math.PI * 2);
     ctx.fill();
@@ -224,13 +225,13 @@ export function createScreenTexture(screen: StationScreen): THREE.CanvasTexture 
 
   if (ctx) {
     // Near-black screen background
-    ctx.fillStyle = '#0D1014';
+    ctx.fillStyle = STUDIO_PALETTE.ink;
     ctx.fillRect(0, 0, width, height);
 
     // Subtle top window chrome
-    ctx.fillStyle = '#151A20';
+    ctx.fillStyle = STUDIO_PALETTE.graphite;
     ctx.fillRect(0, 0, width, 42);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.strokeStyle = 'rgba(242, 239, 233, 0.08)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(0, 42);
@@ -238,7 +239,7 @@ export function createScreenTexture(screen: StationScreen): THREE.CanvasTexture 
     ctx.stroke();
 
     // Window dots
-    const dotColors = ['#B87333', '#3DDC84', '#2F5BFF'];
+    const dotColors = [STUDIO_PALETTE.metal, STUDIO_PALETTE.paper, STUDIO_PALETTE.green];
     dotColors.forEach((color, idx) => {
       ctx.fillStyle = color;
       ctx.beginPath();
@@ -247,22 +248,22 @@ export function createScreenTexture(screen: StationScreen): THREE.CanvasTexture 
     });
 
     // Title
-    ctx.fillStyle = '#B7C0BA';
+    ctx.fillStyle = STUDIO_PALETTE.metal;
     ctx.font = '600 17px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textBaseline = 'middle';
     ctx.fillText(screen.title, 86, 21);
 
     if (screen.id === 'salesforce') {
-      // Draw connected org architecture nodes using screen.lines
+      // Single blue screen accent on Sales Cloud node; rest in palette paper/metal/green
       const nodes = [
-        { x: 135, y: 112, label: screen.lines[0] ?? 'Sales Cloud', color: '#2F5BFF' },
-        { x: 375, y: 112, label: screen.lines[1] ?? 'Service Cloud', color: '#B87333' },
-        { x: 135, y: 238, label: screen.lines[2] ?? 'Data Cloud', color: '#E0A46A' },
-        { x: 375, y: 238, label: screen.lines[3] ?? 'Agentforce', color: '#3DDC84' },
+        { x: 135, y: 112, label: screen.lines[0] ?? 'Sales Cloud', color: STUDIO_PALETTE.blue },
+        { x: 375, y: 112, label: screen.lines[1] ?? 'Service Cloud', color: STUDIO_PALETTE.metal },
+        { x: 135, y: 238, label: screen.lines[2] ?? 'Data Cloud', color: STUDIO_PALETTE.paper },
+        { x: 375, y: 238, label: screen.lines[3] ?? 'Agentforce', color: STUDIO_PALETTE.green },
       ];
 
       // Graph edges
-      ctx.strokeStyle = 'rgba(61, 220, 132, 0.55)';
+      ctx.strokeStyle = 'rgba(138, 143, 152, 0.5)';
       ctx.lineWidth = 2.5;
       const edges: Array<[number, number]> = [
         [0, 1],
@@ -279,14 +280,14 @@ export function createScreenTexture(screen: StationScreen): THREE.CanvasTexture 
       }
 
       // Hub center
-      ctx.fillStyle = '#0D1014';
-      ctx.strokeStyle = '#3DDC84';
+      ctx.fillStyle = STUDIO_PALETTE.ink;
+      ctx.strokeStyle = STUDIO_PALETTE.green;
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.arc(255, 175, 18, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#3DDC84';
+      ctx.fillStyle = STUDIO_PALETTE.green;
       ctx.beginPath();
       ctx.arc(255, 175, 6, 0, Math.PI * 2);
       ctx.fill();
@@ -295,7 +296,7 @@ export function createScreenTexture(screen: StationScreen): THREE.CanvasTexture 
       for (const node of nodes) {
         const boxW = 166;
         const boxH = 44;
-        ctx.fillStyle = '#151B22';
+        ctx.fillStyle = STUDIO_PALETTE.graphite;
         ctx.strokeStyle = node.color;
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -303,7 +304,7 @@ export function createScreenTexture(screen: StationScreen): THREE.CanvasTexture 
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#F2EFE9';
+        ctx.fillStyle = STUDIO_PALETTE.paper;
         ctx.font = '600 16px ui-monospace, SFMono-Regular, Menlo, monospace';
         ctx.textAlign = 'center';
         ctx.fillText(node.label, node.x, node.y);
@@ -315,7 +316,6 @@ export function createScreenTexture(screen: StationScreen): THREE.CanvasTexture 
       ctx.textBaseline = 'top';
       screen.lines.forEach((line, idx) => {
         const y = 68 + idx * 44;
-        // Subtle row highlight for active status
         if (idx === screen.lines.length - 1) {
           ctx.fillStyle = 'rgba(61, 220, 132, 0.12)';
           ctx.fillRect(18, y - 6, width - 36, 34);
@@ -323,14 +323,14 @@ export function createScreenTexture(screen: StationScreen): THREE.CanvasTexture 
 
         const isCmd = line.startsWith('$');
         const isOk = line.includes('ok') || line.includes('retained') || line.includes('live');
-        ctx.fillStyle = isCmd ? '#3DDC84' : isOk ? '#8EF0B8' : '#E7E4DC';
+        ctx.fillStyle = isCmd || isOk ? STUDIO_PALETTE.green : STUDIO_PALETTE.paper;
         ctx.fillText(line, 26, y);
       });
 
-      // Accent bottom bar
-      ctx.fillStyle = screen.id === 'terminal' ? '#2F5BFF' : '#3DDC84';
+      // Accent bottom bar (green monitor accent + metal secondary)
+      ctx.fillStyle = STUDIO_PALETTE.green;
       ctx.fillRect(26, height - 24, 110, 4);
-      ctx.fillStyle = '#B87333';
+      ctx.fillStyle = STUDIO_PALETTE.metal;
       ctx.fillRect(144, height - 24, 48, 4);
     }
   }
@@ -356,22 +356,27 @@ export function createPolaroidTexture(
 
   if (ctx) {
     if (variant === 'ndvi') {
-      ctx.fillStyle = '#143326';
+      ctx.fillStyle = STUDIO_PALETTE.ink;
       ctx.fillRect(0, 0, size, size);
       for (let r = 0; r < 6; r++) {
         for (let c = 0; c < 6; c++) {
-          const shades = ['#2E8B57', '#3DDC84', '#1F5C3F', '#B87333'];
+          const shades = [
+            STUDIO_PALETTE.graphite,
+            STUDIO_PALETTE.green,
+            STUDIO_PALETTE.ink,
+            STUDIO_PALETTE.metal,
+          ];
           ctx.fillStyle = shades[(r * 3 + c) % shades.length];
           ctx.fillRect(16 + c * 38, 16 + r * 38, 32, 32);
         }
       }
-      ctx.strokeStyle = '#F2EFE9';
+      ctx.strokeStyle = STUDIO_PALETTE.paper;
       ctx.lineWidth = 3;
       ctx.strokeRect(24, 24, size - 48, size - 48);
     } else if (variant === 'circuit') {
-      ctx.fillStyle = '#122E27';
+      ctx.fillStyle = STUDIO_PALETTE.ink;
       ctx.fillRect(0, 0, size, size);
-      ctx.strokeStyle = '#B87333';
+      ctx.strokeStyle = STUDIO_PALETTE.metal;
       ctx.lineWidth = 4;
       for (let i = 0; i < 6; i++) {
         const y = 32 + i * 38;
@@ -382,20 +387,20 @@ export function createPolaroidTexture(
         ctx.lineTo(238, y + 18);
         ctx.stroke();
       }
-      ctx.fillStyle = '#20242A';
+      ctx.fillStyle = STUDIO_PALETTE.graphite;
       ctx.fillRect(86, 86, 84, 84);
-      ctx.strokeStyle = '#3DDC84';
+      ctx.strokeStyle = STUDIO_PALETTE.green;
       ctx.lineWidth = 3;
       ctx.strokeRect(86, 86, 84, 84);
     } else {
-      ctx.fillStyle = '#16191D';
+      ctx.fillStyle = STUDIO_PALETTE.ink;
       ctx.fillRect(0, 0, size, size);
       for (let i = 0; i < 6; i++) {
-        ctx.fillStyle = '#242930';
+        ctx.fillStyle = STUDIO_PALETTE.graphite;
         ctx.fillRect(24, 24 + i * 36, size - 48, 24);
-        ctx.fillStyle = i % 2 === 0 ? '#3DDC84' : '#B87333';
+        ctx.fillStyle = i % 2 === 0 ? STUDIO_PALETTE.green : STUDIO_PALETTE.paper;
         ctx.fillRect(36, 32 + i * 36, 12, 8);
-        ctx.fillStyle = '#2F5BFF';
+        ctx.fillStyle = STUDIO_PALETTE.metal;
         ctx.fillRect(56, 32 + i * 36, 8, 8);
       }
     }
@@ -608,18 +613,18 @@ export function createClockFaceTexture(): THREE.CanvasTexture {
 
   if (ctx) {
     const c = size / 2;
-    ctx.fillStyle = '#F7F3EB';
+    ctx.fillStyle = STUDIO_PALETTE.paper;
     ctx.fillRect(0, 0, size, size);
 
     // Subtle 12/3/6/9 ticks
-    ctx.fillStyle = '#9B9488';
+    ctx.fillStyle = STUDIO_PALETTE.metal;
     ctx.fillRect(c - 2, 14, 4, 12);
     ctx.fillRect(c - 2, size - 26, 4, 12);
     ctx.fillRect(14, c - 2, 12, 4);
     ctx.fillRect(size - 26, c - 2, 12, 4);
 
     // Hands (~10:08)
-    ctx.strokeStyle = '#181A1E';
+    ctx.strokeStyle = STUDIO_PALETTE.ink;
     ctx.lineCap = 'round';
     ctx.lineWidth = 8;
     ctx.beginPath();
@@ -633,7 +638,7 @@ export function createClockFaceTexture(): THREE.CanvasTexture {
     ctx.lineTo(c + 34, c - 68);
     ctx.stroke();
 
-    ctx.fillStyle = '#181A1E';
+    ctx.fillStyle = STUDIO_PALETTE.ink;
     ctx.beginPath();
     ctx.arc(c, c, 7, 0, Math.PI * 2);
     ctx.fill();

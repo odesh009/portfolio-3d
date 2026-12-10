@@ -25,14 +25,14 @@ export function HeroBackdrop() {
         style={{ opacity, y: translateY }}
       >
         <div
-          className="font-bold uppercase text-[#101214] leading-[0.88] md:leading-[0.86] tracking-[-0.03em] md:tracking-[-0.04em] text-[clamp(2.6rem,15vw,4.4rem)] md:text-[clamp(3.2rem,min(8.2vw,11.2vh),6.8rem)]"
+          className="font-sans font-bold uppercase text-[#14161A] leading-[0.88] md:leading-[0.86] tracking-[-0.045em] text-[clamp(2.6rem,15vw,4.4rem)] md:text-[clamp(3.2rem,min(8.2vw,11.2vh),6.8rem)]"
         >
           <span className="block">{hero.line1}</span>
           <span className="block">{hero.line2}</span>
         </div>
 
         <p
-          className="mt-2 sm:mt-2.5 text-[#101214]/90 font-normal italic tracking-[-0.01em] text-[clamp(1.05rem,4.5vw,1.35rem)] md:text-[clamp(1.1rem,1.7vw,1.55rem)]"
+          className="mt-2 text-[#14161A]/85 font-normal italic tracking-[-0.01em] text-[clamp(1.05rem,4.5vw,1.35rem)] md:text-[clamp(1.1rem,1.7vw,1.55rem)]"
           style={{ fontFamily: 'var(--font-instrument-serif), Georgia, serif' }}
         >
           {hero.headline}

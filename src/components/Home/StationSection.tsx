@@ -23,7 +23,7 @@ export function StationBeatSection({ station }: { station: WorldStation }) {
     >
       <div className="container mx-auto px-4 sm:px-6 md:px-8 lg:px-12">
         <motion.div
-          className={`pointer-events-auto w-full max-w-[440px] rounded-xl border border-[#d8d2c7] bg-[#F2EFE9]/92 p-6 sm:p-7 backdrop-blur-md shadow-[0_14px_40px_rgba(16,18,20,0.06)] ${
+          className={`pointer-events-auto w-full max-w-[400px] rounded-xl border border-[#D8D2C7] bg-[#F2EFE9]/92 p-6 backdrop-blur-md shadow-[0_14px_40px_rgba(20,22,26,0.06)] ${
             alignRight ? 'lg:ml-auto' : 'lg:mr-auto'
           }`}
           initial={{ opacity: 0, y: 20 }}
@@ -31,36 +31,36 @@ export function StationBeatSection({ station }: { station: WorldStation }) {
           viewport={{ once: true, amount: 0.2 }}
           transition={{ duration: 0.65, ease: EXPO_OUT }}
         >
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] uppercase tracking-[0.18em] mb-3">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10.5px] uppercase tracking-[0.16em] mb-4">
             <span className="text-[#B87333] font-semibold">{station.index}</span>
-            <span className="text-[#d8d2c7]">/</span>
-            <span className="text-[#101214]">{station.label}</span>
-            <span className="text-[#d8d2c7]">·</span>
-            <span className="text-[#6f6a63]">{station.kicker}</span>
+            <span className="text-[#D8D2C7]">/</span>
+            <span className="text-[#14161A]">{station.label}</span>
+            <span className="text-[#D8D2C7]">·</span>
+            <span className="text-[#14161A]/60">{station.kicker}</span>
           </div>
 
-          <h2 className="text-2xl sm:text-[1.9rem] font-semibold tracking-tight text-[#101214] leading-[1.15] mb-3.5">
+          <h2 className="text-2xl sm:text-[1.85rem] font-semibold tracking-tight text-[#14161A] leading-[1.15] mb-4">
             {station.title}
           </h2>
 
-          <div className="h-px w-full bg-[#d8d2c7] mb-4" />
+          <div className="h-px w-full bg-[#D8D2C7] mb-4" />
 
-          <p className="text-[15px] sm:text-[16px] text-[#6f6a63] leading-[1.6] mb-5">
+          <p className="text-[15px] text-[#14161A]/60 leading-[1.6] mb-6">
             {station.body}
           </p>
 
           {station.items && station.items.length > 0 && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-6">
               {station.items.map((item) => (
                 <div
                   key={item.name}
-                  className="rounded-lg border border-[#d8d2c7] bg-[#F8F6F2] px-3 py-2.5"
+                  className="rounded-lg border border-[#D8D2C7] bg-[#F2EFE9] px-3 py-2"
                 >
-                  <div className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#101214] font-semibold mb-0.5 flex items-center gap-1.5">
+                  <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#14161A] font-semibold mb-1 flex items-center gap-1.5">
                     <span className="h-1.5 w-1.5 rounded-full bg-[#3DDC84]" />
                     <span>{item.name}</span>
                   </div>
-                  <div className="text-[12px] text-[#6f6a63] leading-snug">
+                  <div className="text-[12px] text-[#14161A]/60 leading-snug">
                     {item.detail}
                   </div>
                 </div>
@@ -69,13 +69,13 @@ export function StationBeatSection({ station }: { station: WorldStation }) {
           )}
 
           {station.stats && station.stats.length > 0 && (
-            <div className="grid grid-cols-2 gap-3 pt-4 border-t border-[#d8d2c7]">
+            <div className="grid grid-cols-2 gap-4 pt-4 border-t border-[#D8D2C7]">
               {station.stats.map((stat) => (
                 <div key={stat.label}>
-                  <div className="font-mono text-lg font-semibold text-[#101214] tabular-nums">
+                  <div className="font-mono text-lg font-semibold text-[#14161A] tabular-nums">
                     {stat.value}
                   </div>
-                  <div className="font-mono text-[10px] uppercase tracking-[0.1em] text-[#6f6a63] leading-snug mt-0.5">
+                  <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#14161A]/60 leading-snug mt-1">
                     {stat.label}
                   </div>
                 </div>
@@ -84,7 +84,7 @@ export function StationBeatSection({ station }: { station: WorldStation }) {
           )}
 
           {station.originLine && (
-            <p className="mt-4 pt-4 border-t border-[#d8d2c7] font-mono text-[11px] leading-relaxed text-[#6f6a63]">
+            <p className="mt-4 pt-4 border-t border-[#D8D2C7] font-mono text-[10.5px] tracking-[0.16em] leading-relaxed text-[#14161A]/60">
               {station.originLine}
             </p>
           )}

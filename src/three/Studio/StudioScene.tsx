@@ -6,10 +6,10 @@ import { ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { worldContent } from '@/lib/worldContent';
-import { Character } from './Character';
+import { CharacterSprite } from './CharacterSprite';
 import { ColoredGeometryPart, mergeColoredParts } from './geometryHelpers';
+import { STUDIO_PALETTE } from './palette';
 import {
-  createCartoonPortraitTexture,
   createClockFaceTexture,
   createFloorTexture,
   createLeafTexture,
@@ -26,6 +26,7 @@ const KEYCAP_COUNT = KEYCAP_ROWS * KEYCAP_COLS;
 const RACK_BLADES = 6;
 const RACK_VENT_SLOTS = 18;
 const RACK_LEDS = 36;
+const RACK_HANDLES = RACK_BLADES * 2;
 
 const SPROUT_COUNT = 6;
 const PLANT_LEAF_COUNT = 6;
@@ -89,6 +90,7 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
   const bladesRef = useRef<THREE.InstancedMesh>(null);
   const ventsRef = useRef<THREE.InstancedMesh>(null);
   const ledsRef = useRef<THREE.InstancedMesh>(null);
+  const rackHandlesRef = useRef<THREE.InstancedMesh>(null);
   const sproutsRef = useRef<THREE.InstancedMesh>(null);
   const polaroidCardsRef = useRef<THREE.InstancedMesh>(null);
   const plantLeavesRef = useRef<THREE.InstancedMesh>(null);
@@ -101,8 +103,15 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
   const leafTex = useMemo(() => createLeafTexture(), []);
   const stickyNoteTex = useMemo(() => createStickyNoteTexture(), []);
   const whiteboardTex = useMemo(() => createWhiteboardTexture(), []);
-  const cartoonPortraitTex = useMemo(() => createCartoonPortraitTexture(), []);
   const clockFaceTex = useMemo(() => createClockFaceTexture(), []);
+
+  // Framed cartoon portrait (om-cartoon-portrait.png)
+  const cartoonPortraitTex = useMemo(() => {
+    const tex = new THREE.TextureLoader().load('/images/character/om-cartoon-portrait.png');
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return tex;
+  }, []);
 
   const screenTextures = useMemo(() => {
     const deskScreens = worldContent.stations[0]?.screens ?? [];
@@ -136,10 +145,19 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
     const pos = geo.attributes.position;
     const colors = new Float32Array(pos.count * 3);
 
-    const centerColor = new THREE.Color('#EFE9DF');
-    const cornerShadow = new THREE.Color('#DDD4C6');
-    const floorShadow = new THREE.Color('#DED5C7');
-    const topShadow = new THREE.Color('#E6DFD3');
+    const centerColor = new THREE.Color(STUDIO_PALETTE.wall);
+    const cornerShadow = new THREE.Color(STUDIO_PALETTE.wall).lerp(
+      new THREE.Color(STUDIO_PALETTE.shadow),
+      0.08
+    );
+    const floorShadow = new THREE.Color(STUDIO_PALETTE.wall).lerp(
+      new THREE.Color(STUDIO_PALETTE.shadow),
+      0.07
+    );
+    const topShadow = new THREE.Color(STUDIO_PALETTE.wall).lerp(
+      new THREE.Color(STUDIO_PALETTE.shadow),
+      0.04
+    );
     const tmp = new THREE.Color();
 
     for (let i = 0; i < pos.count; i++) {
@@ -169,18 +187,18 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
     const wallBooks: ColoredGeometryPart[] = [
       {
         geometry: new THREE.BoxGeometry(0.042, 0.21, 0.15),
-        color: '#2B2E33',
+        color: STUDIO_PALETTE.ink,
         position: [-0.22, 0.115, 0],
       },
       {
         geometry: new THREE.BoxGeometry(0.038, 0.195, 0.14),
-        color: '#2F5BFF',
+        color: STUDIO_PALETTE.graphite,
         position: [-0.17, 0.108, 0],
         rotation: [0, 0, 0.02],
       },
       {
         geometry: new THREE.BoxGeometry(0.036, 0.19, 0.14),
-        color: '#D8D2C7',
+        color: STUDIO_PALETTE.paper,
         position: [-0.10, 0.105, 0],
         rotation: [0, 0, -0.22],
       },
@@ -190,18 +208,18 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       // Wall backing thickness & skirting board
       {
         geometry: new THREE.BoxGeometry(8.4, 1.92, 0.08),
-        color: '#E5DDD0',
+        color: STUDIO_PALETTE.wall,
         position: [-0.55, 0.96, -1.40],
       },
       {
         geometry: new THREE.BoxGeometry(8.4, 0.084, 0.03),
-        color: '#2B2825',
+        color: STUDIO_PALETTE.ink,
         position: [-0.55, 0.042, -1.345],
       },
       // Whiteboard frame
       {
         geometry: new RoundedBoxGeometry(0.92, 0.68, 0.024, 1, 0.008),
-        color: '#2D3138',
+        color: STUDIO_PALETTE.graphite,
         position: [-2.25, 1.38, -1.335],
       },
       // Wall shelf + brackets + stoneware + books
@@ -209,42 +227,42 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         [
           {
             geometry: new RoundedBoxGeometry(0.68, 0.028, 0.20, 1, 0.006),
-            color: '#C8B499',
+            color: STUDIO_PALETTE.paper,
           },
           {
             geometry: new THREE.BoxGeometry(0.022, 0.06, 0.12),
-            color: '#2B2F36',
+            color: STUDIO_PALETTE.graphite,
             position: [-0.22, -0.04, -0.04],
           },
           {
             geometry: new THREE.BoxGeometry(0.022, 0.06, 0.12),
-            color: '#2B2F36',
+            color: STUDIO_PALETTE.graphite,
             position: [0.22, -0.04, -0.04],
           },
           {
             geometry: new THREE.CylinderGeometry(0.036, 0.046, 0.10, 10),
-            color: '#D6CEC0',
+            color: STUDIO_PALETTE.paper,
             position: [0.20, 0.065, 0.01],
           },
           ...wallBooks,
         ],
         [-1.25, 1.46, -1.24]
       ),
-      // Photo board backing + portrait off-white mat
+      // Photo board backing + portrait paper mat
       {
         geometry: new RoundedBoxGeometry(1.24, 0.64, 0.022, 1, 0.01),
-        color: '#DDD5C6',
+        color: STUDIO_PALETTE.paper,
         position: [-0.14, 1.48, -1.335],
       },
       {
-        geometry: new THREE.BoxGeometry(0.42, 0.42, 0.004),
-        color: '#F7F4ED',
+        geometry: new THREE.BoxGeometry(0.39, 0.39, 0.004),
+        color: STUDIO_PALETTE.paper,
         position: [-0.15, 1.48, -1.309],
       },
       // Wall clock rim
       {
         geometry: new THREE.CylinderGeometry(0.155, 0.155, 0.026, 20),
-        color: '#272B31',
+        color: STUDIO_PALETTE.ink,
         position: [0.96, 1.60, -1.33],
         rotation: [Math.PI / 2, 0, 0],
       },
@@ -253,12 +271,12 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         [
           {
             geometry: new THREE.BoxGeometry(0.028, 0.04, 0.03),
-            color: '#2B2F36',
+            color: STUDIO_PALETTE.graphite,
             position: [0, 0.02, 0.015],
           },
           {
             geometry: new RoundedBoxGeometry(0.24, 0.56, 0.06, 1, 0.022),
-            color: '#343B46',
+            color: STUDIO_PALETTE.graphite,
             position: [0, -0.28, 0.032],
             rotation: [0.03, 0, -0.03],
           },
@@ -270,22 +288,22 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         [
           {
             geometry: new THREE.BoxGeometry(0.055, 0.075, 0.02),
-            color: '#202328',
+            color: STUDIO_PALETTE.ink,
             position: [0, 0.06, -1.25],
           },
           {
             geometry: new THREE.BoxGeometry(0.016, 0.016, 1.25),
-            color: '#202328',
+            color: STUDIO_PALETTE.ink,
             position: [0, 0.06, -0.625],
           },
           {
             geometry: new THREE.CylinderGeometry(0.005, 0.005, 0.06, 6),
-            color: '#1D2024',
+            color: STUDIO_PALETTE.ink,
             position: [0, 0.035, 0],
           },
           {
             geometry: new THREE.CylinderGeometry(0.048, 0.165, 0.13, 16),
-            color: '#202328',
+            color: STUDIO_PALETTE.ink,
             position: [0, -0.01, 0],
           },
         ],
@@ -296,9 +314,9 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
     return mergeColoredParts(parts);
   }, []);
 
-  // Copper portrait frame (kept separate for metallic copper material)
+  // Thin copper portrait frame (kept separate for metallic copper material)
   const copperFrameGeo = useMemo(
-    () => new RoundedBoxGeometry(0.48, 0.48, 0.018, 1, 0.006),
+    () => new RoundedBoxGeometry(0.41, 0.41, 0.014, 1, 0.004),
     []
   );
 
@@ -313,26 +331,26 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
     ]);
 
     const parts: ColoredGeometryPart[] = [
-      // Slab + two drawer pedestals
+      // Wood desk slab + graphite drawer pedestals
       {
         geometry: new RoundedBoxGeometry(2.32, 0.06, 0.94, 2, 0.018),
-        color: '#EDE9E0',
+        color: STUDIO_PALETTE.wood,
         position: [0, 0.74, 0],
       },
       {
         geometry: new RoundedBoxGeometry(0.44, 0.71, 0.82, 1, 0.018),
-        color: '#26292E',
+        color: STUDIO_PALETTE.graphite,
         position: [-0.82, 0.355, 0],
       },
       {
         geometry: new RoundedBoxGeometry(0.44, 0.71, 0.82, 1, 0.018),
-        color: '#26292E',
+        color: STUDIO_PALETTE.graphite,
         position: [0.82, 0.355, 0],
       },
       // Desk mat
       {
         geometry: new RoundedBoxGeometry(0.96, 0.008, 0.42, 1, 0.003),
-        color: '#1E2125',
+        color: STUDIO_PALETTE.ink,
         position: [0.10, 0.774, 0.16],
       },
       // Monitor 1 stand & bezel
@@ -340,12 +358,12 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         [
           {
             geometry: new RoundedBoxGeometry(0.07, 0.24, 0.06, 1, 0.008),
-            color: '#2B2E34',
+            color: STUDIO_PALETTE.graphite,
             position: [0, 0.12, -0.02],
           },
           {
             geometry: new RoundedBoxGeometry(0.64, 0.39, 0.028, 1, 0.01),
-            color: '#1C1F24',
+            color: STUDIO_PALETTE.ink,
             position: [0, 0.39, 0],
           },
         ],
@@ -357,12 +375,12 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         [
           {
             geometry: new RoundedBoxGeometry(0.07, 0.24, 0.06, 1, 0.008),
-            color: '#2B2E34',
+            color: STUDIO_PALETTE.graphite,
             position: [0, 0.12, -0.02],
           },
           {
             geometry: new RoundedBoxGeometry(0.64, 0.39, 0.028, 1, 0.01),
-            color: '#1C1F24',
+            color: STUDIO_PALETTE.ink,
             position: [0, 0.39, 0],
           },
         ],
@@ -374,12 +392,12 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         [
           {
             geometry: new RoundedBoxGeometry(0.37, 0.016, 0.25, 1, 0.005),
-            color: '#2C3036',
+            color: STUDIO_PALETTE.graphite,
             position: [0, 0.008, 0],
           },
           {
             geometry: new RoundedBoxGeometry(0.37, 0.23, 0.012, 1, 0.004),
-            color: '#23262B',
+            color: STUDIO_PALETTE.ink,
             position: [0, 0.115 * Math.cos(-0.32) + 0.016, -0.12 + 0.115 * Math.sin(-0.32)],
             rotation: [-0.32, 0, 0],
           },
@@ -390,19 +408,19 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       // Mechanical keyboard chassis
       {
         geometry: new RoundedBoxGeometry(0.40, 0.022, 0.14, 1, 0.005),
-        color: '#22252B',
+        color: STUDIO_PALETTE.graphite,
         position: [0.08, 0.785, 0.22],
       },
       // Mouse
       {
         geometry: new RoundedBoxGeometry(0.062, 0.028, 0.105, 1, 0.01),
-        color: '#272B30',
+        color: STUDIO_PALETTE.graphite,
         position: [0.41, 0.788, 0.22],
       },
       // Phone body
       {
         geometry: new RoundedBoxGeometry(0.068, 0.009, 0.138, 1, 0.003),
-        color: '#1C1F24',
+        color: STUDIO_PALETTE.ink,
         position: [0.56, 0.778, 0.25],
         rotation: [0, -0.22, 0],
       },
@@ -411,11 +429,11 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         [
           {
             geometry: new RoundedBoxGeometry(0.16, 0.014, 0.21, 1, 0.003),
-            color: '#CBBBA3',
+            color: STUDIO_PALETTE.paper,
           },
           {
             geometry: new THREE.BoxGeometry(0.016, 0.015, 0.21),
-            color: '#2B2E33',
+            color: STUDIO_PALETTE.ink,
             position: [-0.072, 0.001, 0],
           },
         ],
@@ -425,18 +443,18 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       // Mug 1 & Mug 2
       {
         geometry: new THREE.CylinderGeometry(0.040, 0.036, 0.098, 12),
-        color: '#F5F0E6',
+        color: STUDIO_PALETTE.paper,
         position: [-0.45, 0.822, 0.12],
       },
       {
         geometry: new THREE.CylinderGeometry(0.038, 0.035, 0.092, 12),
-        color: '#343942',
+        color: STUDIO_PALETTE.graphite,
         position: [0.60, 0.818, 0.02],
       },
       // Pen cup
       {
         geometry: new THREE.CylinderGeometry(0.036, 0.032, 0.092, 12),
-        color: '#2C3037',
+        color: STUDIO_PALETTE.graphite,
         position: [-0.58, 0.816, 0.02],
       },
       // Headphones on stand
@@ -444,27 +462,27 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         [
           {
             geometry: new THREE.CylinderGeometry(0.055, 0.058, 0.016, 12),
-            color: '#25282E',
+            color: STUDIO_PALETTE.graphite,
             position: [0, 0.008, 0],
           },
           {
             geometry: new THREE.BoxGeometry(0.016, 0.23, 0.016),
-            color: '#3A3F47',
+            color: STUDIO_PALETTE.metal,
             position: [0, 0.125, 0],
           },
           {
             geometry: new RoundedBoxGeometry(0.14, 0.024, 0.035, 1, 0.006),
-            color: '#23262C',
+            color: STUDIO_PALETTE.graphite,
             position: [0, 0.24, 0],
           },
           {
             geometry: new RoundedBoxGeometry(0.034, 0.082, 0.068, 1, 0.012),
-            color: '#1E2126',
+            color: STUDIO_PALETTE.ink,
             position: [-0.068, 0.16, 0],
           },
           {
             geometry: new RoundedBoxGeometry(0.034, 0.082, 0.068, 1, 0.012),
-            color: '#1E2126',
+            color: STUDIO_PALETTE.ink,
             position: [0.068, 0.16, 0],
           },
         ],
@@ -474,7 +492,7 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       // USB hub body
       {
         geometry: new RoundedBoxGeometry(0.11, 0.02, 0.052, 1, 0.004),
-        color: '#2A2E35',
+        color: STUDIO_PALETTE.graphite,
         position: [0.96, 0.78, -0.26],
       },
       // Desk lamp
@@ -482,35 +500,35 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         [
           {
             geometry: new THREE.CylinderGeometry(0.085, 0.09, 0.03, 14),
-            color: '#26292E',
+            color: STUDIO_PALETTE.ink,
             position: [0, 0.015, 0],
           },
           {
             geometry: new RoundedBoxGeometry(0.024, 0.42, 0.024, 1, 0.005),
-            color: '#3A3E45',
+            color: STUDIO_PALETTE.graphite,
             position: [0.05, 0.22, 0.02],
             rotation: [0.12, 0, -0.22],
           },
           {
             geometry: new RoundedBoxGeometry(0.17, 0.075, 0.10, 1, 0.018),
-            color: '#26292E',
+            color: STUDIO_PALETTE.ink,
             position: [0.15, 0.42, 0.06],
             rotation: [0.2, 0, -0.36],
           },
         ],
         [-0.86, 0.77, -0.18]
       ),
-      // Small desk succulent
+      // Small desk succulent (paper pot + graphite sculptural leaves)
       ...transformParts(
         [
           {
             geometry: new THREE.CylinderGeometry(0.06, 0.048, 0.104, 12),
-            color: '#D6CEC0',
+            color: STUDIO_PALETTE.paper,
             position: [0, 0.052, 0],
           },
           {
             geometry: new RoundedBoxGeometry(0.10, 0.095, 0.10, 1, 0.032),
-            color: '#587259',
+            color: STUDIO_PALETTE.graphite,
             position: [0, 0.14, 0],
           },
         ],
@@ -519,40 +537,40 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       // Monitor cable run
       {
         geometry: new THREE.TubeGeometry(cableCurve, 16, 0.008, 6, false),
-        color: '#181A1E',
+        color: STUDIO_PALETTE.ink,
       },
     ];
 
     return mergeColoredParts(parts);
   }, []);
 
-  // Merged office chair geometry (1 draw call)
+  // Merged office chair geometry (wood legs, graphite seat/back, ink armrests)
   const chairStaticGeo = useMemo(() => {
     const parts: ColoredGeometryPart[] = [
       {
         geometry: new THREE.CylinderGeometry(0.032, 0.27, 0.42, 12),
-        color: '#22252A',
+        color: STUDIO_PALETTE.wood,
         position: [0, 0.21, 0],
       },
       {
         geometry: new RoundedBoxGeometry(0.48, 0.08, 0.46, 1, 0.022),
-        color: '#C66B35',
+        color: STUDIO_PALETTE.graphite,
         position: [0, 0.45, 0],
       },
       {
         geometry: new RoundedBoxGeometry(0.44, 0.46, 0.07, 1, 0.022),
-        color: '#C66B35',
+        color: STUDIO_PALETTE.graphite,
         position: [0, 0.73, 0.21],
         rotation: [0.08, 0, 0],
       },
       {
         geometry: new THREE.BoxGeometry(0.055, 0.04, 0.26),
-        color: '#25282D',
+        color: STUDIO_PALETTE.ink,
         position: [-0.29, 0.59, 0.02],
       },
       {
         geometry: new THREE.BoxGeometry(0.055, 0.04, 0.26),
-        color: '#25282D',
+        color: STUDIO_PALETTE.ink,
         position: [0.29, 0.59, 0.02],
       },
     ];
@@ -566,12 +584,12 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       // Top & bottom shelf slabs
       {
         geometry: new RoundedBoxGeometry(1.28, 0.042, 0.46, 1, 0.012),
-        color: '#EAE5DB',
+        color: STUDIO_PALETTE.paper,
         position: [0, 0.82, 0],
       },
       {
         geometry: new RoundedBoxGeometry(1.24, 0.036, 0.42, 1, 0.01),
-        color: '#DCD6CA',
+        color: STUDIO_PALETTE.paper,
         position: [0, 0.42, 0],
       },
       // 4 legs
@@ -582,13 +600,13 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         [0.60, 0.19],
       ].map(([lx, lz]) => ({
         geometry: new THREE.BoxGeometry(0.04, 0.82, 0.04),
-        color: '#272A30',
+        color: STUDIO_PALETTE.ink,
         position: [lx, 0.42, lz] as [number, number, number],
       })),
       // Drone body + 4 rotors
       {
         geometry: new RoundedBoxGeometry(0.14, 0.045, 0.14, 1, 0.012),
-        color: '#22252A',
+        color: STUDIO_PALETTE.ink,
         position: [-0.34, 0.88, 0],
       },
       ...[
@@ -598,37 +616,37 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         [0.12, 0.10],
       ].map(([ox, oz]) => ({
         geometry: new THREE.CylinderGeometry(0.062, 0.062, 0.012, 10),
-        color: '#6D737C',
+        color: STUDIO_PALETTE.metal,
         position: [-0.34 + ox, 0.90, oz] as [number, number, number],
       })),
       // Trophy base & cup
       {
         geometry: new THREE.BoxGeometry(0.09, 0.028, 0.065),
-        color: '#23262B',
+        color: STUDIO_PALETTE.ink,
         position: [0, 0.854, -0.02],
       },
       {
         geometry: new THREE.CylinderGeometry(0.032, 0.018, 0.095, 10),
-        color: '#C8B17A',
+        color: STUDIO_PALETTE.metal,
         position: [0, 0.915, -0.02],
       },
       // Terrarium tray & soil
       {
         geometry: new RoundedBoxGeometry(0.38, 0.06, 0.26, 1, 0.01),
-        color: '#2C3036',
+        color: STUDIO_PALETTE.graphite,
         position: [0.34, 0.87, 0],
       },
       {
         geometry: new THREE.BoxGeometry(0.34, 0.025, 0.22),
-        color: '#4A3A2F',
+        color: STUDIO_PALETTE.shadow,
         position: [0.34, 0.895, 0],
       },
       // 4 books on lower shelf left
       ...[
-        { y: 0.455, sx: 0.26, sy: 0.042, sz: 0.19, rotY: 0.04, hex: '#2B2E33' },
-        { y: 0.498, sx: 0.24, sy: 0.040, sz: 0.18, rotY: -0.06, hex: '#5E6570' },
-        { y: 0.538, sx: 0.22, sy: 0.036, sz: 0.17, rotY: 0.09, hex: '#2F5BFF' },
-        { y: 0.573, sx: 0.21, sy: 0.032, sz: 0.16, rotY: -0.03, hex: '#D8D2C7' },
+        { y: 0.455, sx: 0.26, sy: 0.042, sz: 0.19, rotY: 0.04, hex: STUDIO_PALETTE.ink },
+        { y: 0.498, sx: 0.24, sy: 0.040, sz: 0.18, rotY: -0.06, hex: STUDIO_PALETTE.metal },
+        { y: 0.538, sx: 0.22, sy: 0.036, sz: 0.17, rotY: 0.09, hex: STUDIO_PALETTE.graphite },
+        { y: 0.573, sx: 0.21, sy: 0.032, sz: 0.16, rotY: -0.03, hex: STUDIO_PALETTE.paper },
       ].map((b) => ({
         geometry: new THREE.BoxGeometry(b.sx, b.sy, b.sz),
         color: b.hex,
@@ -637,9 +655,9 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       })),
       // 3 hardware boards on lower shelf right
       ...[
-        { y: 0.448, rotY: 0.02, hex: '#1D2C3A' },
-        { y: 0.468, rotY: -0.08, hex: '#2B3540' },
-        { y: 0.488, rotY: 0.06, hex: '#20262E' },
+        { y: 0.448, rotY: 0.02, hex: STUDIO_PALETTE.ink },
+        { y: 0.468, rotY: -0.08, hex: STUDIO_PALETTE.graphite },
+        { y: 0.488, rotY: 0.06, hex: STUDIO_PALETTE.ink },
       ].map((b) => ({
         geometry: new THREE.BoxGeometry(0.32, 0.016, 0.22),
         color: b.hex,
@@ -654,12 +672,12 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         [
           {
             geometry: new THREE.CylinderGeometry(0.14, 0.105, 0.44, 12),
-            color: '#CFC6B7',
+            color: STUDIO_PALETTE.paper,
             position: [0, 0.22, 0],
           },
           {
             geometry: new THREE.CylinderGeometry(0.125, 0.125, 0.02, 12),
-            color: '#46372C',
+            color: STUDIO_PALETTE.shadow,
             position: [0, 0.43, 0],
           },
         ],
@@ -670,12 +688,12 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         [
           {
             geometry: new RoundedBoxGeometry(0.32, 0.24, 0.12, 1, 0.02),
-            color: '#3A4048',
+            color: STUDIO_PALETTE.graphite,
             position: [0, 0.12, 0],
           },
           {
             geometry: new RoundedBoxGeometry(0.325, 0.10, 0.125, 1, 0.015),
-            color: '#2B3036',
+            color: STUDIO_PALETTE.ink,
             position: [0, 0.19, 0.005],
           },
         ],
@@ -766,12 +784,10 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         dummy.updateMatrix();
         mesh.setMatrixAt(idx, dummy.matrix);
 
-        if (r === 0 && c === 0) {
-          color.set('#2F5BFF');
-        } else if (c === 0 || c === KEYCAP_COLS - 1 || r === KEYCAP_ROWS - 1) {
-          color.set('#3A3F47');
+        if (c === 0 || c === KEYCAP_COLS - 1 || r === KEYCAP_ROWS - 1) {
+          color.set(STUDIO_PALETTE.graphite);
         } else {
-          color.set('#ECE8DF');
+          color.set(STUDIO_PALETTE.paper);
         }
         mesh.setColorAt(idx, color);
         idx++;
@@ -805,23 +821,15 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
     pulls.instanceMatrix.needsUpdate = true;
   }, []);
 
-  // Server LED metadata: strictly TWO green LEDs; rest are amber, blue, or crisp cool white
+  // Server LED metadata: green LEDs + crisp paper status LEDs (strictly within palette)
   const ledMeta = useMemo(() => {
     const list: Array<{ phase: number; speed: number; baseHex: string }> = [];
     for (let i = 0; i < RACK_LEDS; i++) {
-      const isGreen = i === 7 || i === 25;
-      const isBlue = !isGreen && (i === 3 || i === 13 || i === 29 || i === 34);
-      const isAmber = !isGreen && !isBlue && i % 3 === 1;
+      const isGreen = i === 7 || i === 16 || i === 25;
       list.push({
         phase: (i * 1.37) % (Math.PI * 2),
         speed: 0.75 + ((i * 19) % 11) * 0.14,
-        baseHex: isGreen
-          ? '#3DDC84'
-          : isBlue
-          ? '#5B84FF'
-          : isAmber
-          ? '#FFB870'
-          : '#E8EEF5',
+        baseHex: isGreen ? STUDIO_PALETTE.green : STUDIO_PALETTE.paper,
       });
     }
     return list;
@@ -876,6 +884,21 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       leds.instanceMatrix.needsUpdate = true;
       if (leds.instanceColor) leds.instanceColor.needsUpdate = true;
     }
+
+    const handles = rackHandlesRef.current;
+    if (handles) {
+      const dummy = new THREE.Object3D();
+      let hIdx = 0;
+      for (let b = 0; b < RACK_BLADES; b++) {
+        const y = 0.19 + b * 0.168;
+        for (const hx of [-0.155, 0.155]) {
+          dummy.position.set(hx, y, 0.236);
+          dummy.updateMatrix();
+          handles.setMatrixAt(hIdx++, dummy.matrix);
+        }
+      }
+      handles.instanceMatrix.needsUpdate = true;
+    }
   }, [ledMeta]);
 
   // Populate sprouts, polaroids, plant leaves, sticky notes, pens, shipping boxes
@@ -885,12 +908,12 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       const dummy = new THREE.Object3D();
       const color = new THREE.Color();
       const pos: Array<[number, number, number, string]> = [
-        [0.24, 0.92, -0.05, '#3DDC84'],
-        [0.32, 0.94, 0.03, '#2E8B57'],
-        [0.39, 0.91, -0.04, '#3DDC84'],
-        [0.28, 0.93, 0.08, '#2D8653'],
-        [0.42, 0.92, 0.06, '#3DDC84'],
-        [0.46, 0.94, 0.0, '#8D9399'],
+        [0.24, 0.92, -0.05, STUDIO_PALETTE.green],
+        [0.32, 0.94, 0.03, STUDIO_PALETTE.green],
+        [0.39, 0.91, -0.04, STUDIO_PALETTE.green],
+        [0.28, 0.93, 0.08, STUDIO_PALETTE.green],
+        [0.42, 0.92, 0.06, STUDIO_PALETTE.green],
+        [0.46, 0.94, 0.0, STUDIO_PALETTE.metal],
       ];
       pos.forEach(([x, y, z, hex], i) => {
         dummy.position.set(x, y, z);
@@ -944,10 +967,10 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       const dummy = new THREE.Object3D();
       const color = new THREE.Color();
       const noteSpecs = [
-        { x: -0.295, y: 0.47, rz: 0.06, hex: '#F6E69D' },
-        { x: -0.292, y: 0.38, rz: -0.08, hex: '#F2D3B8' },
-        { x: -0.22, y: 0.215, rz: 0.04, hex: '#CEDFF0' },
-        { x: -0.145, y: 0.216, rz: -0.05, hex: '#D5E3D0' },
+        { x: -0.295, y: 0.47, rz: 0.06, hex: STUDIO_PALETTE.paper },
+        { x: -0.292, y: 0.38, rz: -0.08, hex: STUDIO_PALETTE.wall },
+        { x: -0.22, y: 0.215, rz: 0.04, hex: STUDIO_PALETTE.paper },
+        { x: -0.145, y: 0.216, rz: -0.05, hex: STUDIO_PALETTE.wall },
       ];
       noteSpecs.forEach((n, i) => {
         dummy.position.set(n.x, n.y, 0.017);
@@ -967,9 +990,9 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       const dummy = new THREE.Object3D();
       const color = new THREE.Color();
       const penSpecs = [
-        { x: -0.012, z: 0.006, rx: 0.14, rz: 0.18, hex: '#23272D' },
-        { x: 0.012, z: -0.005, rx: -0.12, rz: -0.16, hex: '#2F5BFF' },
-        { x: 0.0, z: 0.012, rx: 0.08, rz: -0.08, hex: '#D8D2C7' },
+        { x: -0.012, z: 0.006, rx: 0.14, rz: 0.18, hex: STUDIO_PALETTE.ink },
+        { x: 0.012, z: -0.005, rx: -0.12, rz: -0.16, hex: STUDIO_PALETTE.graphite },
+        { x: 0.0, z: 0.012, rx: 0.08, rz: -0.08, hex: STUDIO_PALETTE.paper },
       ];
       penSpecs.forEach((p, i) => {
         dummy.position.set(p.x, 0.075, p.z);
@@ -989,9 +1012,9 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       const dummy = new THREE.Object3D();
       const color = new THREE.Color();
       const boxSpecs = [
-        { x: 0, y: 0.095, z: 0, sx: 0.28, sy: 0.19, sz: 0.24, ry: 0.04, hex: '#C6A87E' },
-        { x: -0.015, y: 0.26, z: 0.01, sx: 0.22, sy: 0.14, sz: 0.20, ry: -0.14, hex: '#B9986E' },
-        { x: 0.01, y: 0.38, z: -0.01, sx: 0.17, sy: 0.10, sz: 0.15, ry: 0.18, hex: '#D0B48C' },
+        { x: 0, y: 0.095, z: 0, sx: 0.28, sy: 0.19, sz: 0.24, ry: 0.04, hex: STUDIO_PALETTE.paper },
+        { x: -0.015, y: 0.26, z: 0.01, sx: 0.22, sy: 0.14, sz: 0.20, ry: -0.14, hex: STUDIO_PALETTE.wall },
+        { x: 0.01, y: 0.38, z: -0.01, sx: 0.17, sy: 0.10, sz: 0.15, ry: 0.18, hex: STUDIO_PALETTE.paper },
       ];
       boxSpecs.forEach((b, i) => {
         dummy.position.set(b.x, b.y, b.z);
@@ -1009,7 +1032,7 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
 
   // Animate slow random blink on the rack LEDs
   const tempLedColor = useMemo(() => new THREE.Color(), []);
-  const offColor = useMemo(() => new THREE.Color('#252B31'), []);
+  const offColor = useMemo(() => new THREE.Color(STUDIO_PALETTE.graphite), []);
   const ledTimerRef = useRef(0);
 
   useFrame((state, delta) => {
@@ -1053,46 +1076,54 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         far={1.35}
         resolution={isHighTier ? 512 : 256}
         frames={1}
-        color="#3D3329"
+        color={STUDIO_PALETTE.shadow}
       />
-
-      {/* Soft contact shadow ellipse under chair */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-0.08, 0.003, 0.72]}>
-        <circleGeometry args={[0.36, 18]} />
-        <meshBasicMaterial color="#2A221A" transparent opacity={0.14} depthWrite={false} />
-      </mesh>
 
       {/* === BACK WALL FRONT SHADED PLANE + MERGED WALL STATIC PROPS === */}
       <mesh geometry={wallGeo} position={[-0.55, 0.96, -1.358]}>
-        <meshStandardMaterial vertexColors roughness={0.88} metalness={0} />
+        <meshStandardMaterial vertexColors roughness={0.92} metalness={0} />
       </mesh>
 
       <mesh geometry={wallStaticGeo}>
-        <meshStandardMaterial vertexColors roughness={0.82} metalness={0.08} />
+        <meshStandardMaterial vertexColors roughness={0.86} metalness={0} />
       </mesh>
 
       {/* Whiteboard canvas */}
       <mesh position={[-2.25, 1.38, -1.321]}>
         <planeGeometry args={[0.86, 0.62]} />
-        <meshStandardMaterial map={whiteboardTex} roughness={0.62} metalness={0} />
+        <meshStandardMaterial map={whiteboardTex} roughness={0.78} metalness={0} />
       </mesh>
 
-      {/* Framed cartoon portrait (copper frame + 2D illustrated portrait) */}
+      {/* Framed cartoon portrait (thin copper frame + om-cartoon-portrait.png + warm spotlight) */}
       <group position={[-0.15, 1.48, -1.317]}>
         <mesh geometry={copperFrameGeo}>
-          <meshStandardMaterial color="#B87333" roughness={0.28} metalness={0.8} />
+          <meshStandardMaterial
+            color={STUDIO_PALETTE.copper}
+            roughness={0.75}
+            metalness={0.75}
+          />
+        </mesh>
+        <mesh position={[0, 0, 0.009]}>
+          <planeGeometry args={[0.375, 0.375]} />
+          <meshStandardMaterial color={STUDIO_PALETTE.paper} roughness={0.88} metalness={0} />
         </mesh>
         <mesh position={[0, 0, 0.012]}>
-          <planeGeometry args={[0.37, 0.37]} />
+          <planeGeometry args={[0.36, 0.36]} />
           <meshStandardMaterial
             map={cartoonPortraitTex}
-            emissiveMap={cartoonPortraitTex}
-            emissive="#ffffff"
-            emissiveIntensity={0.06}
-            roughness={0.68}
+            transparent
+            alphaTest={0.1}
+            roughness={0.82}
             metalness={0}
           />
         </mesh>
+        <pointLight
+          position={[0, 0.34, 0.28]}
+          color="#ffe6c4"
+          intensity={1.6}
+          distance={1.6}
+          decay={2}
+        />
       </group>
 
       {/* Photo board polaroids (keeps one real-photo polaroid of Om) */}
@@ -1103,7 +1134,7 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
           frustumCulled={false}
         >
           <boxGeometry args={[0.17, 0.20, 0.007]} />
-          <meshStandardMaterial color="#FAF7F1" roughness={0.82} metalness={0} />
+          <meshStandardMaterial color={STUDIO_PALETTE.paper} roughness={0.85} metalness={0} />
         </instancedMesh>
 
         {POLAROID_LAYOUT.map((p) => {
@@ -1119,9 +1150,9 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
               <meshStandardMaterial
                 map={map}
                 emissiveMap={map}
-                emissive="#ffffff"
-                emissiveIntensity={0.06}
-                roughness={0.68}
+                emissive={STUDIO_PALETTE.paper}
+                emissiveIntensity={0.05}
+                roughness={0.8}
                 metalness={0}
               />
             </mesh>
@@ -1132,7 +1163,7 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       {/* Wall clock face (hands baked onto canvas texture) */}
       <mesh position={[0.96, 1.60, -1.316]}>
         <circleGeometry args={[0.135, 20]} />
-        <meshStandardMaterial map={clockFaceTex} roughness={0.82} metalness={0} />
+        <meshStandardMaterial map={clockFaceTex} roughness={0.85} metalness={0} />
       </mesh>
 
       {/* Pendant lamp diffuser + practical warm pool on desk */}
@@ -1140,16 +1171,17 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         <mesh position={[0, -0.066, 0]} rotation={[Math.PI / 2, 0, 0]}>
           <circleGeometry args={[0.148, 16]} />
           <meshStandardMaterial
-            color="#FFF0D6"
-            emissive="#FFC982"
-            emissiveIntensity={1.4}
-            roughness={0.4}
+            color={STUDIO_PALETTE.paper}
+            emissive={STUDIO_PALETTE.paper}
+            emissiveIntensity={0.8}
+            roughness={0.78}
+            metalness={0}
           />
         </mesh>
         <pointLight
           position={[0, -0.14, 0.04]}
           color="#ffc67d"
-          intensity={8.2}
+          intensity={7.2}
           distance={2.6}
           decay={2}
         />
@@ -1158,7 +1190,7 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       {/* === DESK ASSEMBLY (merged static geometry + screens/instanced details) === */}
       <group position={[0.22, 0, -0.14]} rotation={[0, 0.14, 0]}>
         <mesh geometry={deskStaticGeo}>
-          <meshStandardMaterial vertexColors roughness={0.78} metalness={0.08} />
+          <meshStandardMaterial vertexColors roughness={0.84} metalness={0} />
         </mesh>
 
         <instancedMesh
@@ -1167,7 +1199,7 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
           frustumCulled={false}
         >
           <boxGeometry args={[0.38, 0.17, 0.015]} />
-          <meshStandardMaterial color="#30343B" roughness={0.8} metalness={0.08} />
+          <meshStandardMaterial color={STUDIO_PALETTE.graphite} roughness={0.85} metalness={0} />
         </instancedMesh>
         <instancedMesh
           ref={drawerPullsRef}
@@ -1175,7 +1207,7 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
           frustumCulled={false}
         >
           <boxGeometry args={[0.13, 0.012, 0.02]} />
-          <meshStandardMaterial color="#737982" roughness={0.35} metalness={0.65} />
+          <meshStandardMaterial color={STUDIO_PALETTE.metal} roughness={0.78} metalness={0} />
         </instancedMesh>
 
         {/* Monitor 1 screen + sticky notes */}
@@ -1185,10 +1217,10 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
             <meshStandardMaterial
               map={screenTextures[0]}
               emissiveMap={screenTextures[0]}
-              emissive="#ffffff"
-              emissiveIntensity={0.88}
-              roughness={0.18}
-              metalness={0.08}
+              emissive={STUDIO_PALETTE.paper}
+              emissiveIntensity={0.85}
+              roughness={0.75}
+              metalness={0}
             />
           </mesh>
           <instancedMesh
@@ -1197,7 +1229,7 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
             frustumCulled={false}
           >
             <planeGeometry args={[0.058, 0.058]} />
-            <meshStandardMaterial map={stickyNoteTex} roughness={0.85} metalness={0} />
+            <meshStandardMaterial map={stickyNoteTex} roughness={0.88} metalness={0} />
           </instancedMesh>
         </group>
 
@@ -1208,10 +1240,10 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
             <meshStandardMaterial
               map={screenTextures[1]}
               emissiveMap={screenTextures[1]}
-              emissive="#ffffff"
-              emissiveIntensity={0.88}
-              roughness={0.18}
-              metalness={0.08}
+              emissive={STUDIO_PALETTE.paper}
+              emissiveIntensity={0.85}
+              roughness={0.75}
+              metalness={0}
             />
           </mesh>
         </group>
@@ -1224,10 +1256,10 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
               <meshStandardMaterial
                 map={screenTextures[2]}
                 emissiveMap={screenTextures[2]}
-                emissive="#ffffff"
-                emissiveIntensity={0.88}
-                roughness={0.18}
-                metalness={0.08}
+                emissive={STUDIO_PALETTE.paper}
+                emissiveIntensity={0.85}
+                roughness={0.75}
+                metalness={0}
               />
             </mesh>
           </group>
@@ -1241,7 +1273,7 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
             frustumCulled={false}
           >
             <boxGeometry args={[0.022, 0.012, 0.019]} />
-            <meshStandardMaterial roughness={0.76} metalness={0.04} />
+            <meshStandardMaterial roughness={0.82} metalness={0} />
           </instancedMesh>
         </group>
 
@@ -1250,10 +1282,11 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
           <mesh position={[0, 0.005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[0.058, 0.124]} />
             <meshStandardMaterial
-              color="#141B24"
-              emissive="#25364C"
-              emissiveIntensity={0.45}
-              roughness={0.2}
+              color={STUDIO_PALETTE.ink}
+              emissive={STUDIO_PALETTE.graphite}
+              emissiveIntensity={0.35}
+              roughness={0.76}
+              metalness={0}
             />
           </mesh>
         </group>
@@ -1266,44 +1299,48 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
             frustumCulled={false}
           >
             <cylinderGeometry args={[0.004, 0.004, 0.12, 6]} />
-            <meshStandardMaterial roughness={0.6} metalness={0.1} />
+            <meshStandardMaterial roughness={0.8} metalness={0} />
           </instancedMesh>
         </group>
 
         {/* USB hub status LED */}
         <mesh position={[0.925, 0.791, -0.26]}>
           <boxGeometry args={[0.012, 0.003, 0.012]} />
-          <meshBasicMaterial color="#2F5BFF" />
+          <meshBasicMaterial color={STUDIO_PALETTE.green} toneMapped={false} />
         </mesh>
 
         {/* Desk lamp warm practical */}
         <pointLight
           position={[-0.69, 1.11, -0.08]}
           color="#ffd4a3"
-          intensity={2.0}
+          intensity={1.8}
           distance={3.2}
           decay={2}
         />
       </group>
 
-      {/* THE ONE COPPER CABLE: USB hub to server rack (#B87333) */}
+      {/* THE ONE COPPER CABLE: USB hub to server rack */}
       <mesh geometry={copperRackCableGeo}>
-        <meshStandardMaterial color="#B87333" roughness={0.34} metalness={0.75} />
+        <meshStandardMaterial
+          color={STUDIO_PALETTE.copper}
+          roughness={0.75}
+          metalness={0.75}
+        />
       </mesh>
 
       {/* === OFFICE CHAIR === */}
       <group position={[-0.08, 0, 0.70]} rotation={[0, -0.46, 0]}>
         <mesh geometry={chairStaticGeo}>
-          <meshStandardMaterial vertexColors roughness={0.76} metalness={0.12} />
+          <meshStandardMaterial vertexColors roughness={0.85} metalness={0} />
         </mesh>
       </group>
 
-      {/* === STYLISED CHARACTER OF OM SEATED AT DESK === */}
-      <Character isHighTier={isHighTier} />
+      {/* === ANIMATED CHARACTER SPRITE OF OM SEATED AT DESK === */}
+      <CharacterSprite isHighTier={isHighTier} />
 
       {/* === ROOM PROPS (merged static pots/bag/shelf + instanced leaves/sprouts/boxes) === */}
       <mesh geometry={roomPropsStaticGeo}>
-        <meshStandardMaterial vertexColors roughness={0.82} metalness={0.08} />
+        <meshStandardMaterial vertexColors roughness={0.86} metalness={0} />
       </mesh>
 
       <group position={[-0.86, 0, -1.04]}>
@@ -1317,7 +1354,7 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
             map={leafTex}
             alphaTest={0.45}
             side={THREE.DoubleSide}
-            roughness={0.78}
+            roughness={0.85}
             metalness={0}
           />
         </instancedMesh>
@@ -1330,7 +1367,7 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
           frustumCulled={false}
         >
           <boxGeometry args={[0.032, 0.06, 0.032]} />
-          <meshStandardMaterial roughness={0.8} metalness={0.05} />
+          <meshStandardMaterial roughness={0.84} metalness={0} />
         </instancedMesh>
       </group>
 
@@ -1348,7 +1385,7 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       {/* === SERVER RACK (~65% scale, pushed back toward wall, matte vented front) === */}
       <group position={[1.64, 0, -1.08]} rotation={[0, -0.22, 0]}>
         <mesh geometry={rackCabinetGeo} position={[0, 0.61, 0]}>
-          <meshStandardMaterial color="#17191E" roughness={0.92} metalness={0.04} />
+          <meshStandardMaterial color={STUDIO_PALETTE.ink} roughness={0.92} metalness={0} />
         </mesh>
 
         {/* Matte server blades */}
@@ -1358,7 +1395,17 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
           frustumCulled={false}
         >
           <boxGeometry args={[0.37, 0.118, 0.022]} />
-          <meshStandardMaterial color="#1E2229" roughness={0.92} metalness={0.04} />
+          <meshStandardMaterial color={STUDIO_PALETTE.graphite} roughness={0.9} metalness={0} />
+        </instancedMesh>
+
+        {/* Copper rack handles */}
+        <instancedMesh
+          ref={rackHandlesRef}
+          args={[undefined, undefined, RACK_HANDLES]}
+          frustumCulled={false}
+        >
+          <boxGeometry args={[0.014, 0.058, 0.016]} />
+          <meshStandardMaterial color={STUDIO_PALETTE.copper} roughness={0.75} metalness={0.75} />
         </instancedMesh>
 
         {/* Dark matte front vent slots (breaks up flat panels so it reads as a server rack) */}
@@ -1368,7 +1415,7 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
           frustumCulled={false}
         >
           <boxGeometry args={[0.24, 0.007, 0.006]} />
-          <meshStandardMaterial color="#0C0E11" roughness={0.96} metalness={0.02} />
+          <meshStandardMaterial color={STUDIO_PALETTE.shadow} roughness={0.95} metalness={0} />
         </instancedMesh>
 
         {/* 36 crisp self-luminous LEDs */}
@@ -1378,7 +1425,7 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
           frustumCulled={false}
         >
           <boxGeometry args={[0.017, 0.011, 0.010]} />
-          <meshBasicMaterial color="#ffffff" toneMapped={false} />
+          <meshBasicMaterial color={STUDIO_PALETTE.paper} toneMapped={false} />
         </instancedMesh>
       </group>
     </group>
