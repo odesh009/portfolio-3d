@@ -18,8 +18,8 @@ interface MoteParticle {
   tint: number;
 }
 
-const MIN_Y = -1.02;
-const MAX_Y = 2.75;
+const MIN_Y = -0.95;
+const MAX_Y = 2.45;
 const SPAN_Y = MAX_Y - MIN_Y;
 
 function createRng(seed: number): () => number {
@@ -32,6 +32,11 @@ function createRng(seed: number): () => number {
   };
 }
 
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
 function createDustSpriteTexture(): THREE.CanvasTexture {
   const size = 64;
   const canvas = document.createElement('canvas');
@@ -42,10 +47,9 @@ function createDustSpriteTexture(): THREE.CanvasTexture {
   if (ctx) {
     const half = size / 2;
     const grad = ctx.createRadialGradient(half, half, 0, half, half, half);
-    // Soft out-of-focus bokeh falloff
-    grad.addColorStop(0.0, 'rgba(237, 239, 234, 0.95)');
-    grad.addColorStop(0.25, 'rgba(237, 239, 234, 0.55)');
-    grad.addColorStop(0.6, 'rgba(224, 164, 106, 0.14)');
+    grad.addColorStop(0.0, 'rgba(237, 239, 234, 0.88)');
+    grad.addColorStop(0.28, 'rgba(237, 239, 234, 0.36)');
+    grad.addColorStop(0.65, 'rgba(61, 220, 132, 0.08)');
     grad.addColorStop(1.0, 'rgba(237, 239, 234, 0.0)');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, size, size);
@@ -59,10 +63,10 @@ function createDustSpriteTexture(): THREE.CanvasTexture {
 
 export function Motes() {
   const { tier } = useScene();
-  const count = tier === 'high' ? 600 : 280;
+  const count = tier === 'high' ? 200 : 90;
 
   const meshRef = useRef<THREE.InstancedMesh>(null);
-  const dummyRef = useRef<THREE.Object3D | null>(null);
+  const dummyRef = useRef<THREE.Object3D>(new THREE.Object3D());
   const spriteTexture = useMemo(() => createDustSpriteTexture(), []);
   const geometry = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
   const material = useMemo(
@@ -70,7 +74,7 @@ export function Motes() {
       new THREE.MeshBasicMaterial({
         map: spriteTexture,
         transparent: true,
-        opacity: 0.34,
+        opacity: 0.19,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         toneMapped: false,
@@ -83,25 +87,25 @@ export function Motes() {
     const list: MoteParticle[] = [];
 
     for (let i = 0; i < count; i++) {
-      // Distribute inside a diagonal volumetric cone from upper-left-front toward the stage
+      // Distribute in an ambient beam around the Seed stage, kept well behind the camera lens
       const heightT = rng();
       const baseY = MIN_Y + heightT * SPAN_Y;
-      const coneRadius = 0.75 + (1 - heightT) * 1.95;
+      const coneRadius = 0.65 + (1 - heightT) * 1.6;
       const angle = rng() * Math.PI * 2;
       const radial = Math.sqrt(rng()) * coneRadius;
-      const axisX = -0.6 + (1 - heightT) * 1.25;
-      const axisZ = 0.55 - (1 - heightT) * 0.65;
+      const axisX = 0.1 + (1 - heightT) * 0.45;
+      const axisZ = -0.35 + (rng() - 0.5) * 0.6;
 
       list.push({
         baseX: axisX + Math.cos(angle) * radial,
         baseY,
-        baseZ: axisZ + Math.sin(angle) * radial,
-        vx: (rng() - 0.5) * 0.015,
-        vy: 0.012 + rng() * 0.024,
-        vz: (rng() - 0.5) * 0.014,
-        size: 0.018 + rng() * 0.036,
+        baseZ: Math.min(1.15, axisZ + Math.sin(angle) * radial * 0.65),
+        vx: (rng() - 0.5) * 0.012,
+        vy: 0.01 + rng() * 0.018,
+        vz: (rng() - 0.5) * 0.01,
+        size: 0.009 + rng() * 0.013,
         phase: rng() * Math.PI * 2,
-        speed: 0.35 + rng() * 0.55,
+        speed: 0.3 + rng() * 0.45,
         tint: rng(),
       });
     }
@@ -121,7 +125,7 @@ export function Motes() {
       const t = particles[i].tint;
       if (t < 0.72) {
         temp.copy(cOffWhite);
-      } else if (t < 0.92) {
+      } else if (t < 0.9) {
         temp.copy(cWarm);
       } else {
         temp.copy(cGreen);
@@ -145,11 +149,9 @@ export function Motes() {
     const mesh = meshRef.current;
     if (!mesh) return;
 
-    if (!dummyRef.current) {
-      dummyRef.current = new THREE.Object3D();
-    }
     const dummy = dummyRef.current;
     const elapsed = state.clock.elapsedTime;
+    const camPos = state.camera.position;
 
     // Face billboards toward camera once per frame (zero per-mote allocations)
     dummy.quaternion.copy(state.camera.quaternion);
@@ -158,12 +160,21 @@ export function Motes() {
       const p = particles[i];
       const cycle = ((p.baseY - MIN_Y + elapsed * p.vy) % SPAN_Y + SPAN_Y) % SPAN_Y;
       const y = MIN_Y + cycle;
-      const x = p.baseX + Math.sin(elapsed * p.speed + p.phase) * 0.08 + p.vx * (cycle / SPAN_Y) * 8;
-      const z = p.baseZ + Math.cos(elapsed * p.speed * 0.8 + p.phase) * 0.08 + p.vz * (cycle / SPAN_Y) * 8;
+      const x = p.baseX + Math.sin(elapsed * p.speed + p.phase) * 0.07 + p.vx * (cycle / SPAN_Y) * 6;
+      const z = p.baseZ + Math.cos(elapsed * p.speed * 0.8 + p.phase) * 0.07 + p.vz * (cycle / SPAN_Y) * 6;
 
-      const breath = 0.75 + 0.25 * Math.sin(elapsed * p.speed + p.phase);
+      // Cap apparent angular size and fade out motes that come close to the camera
+      const dx = x - camPos.x;
+      const dy = y - camPos.y;
+      const dz = z - camPos.z;
+      const dist = Math.hypot(dx, dy, dz);
+      const nearFade = smoothstep(1.35, 2.35, dist);
+      const maxWorldSize = dist * 0.0058;
+      const breath = 0.78 + 0.22 * Math.sin(elapsed * p.speed + p.phase);
+      const finalScale = Math.min(p.size * breath, maxWorldSize) * nearFade;
+
       dummy.position.set(x, y, z);
-      dummy.scale.setScalar(p.size * breath);
+      dummy.scale.setScalar(finalScale);
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
     }

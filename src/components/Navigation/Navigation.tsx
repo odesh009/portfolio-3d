@@ -7,11 +7,11 @@ import { usePathname } from 'next/navigation';
 import { NavItem } from '@/types';
 
 const navItems: NavItem[] = [
-  { label: 'Origins', href: '/', heroLink: '#hero' },
-  { label: 'Creations', href: '/projects' },
-  { label: 'Insights', href: '/blog' },
-  { label: 'Echoes', href: '/recommendations' },
-  { label: 'Signal', href: '/contact' },
+  { label: 'Work', href: '/projects' },
+  { label: 'Stack', href: '/#signal', heroLink: '#signal' },
+  { label: 'Writing', href: '/blog' },
+  { label: 'About', href: '/#about', heroLink: '#about' },
+  { label: 'Contact', href: '/contact' },
 ];
 
 // Section theme colors for nav contrast
@@ -23,6 +23,41 @@ const sectionNavColors: Record<string, {
   dotHover: string;
 }> = {
   'hero': {
+    text: 'text-white',
+    muted: 'text-slate-300',
+    hover: 'hover:text-emerald-400',
+    dot: 'bg-slate-500',
+    dotHover: 'hover:bg-emerald-400',
+  },
+  'signal': {
+    text: 'text-white',
+    muted: 'text-slate-300',
+    hover: 'hover:text-emerald-400',
+    dot: 'bg-slate-500',
+    dotHover: 'hover:bg-emerald-400',
+  },
+  'systems': {
+    text: 'text-white',
+    muted: 'text-slate-300',
+    hover: 'hover:text-emerald-400',
+    dot: 'bg-slate-500',
+    dotHover: 'hover:bg-emerald-400',
+  },
+  'cloud': {
+    text: 'text-white',
+    muted: 'text-slate-300',
+    hover: 'hover:text-emerald-400',
+    dot: 'bg-slate-500',
+    dotHover: 'hover:bg-emerald-400',
+  },
+  'ground': {
+    text: 'text-white',
+    muted: 'text-slate-300',
+    hover: 'hover:text-emerald-400',
+    dot: 'bg-slate-500',
+    dotHover: 'hover:bg-emerald-400',
+  },
+  'work': {
     text: 'text-white',
     muted: 'text-slate-300',
     hover: 'hover:text-emerald-400',
@@ -87,7 +122,6 @@ export function Navigation() {
   useEffect(() => {
     // Set initial section for non-journey pages
     if (!isJourneyPage) {
-      setCurrentSection('light');
       return;
     }
 
@@ -122,7 +156,8 @@ export function Navigation() {
   }, [isJourneyPage, handleScroll]);
 
   // Get colors for current section
-  const colors = sectionNavColors[currentSection] || sectionNavColors['light'];
+  const activeSection = isJourneyPage ? currentSection : 'light';
+  const colors = sectionNavColors[activeSection] || sectionNavColors['light'];
 
   return (
     <>
@@ -166,16 +201,16 @@ export function Navigation() {
             ))}
           </div>
 
-          {/* Chapter Progress Indicator - Only on Journey Page */}
+          {/* Section Progress Indicator - Only on Journey Page */}
           {isJourneyPage && (
             <div className="hidden md:flex items-center gap-2">
-              {[1, 2, 3, 4].map((chapter) => (
+              {(['signal', 'systems', 'cloud', 'ground'] as const).map((secId) => (
                 <motion.a
-                  key={chapter}
-                  href={`#chapter-${chapter}`}
+                  key={secId}
+                  href={`#${secId}`}
                   className={`w-2 h-2 rounded-full transition-colors duration-500 ${colors.dot} ${colors.dotHover}`}
                   whileHover={{ scale: 1.5 }}
-                  title={`Chapter ${chapter}`}
+                  title={secId}
                 />
               ))}
             </div>
@@ -256,17 +291,17 @@ export function Navigation() {
                 </motion.div>
               ))}
 
-              {/* Chapter links in mobile - Only on Journey Page */}
+              {/* Section links in mobile - Only on Journey Page */}
               {isJourneyPage && (
                 <div className="flex gap-4 mt-8">
-                  {[1, 2, 3, 4].map((chapter) => (
+                  {(['signal', 'systems', 'cloud', 'ground'] as const).map((secId, idx) => (
                     <a
-                      key={chapter}
-                      href={`#chapter-${chapter}`}
+                      key={secId}
+                      href={`#${secId}`}
                       className="w-10 h-10 rounded-full bg-slate-800/50 backdrop-blur-sm flex items-center justify-center text-slate-300 hover:text-emerald-400 border border-slate-700 transition-colors"
                       onClick={() => setIsMobileMenuOpen(false)}
                     >
-                      {chapter}
+                      {idx + 1}
                     </a>
                   ))}
                 </div>
