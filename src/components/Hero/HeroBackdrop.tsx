@@ -21,19 +21,18 @@ export function HeroBackdrop() {
       aria-hidden="true"
     >
       <motion.div
-        className="w-full pt-[92px] sm:pt-[110px] md:pt-[120px] px-4 sm:px-6 md:px-10 text-center"
+        className="w-full pt-[74px] sm:pt-[80px] md:pt-[78px] px-5 sm:px-6 md:px-10 text-center"
         style={{ opacity, y: translateY }}
       >
         <div
-          className="font-extrabold uppercase text-[#101214] leading-[0.86] tracking-[-0.04em]"
-          style={{ fontSize: 'clamp(4rem, 13vw, 12rem)' }}
+          className="font-extrabold uppercase text-[#101214] leading-[0.88] md:leading-[0.86] tracking-[-0.03em] md:tracking-[-0.04em] text-[clamp(2.6rem,15vw,4.4rem)] md:text-[clamp(3.2rem,min(8.2vw,11.2vh),6.8rem)]"
         >
           <span className="block">{hero.line1}</span>
           <span className="block">{hero.line2}</span>
         </div>
 
         <p
-          className="mt-3 sm:mt-4 text-[#101214]/90 font-normal italic tracking-[-0.01em] text-[clamp(1.25rem,2.4vw,2.25rem)]"
+          className="mt-2 sm:mt-2.5 text-[#101214]/90 font-normal italic tracking-[-0.01em] text-[clamp(1.05rem,4.5vw,1.35rem)] md:text-[clamp(1.1rem,1.7vw,1.55rem)]"
           style={{ fontFamily: 'var(--font-instrument-serif), Georgia, serif' }}
         >
           {hero.headline}

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { StationScreen } from '@/lib/worldContent';
 
 /**
- * Generates a radial-faded floor texture with a subtle architectural grid.
+ * Generates a radial-faded floor texture (#E6DFD3) with a subtle architectural plank pattern.
  * Fades cleanly to alpha 0 at the edges so the studio floats over #F2EFE9.
  */
 export function createFloorTexture(): THREE.CanvasTexture {
@@ -15,24 +15,40 @@ export function createFloorTexture(): THREE.CanvasTexture {
   if (ctx) {
     const half = size / 2;
 
-    // Base warm studio ground color
-    ctx.fillStyle = '#EAE5DC';
+    // Warm floor base (#e6dfd3)
+    ctx.fillStyle = '#E6DFD3';
     ctx.fillRect(0, 0, size, size);
 
-    // Subtle 3D floor grid
-    ctx.strokeStyle = 'rgba(16, 18, 20, 0.06)';
-    ctx.lineWidth = 1.25;
-    const step = size / 24;
-    for (let i = 0; i <= 24; i++) {
-      const p = i * step;
+    // Subtle architectural plank rows with gentle tonal variation
+    const plankRows = 16;
+    const rowH = size / plankRows;
+    const plankW = size / 4;
+    for (let r = 0; r < plankRows; r++) {
+      const y = r * rowH;
+      const stagger = (r % 2) * (plankW * 0.5);
+      for (let c = -1; c <= 4; c++) {
+        const x = c * plankW + stagger;
+        if ((r + c) % 3 === 0) {
+          ctx.fillStyle = 'rgba(196, 184, 166, 0.16)';
+          ctx.fillRect(x, y, plankW, rowH);
+        } else if ((r + c) % 3 === 1) {
+          ctx.fillStyle = 'rgba(242, 237, 228, 0.14)';
+          ctx.fillRect(x, y, plankW, rowH);
+        }
+        // Staggered cross-joint
+        ctx.strokeStyle = 'rgba(16, 18, 20, 0.045)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x, y + rowH);
+        ctx.stroke();
+      }
+      // Horizontal plank seam
+      ctx.strokeStyle = 'rgba(16, 18, 20, 0.06)';
+      ctx.lineWidth = 1.25;
       ctx.beginPath();
-      ctx.moveTo(p, 0);
-      ctx.lineTo(p, size);
-      ctx.stroke();
-
-      ctx.beginPath();
-      ctx.moveTo(0, p);
-      ctx.lineTo(size, p);
+      ctx.moveTo(0, y);
+      ctx.lineTo(size, y);
       ctx.stroke();
     }
 
@@ -50,6 +66,146 @@ export function createFloorTexture(): THREE.CanvasTexture {
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/**
+ * Generates a small botanical leaf alpha texture for the potted room plant.
+ */
+export function createLeafTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  if (ctx) {
+    ctx.clearRect(0, 0, size, size);
+
+    // Leaf silhouette
+    ctx.fillStyle = '#4A6B53';
+    ctx.beginPath();
+    ctx.moveTo(64, 118);
+    ctx.bezierCurveTo(22, 92, 18, 44, 64, 10);
+    ctx.bezierCurveTo(110, 44, 106, 92, 64, 118);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle midrib + side veins
+    ctx.strokeStyle = '#6A8B71';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(64, 114);
+    ctx.lineTo(64, 22);
+    ctx.stroke();
+
+    ctx.lineWidth = 1.5;
+    for (const y of [44, 64, 84]) {
+      ctx.beginPath();
+      ctx.moveTo(64, y);
+      ctx.lineTo(42, y - 12);
+      ctx.moveTo(64, y);
+      ctx.lineTo(86, y - 12);
+      ctx.stroke();
+    }
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/**
+ * Generates a small sticky-note canvas texture (tinted per instance via instanceColor).
+ */
+export function createStickyNoteTexture(): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+
+  if (ctx) {
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, size, size);
+
+    // Subtle top adhesive band
+    ctx.fillStyle = 'rgba(16, 18, 20, 0.08)';
+    ctx.fillRect(0, 0, size, 18);
+
+    // Handwritten-style note bars
+    ctx.fillStyle = 'rgba(16, 18, 20, 0.55)';
+    ctx.fillRect(16, 36, 78, 6);
+    ctx.fillStyle = 'rgba(16, 18, 20, 0.35)';
+    ctx.fillRect(16, 54, 92, 5);
+    ctx.fillRect(16, 70, 64, 5);
+    ctx.fillRect(16, 86, 84, 5);
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/**
+ * Generates a small whiteboard / architectural sketch texture for the studio back wall.
+ */
+export function createWhiteboardTexture(): THREE.CanvasTexture {
+  const width = 256;
+  const height = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+
+  if (ctx) {
+    ctx.fillStyle = '#F7F4EE';
+    ctx.fillRect(0, 0, width, height);
+
+    // Subtle grid dots
+    ctx.fillStyle = 'rgba(16, 18, 20, 0.08)';
+    for (let y = 24; y < height; y += 24) {
+      for (let x = 24; x < width; x += 24) {
+        ctx.fillRect(x, y, 2, 2);
+      }
+    }
+
+    // Header rule
+    ctx.fillStyle = '#2A2E34';
+    ctx.fillRect(22, 26, 92, 6);
+    ctx.fillStyle = '#2F5BFF';
+    ctx.fillRect(22, 38, 46, 3);
+
+    // Architecture boxes + flow lines
+    ctx.strokeStyle = '#2A2E34';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(24, 68, 74, 44);
+    ctx.strokeRect(156, 68, 74, 44);
+    ctx.strokeRect(90, 152, 76, 46);
+
+    ctx.strokeStyle = '#B87333';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(98, 90);
+    ctx.lineTo(156, 90);
+    ctx.moveTo(61, 112);
+    ctx.lineTo(116, 152);
+    ctx.moveTo(193, 112);
+    ctx.lineTo(140, 152);
+    ctx.stroke();
+
+    // Small status dot
+    ctx.fillStyle = '#3DDC84';
+    ctx.beginPath();
+    ctx.arc(216, 32, 6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
   texture.needsUpdate = true;
   return texture;
 }

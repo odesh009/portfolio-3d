@@ -63,18 +63,18 @@ function FirstFrameReporter({ onFirstFrame }: { onFirstFrame: () => void }) {
 function StudioLightingRig() {
   return (
     <>
-      <ambientLight color="#f5f1ea" intensity={0.75} />
-      <hemisphereLight args={['#faf7f0', '#ccc3b4', 0.48]} />
+      <ambientLight color="#f7f1e6" intensity={0.68} />
+      <hemisphereLight args={['#fbf6ec', '#cfc5b4', 0.45]} />
       {/* Large soft key from upper-left (warm white) */}
       <directionalLight
         position={[-4.5, 6.2, 4.6]}
-        intensity={1.7}
-        color="#fff6ea"
+        intensity={1.6}
+        color="#fff5e6"
       />
       {/* Cool fill from right */}
       <directionalLight
         position={[5.2, 3.4, 2.8]}
-        intensity={0.85}
+        intensity={0.78}
         color="#dce8ff"
       />
     </>

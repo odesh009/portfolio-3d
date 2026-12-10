@@ -37,58 +37,58 @@ export const STUDIO_CAMERA_FOV = 32;
  * used for numerical framing verification across keyframes.
  */
 export const STUDIO_DESK_BOUNDS = {
-  min: [-0.85, 0.0, -0.65] as const,
-  max: [1.65, 1.48, 0.35] as const,
+  min: [-1.0, 0.0, -0.65] as const,
+  max: [1.45, 1.48, 0.35] as const,
 };
 
 /**
  * Phase A camera keyframes:
- * - hero: wide studio shot (desk lower two-thirds, rack right edge, air above for giant type)
- * - desk: push in and slightly right toward the monitors, keyboard in lower foreground
- * - rack: swing right and lower, rack LEDs fill the right third
+ * - hero: wide studio shot (desk lower 60%, wall upper 40%, rack inside right margin, giant type above wall line)
+ * - desk: pushed in close — monitors fill upper half, keyboard in lower foreground, portrait visible at upper edge
+ * - rack: swing right and level, full rack with bright LEDs in the right third
  * - bench/wall/library/door: hold rack framing as stubs for phase B
  */
 export const CAMERA_KEYFRAMES: readonly CameraKeyframe[] = [
   {
     id: 'hero',
-    position: [3.2, 2.6, 7.4],
-    target: [0, 2.0, 0],
+    position: [2.35, 2.0, 5.05],
+    target: [0.05, 1.5, 0],
     exposure: 1.0,
   },
   {
     id: 'desk',
-    position: [1.6, 1.9, 3.6],
-    target: [0.9, 1.35, 0.2],
+    position: [1.10, 1.38, 2.25],
+    target: [0.72, 1.06, -0.14],
     exposure: 1.0,
   },
   {
     id: 'rack',
-    position: [3.9, 1.5, 2.9],
-    target: [2.3, 1.2, -0.4],
+    position: [3.35, 1.32, 2.55],
+    target: [1.15, 0.96, -0.88],
     exposure: 1.0,
   },
   {
     id: 'bench',
-    position: [3.9, 1.5, 2.9],
-    target: [2.3, 1.2, -0.4],
+    position: [3.35, 1.32, 2.55],
+    target: [1.15, 0.96, -0.88],
     exposure: 1.0,
   },
   {
     id: 'wall',
-    position: [3.9, 1.5, 2.9],
-    target: [2.3, 1.2, -0.4],
+    position: [3.35, 1.32, 2.55],
+    target: [1.15, 0.96, -0.88],
     exposure: 1.0,
   },
   {
     id: 'library',
-    position: [3.9, 1.5, 2.9],
-    target: [2.3, 1.2, -0.4],
+    position: [3.35, 1.32, 2.55],
+    target: [1.15, 0.96, -0.88],
     exposure: 1.0,
   },
   {
     id: 'door',
-    position: [3.9, 1.5, 2.9],
-    target: [2.3, 1.2, -0.4],
+    position: [3.35, 1.32, 2.55],
+    target: [1.15, 0.96, -0.88],
     exposure: 1.0,
   },
 ];
@@ -132,13 +132,13 @@ export function evaluateCameraKeyframe(
   exposure = lerp(exposure, rack.exposure, tRack);
 
   if (isMobile) {
-    // Pull hero back on narrow portrait viewports so the full studio reads cleanly
-    const mobileHeroPos: [number, number, number] = [2.6, 2.4, 11.4];
-    const mobileHeroTarget: [number, number, number] = [0.3, 1.9, 0.0];
-    const mobileDeskPos: [number, number, number] = [1.4, 1.9, 5.2];
-    const mobileDeskTarget: [number, number, number] = [0.65, 1.25, 0.1];
-    const mobileRackPos: [number, number, number] = [3.9, 1.5, 4.6];
-    const mobileRackTarget: [number, number, number] = [2.6, 1.15, -0.5];
+    // Pull hero back on narrow portrait viewports so the full desk sits cleanly below the giant type
+    const mobileHeroPos: [number, number, number] = [2.6, 2.4, 15.2];
+    const mobileHeroTarget: [number, number, number] = [0.15, 0.38, -0.2];
+    const mobileDeskPos: [number, number, number] = [1.2, 1.55, 4.4];
+    const mobileDeskTarget: [number, number, number] = [0.35, 1.05, -0.1];
+    const mobileRackPos: [number, number, number] = [3.4, 1.35, 4.4];
+    const mobileRackTarget: [number, number, number] = [1.85, 0.95, -0.85];
 
     posX = lerp(mobileHeroPos[0], mobileDeskPos[0], tDesk);
     posY = lerp(mobileHeroPos[1], mobileDeskPos[1], tDesk);
