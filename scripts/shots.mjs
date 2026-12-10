@@ -149,6 +149,13 @@ async function main() {
     console.log('[shots] Hero perf:', await readPerf(page));
     await page.screenshot({ path: path.join(SHOTS_DIR, 'hero.png'), animations: 'disabled', timeout: 60_000 });
 
+    // Check 1280x800 hero framing & headline clearance
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: path.join(SHOTS_DIR, 'hero-1280.png'), animations: 'disabled', timeout: 60_000 });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(1000);
+
     // Scroll to signal centered
     await page.evaluate(() => {
       const el = document.getElementById('signal');

@@ -39,7 +39,7 @@ export function HeroSection() {
             className="relative z-10 container mx-auto px-4 sm:px-6 md:px-8 lg:px-12 pt-24 pb-4"
             style={{ opacity, y: translateY }}
           >
-            <div className="w-full md:max-w-[min(620px,46vw)] text-left">
+            <div className="w-full md:max-w-[540px] text-left">
               {/* Role & identity eyebrow */}
               <motion.div
                 className="flex flex-wrap items-center gap-x-3 gap-y-1 max-w-[44ch] font-mono text-[11px] sm:text-[12px] uppercase tracking-[0.18em] text-[#EDEFEA]/72 mb-4"
@@ -57,7 +57,7 @@ export function HeroSection() {
 
               {/* Headline: capped measure so it reads as a composed 3-4 line column at 1440px */}
               <motion.h1
-                className="font-semibold mb-5 text-[#EDEFEA] max-w-full md:max-w-[min(620px,46vw)] text-[clamp(2.35rem,3.35vw,3.25rem)] leading-[1.04] tracking-[-0.02em]"
+                className="font-semibold mb-5 text-[#EDEFEA] max-w-[540px] text-[clamp(2rem,3.1vw,3rem)] leading-[1.06] tracking-[-0.02em]"
                 initial={{ opacity: 0.95, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.75, ease: EXPO_OUT }}

@@ -5,6 +5,8 @@ export interface CameraKeyframe {
   id: KeyframeSectionId;
   position: [number, number, number];
   target: [number, number, number];
+  objectX: number;
+  objectY: number;
   objectYaw: number;
   objectScale: number;
   exposure: number;
@@ -17,6 +19,8 @@ export interface EvaluatedCameraState {
   targetX: number;
   targetY: number;
   targetZ: number;
+  objectX: number;
+  objectY: number;
   objectYaw: number;
   objectScale: number;
   exposure: number;
@@ -28,10 +32,16 @@ export interface ProjectedSeedRect {
   id: KeyframeSectionId;
   leftPct: number;
   rightPct: number;
+  centerPct: number;
+  leftPx: number;
+  rightPx: number;
   topPct: number;
   botPct: number;
   widthPct: number;
   heightPct: number;
+  topMarkerY: number;
+  botMarkerY: number;
+  depressionDeg: number;
   outOfMargin: boolean;
   overlapsPanel: boolean;
 }
@@ -40,16 +50,18 @@ const DEG_35 = (35 * Math.PI) / 180;
 const DEG_40 = (40 * Math.PI) / 180;
 
 /**
- * Single keyframe table driving camera framing, Seed yaw/scale, and exposure
+ * Single keyframe table driving camera framing, Seed position/yaw/scale, and exposure
  * across the home page scroll spine.
- * Desktop Seed anchor rests at [0.56, 0.04, 0].
+ * Hero Seed rests shifted right at [1.18, 0.04, 0] (~65.8% centre); subsequent sections anchor at [0.56, 0.04, 0].
  */
 export const CAMERA_KEYFRAMES: readonly CameraKeyframe[] = [
   {
-    // Hero: Seed ~56% viewport height, ~61% across horizontally, clear of text column & eyebrow
+    // Hero: ~23 deg camera depression looking down at top hex cap, Seed clear right of headline
     id: 'hero',
-    position: [0.15, 0.55, 5.2],
-    target: [-0.06, 0.05, 0.0],
+    position: [0.3, 1.9, 4.6],
+    target: [0.45, -0.05, 0.0],
+    objectX: 1.18,
+    objectY: 0.04,
     objectYaw: 0.36,
     objectScale: 1.0,
     exposure: 1.04,
@@ -60,6 +72,8 @@ export const CAMERA_KEYFRAMES: readonly CameraKeyframe[] = [
     id: 'signal',
     position: [3.7, -0.18, 2.55],
     target: [-0.88, 0.04, 0.45],
+    objectX: 0.56,
+    objectY: 0.04,
     objectYaw: 0.2,
     objectScale: 1.0,
     exposure: 0.96,
@@ -69,6 +83,8 @@ export const CAMERA_KEYFRAMES: readonly CameraKeyframe[] = [
     id: 'systems',
     position: [-1.85, 1.05, 4.45],
     target: [1.75, 0.36, 0.0],
+    objectX: 0.56,
+    objectY: 0.04,
     objectYaw: 0.2 + DEG_40,
     objectScale: 0.96,
     exposure: 1.02,
@@ -78,6 +94,8 @@ export const CAMERA_KEYFRAMES: readonly CameraKeyframe[] = [
     id: 'cloud',
     position: [3.55, 0.65, 3.35],
     target: [-0.95, 0.08, 0.45],
+    objectX: 0.56,
+    objectY: 0.04,
     objectYaw: 0.2 + DEG_40,
     objectScale: 0.96,
     exposure: 1.0,
@@ -87,6 +105,8 @@ export const CAMERA_KEYFRAMES: readonly CameraKeyframe[] = [
     id: 'ground',
     position: [-1.85, 1.05, 4.45],
     target: [1.75, 0.24, 0.0],
+    objectX: 0.56,
+    objectY: 0.04,
     objectYaw: 0.2 + DEG_40,
     objectScale: 0.96,
     exposure: 1.0,
@@ -134,6 +154,8 @@ export function evaluateCameraKeyframe(
 
   // Across signal section, Seed rotates +35 deg yaw
   const signalYawDelta = smoothstep(0.05, 0.95, metrics.sectionProgress.signal) * DEG_35;
+  let objectX = hero.objectX;
+  let objectY = hero.objectY;
   let objectYaw = hero.objectYaw;
   let objectScale = hero.objectScale;
   let exposure = hero.exposure;
@@ -145,6 +167,8 @@ export function evaluateCameraKeyframe(
   targetX = lerp(targetX, signal.target[0], tSignal);
   targetY = lerp(targetY, signal.target[1], tSignal);
   targetZ = lerp(targetZ, signal.target[2], tSignal);
+  objectX = lerp(objectX, signal.objectX, tSignal);
+  objectY = lerp(objectY, signal.objectY, tSignal);
   objectYaw = lerp(objectYaw, signal.objectYaw + signalYawDelta, tSignal);
   objectScale = lerp(objectScale, signal.objectScale, tSignal);
   exposure = lerp(exposure, signal.exposure, tSignal);
@@ -156,6 +180,8 @@ export function evaluateCameraKeyframe(
   targetX = lerp(targetX, systems.target[0], tSystems);
   targetY = lerp(targetY, systems.target[1], tSystems);
   targetZ = lerp(targetZ, systems.target[2], tSystems);
+  objectX = lerp(objectX, systems.objectX, tSystems);
+  objectY = lerp(objectY, systems.objectY, tSystems);
   objectYaw = lerp(objectYaw, systems.objectYaw, tSystems);
   objectScale = lerp(objectScale, systems.objectScale, tSystems);
   exposure = lerp(exposure, systems.exposure, tSystems);
@@ -167,6 +193,8 @@ export function evaluateCameraKeyframe(
   targetX = lerp(targetX, cloud.target[0], tCloud);
   targetY = lerp(targetY, cloud.target[1], tCloud);
   targetZ = lerp(targetZ, cloud.target[2], tCloud);
+  objectX = lerp(objectX, cloud.objectX, tCloud);
+  objectY = lerp(objectY, cloud.objectY, tCloud);
   objectYaw = lerp(objectYaw, cloud.objectYaw, tCloud);
   objectScale = lerp(objectScale, cloud.objectScale, tCloud);
   exposure = lerp(exposure, cloud.exposure, tCloud);
@@ -177,6 +205,8 @@ export function evaluateCameraKeyframe(
   targetX = lerp(targetX, ground.target[0], tGround);
   targetY = lerp(targetY, ground.target[1], tGround);
   targetZ = lerp(targetZ, ground.target[2], tGround);
+  objectX = lerp(objectX, ground.objectX, tGround);
+  objectY = lerp(objectY, ground.objectY, tGround);
   objectYaw = lerp(objectYaw, ground.objectYaw, tGround);
   objectScale = lerp(objectScale, ground.objectScale, tGround);
   exposure = lerp(exposure, ground.exposure, tGround);
@@ -190,6 +220,8 @@ export function evaluateCameraKeyframe(
     posY = 0.68;
     posZ = 5.4;
     targetY = 0.18;
+    objectX = 0.0;
+    objectY = -0.26;
     objectScale *= 0.65;
   }
 
@@ -199,6 +231,8 @@ export function evaluateCameraKeyframe(
   out.targetX = targetX;
   out.targetY = targetY;
   out.targetZ = targetZ;
+  out.objectX = objectX;
+  out.objectY = objectY;
   out.objectYaw = objectYaw;
   out.objectScale = objectScale;
   out.exposure = exposure;
@@ -216,7 +250,6 @@ export function assertSeedKeyframeFraming(
 ): ProjectedSeedRect[] {
   const aspect = Math.max(viewportWidth / Math.max(viewportHeight, 1), 0.4);
   const cam = new THREE.PerspectiveCamera(35, aspect, 0.1, 35);
-  const seedAnchor = new THREE.Vector3(0.56, 0.04, 0);
   const baseTiltZ = THREE.MathUtils.degToRad(-7);
   const rigPitchX = 0.08;
 
@@ -236,6 +269,7 @@ export function assertSeedKeyframeFraming(
     const kf = CAMERA_KEYFRAMES.find((k) => k.id === id);
     if (!kf) continue;
 
+    const seedAnchor = new THREE.Vector3(kf.objectX, kf.objectY, 0);
     cam.position.set(...kf.position);
     cam.lookAt(...kf.target);
     cam.updateMatrixWorld();
@@ -263,12 +297,32 @@ export function assertSeedKeyframeFraming(
       }
     }
 
+    const topMarker = new THREE.Vector3(0, 0.85 * kf.objectScale, 0)
+      .applyQuaternion(qRig)
+      .add(seedAnchor)
+      .project(cam);
+    const botMarker = new THREE.Vector3(0, -0.85 * kf.objectScale, 0)
+      .applyQuaternion(qRig)
+      .add(seedAnchor)
+      .project(cam);
+
     const leftPct = Number(((minX + 1) * 50).toFixed(1));
     const rightPct = Number(((maxX + 1) * 50).toFixed(1));
+    const centerPct = Number(((leftPct + rightPct) * 0.5).toFixed(1));
+    const leftPx = Math.round(((minX + 1) * 0.5) * viewportWidth);
+    const rightPx = Math.round(((maxX + 1) * 0.5) * viewportWidth);
     const topPct = Number(((1 - maxY) * 50).toFixed(1));
     const botPct = Number(((1 - minY) * 50).toFixed(1));
     const widthPct = Number((rightPct - leftPct).toFixed(1));
     const heightPct = Number((botPct - topPct).toFixed(1));
+    const topMarkerY = Math.round(((1 - topMarker.y) * 0.5) * viewportHeight);
+    const botMarkerY = Math.round(((1 - botMarker.y) * 0.5) * viewportHeight);
+    const depressionDeg = Number(
+      (
+        (Math.atan2(kf.position[1] - kf.target[1], kf.position[2] - kf.target[2]) * 180) /
+        Math.PI
+      ).toFixed(2)
+    );
 
     const outOfMargin = leftPct < 3 || rightPct > 97 || topPct < 3 || botPct > 97;
     const panelSide = panelSideBySection[id];
@@ -280,19 +334,25 @@ export function assertSeedKeyframeFraming(
       id,
       leftPct,
       rightPct,
+      centerPct,
+      leftPx,
+      rightPx,
       topPct,
       botPct,
       widthPct,
       heightPct,
+      topMarkerY,
+      botMarkerY,
+      depressionDeg,
       outOfMargin,
       overlapsPanel,
     };
     results.push(rect);
 
     if (outOfMargin || overlapsPanel) {
-      console.warn('[SeedFraming] Assertion failed for keyframe', rect);
+      console.warn('[SeedFraming] Assertion failed for keyframe', JSON.stringify(rect));
     } else {
-      console.info('[SeedFraming] Keyframe OK', rect);
+      console.info('[SeedFraming] Keyframe OK', JSON.stringify(rect));
     }
   }
 

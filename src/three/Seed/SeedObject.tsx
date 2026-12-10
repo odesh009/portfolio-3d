@@ -256,6 +256,8 @@ export function SeedObject() {
 
   const pointerRef = useRef({ x: 0, y: 0, down: false });
   const parallaxRef = useRef({ rx: 0, ry: 0, scale: 1 });
+  const loggedViewportRef = useRef<string>('');
+  const scratchVecRef = useRef(new THREE.Vector3());
   const evalRef = useRef<EvaluatedCameraState>({
     posX: HERO_KF.position[0],
     posY: HERO_KF.position[1],
@@ -263,6 +265,8 @@ export function SeedObject() {
     targetX: HERO_KF.target[0],
     targetY: HERO_KF.target[1],
     targetZ: HERO_KF.target[2],
+    objectX: HERO_KF.objectX,
+    objectY: HERO_KF.objectY,
     objectYaw: HERO_KF.objectYaw,
     objectScale: HERO_KF.objectScale,
     exposure: HERO_KF.exposure,
@@ -272,8 +276,8 @@ export function SeedObject() {
   const rigMotionRef = useRef({
     yaw: HERO_KF.objectYaw,
     scale: HERO_KF.objectScale,
-    posX: 0.56,
-    posY: 0.04,
+    posX: HERO_KF.objectX,
+    posY: HERO_KF.objectY,
   });
 
   const uniformsRef = useRef<GlassUniforms>({
@@ -384,10 +388,10 @@ export function SeedObject() {
           vec3 subsurfacePulse = vec3( 0.20, 0.95, 0.52 ) * pulseMask * ( 0.30 + 0.90 * pcbPulse ) * uPulseIntensity * ( 0.45 + 0.55 * ndotv );
           totalEmissiveRadiance += subsurfaceCopper + subsurfacePulse;
 
-          // Machined Fresnel rim highlight along bevels & grazing silhouette edges
-          float fresnelEdge = pow( 1.0 - ndotv, 3.2 );
-          float bevelEdge = smoothstep( 0.58, 0.94, 1.0 - ndotv );
-          totalEmissiveRadiance += mix( vec3( 0.16, 0.46, 0.38 ), vec3( 0.72, 0.94, 0.86 ), fresnelEdge ) * ( fresnelEdge * 0.98 + bevelEdge * 0.46 );`
+          // Machined Fresnel rim highlight kept well below Bloom threshold (0.85) and green pulse
+          float fresnelEdge = pow( 1.0 - ndotv, 3.4 );
+          float bevelEdge = smoothstep( 0.62, 0.95, 1.0 - ndotv );
+          totalEmissiveRadiance += mix( vec3( 0.08, 0.24, 0.18 ), vec3( 0.24, 0.44, 0.36 ), fresnelEdge ) * ( fresnelEdge * 0.32 + bevelEdge * 0.12 );`
         );
     };
   }, []);
@@ -507,18 +511,15 @@ export function SeedObject() {
     parallaxRef.current.scale = THREE.MathUtils.damp(parallaxRef.current.scale, targetPress, 10, dt);
 
     if (rigGroupRef.current) {
-      const targetPosX = isMobile ? 0 : 0.56;
-      const targetPosY = isMobile ? -0.26 : 0.04;
-
       rigMotionRef.current.posX = THREE.MathUtils.damp(
         rigMotionRef.current.posX,
-        targetPosX,
+        desired.objectX,
         6.0,
         dt
       );
       rigMotionRef.current.posY = THREE.MathUtils.damp(
         rigMotionRef.current.posY,
-        targetPosY,
+        desired.objectY,
         6.0,
         dt
       );
@@ -528,12 +529,88 @@ export function SeedObject() {
       rigGroupRef.current.rotation.y = parallaxRef.current.ry;
       rigGroupRef.current.scale.setScalar(rigMotionRef.current.scale * parallaxRef.current.scale);
     }
+
+    if (
+      process.env.NODE_ENV === 'development' &&
+      !isMobile &&
+      metricsRef.current.heroProgress < 0.01 &&
+      spinGroupRef.current &&
+      rigGroupRef.current &&
+      Math.abs(rigMotionRef.current.posX - desired.objectX) < 0.005 &&
+      Math.abs(state.camera.position.y - desired.posY) < 0.005
+    ) {
+      const vpKey = `${size.width}x${size.height}`;
+      if (loggedViewportRef.current !== vpKey) {
+        loggedViewportRef.current = vpKey;
+        state.camera.updateMatrixWorld();
+        spinGroupRef.current.updateWorldMatrix(true, false);
+        const worldMat = spinGroupRef.current.matrixWorld;
+        const v = scratchVecRef.current;
+
+        let minX = Infinity;
+        let maxX = -Infinity;
+        for (let i = 0; i < 6; i++) {
+          const angle = (i * Math.PI) / 3;
+          const vx = Math.cos(angle) * 0.72;
+          const vz = -Math.sin(angle) * 0.72;
+          for (const vy of [-0.79, 0.79]) {
+            v.set(vx, vy, vz).applyMatrix4(worldMat).project(state.camera);
+            minX = Math.min(minX, v.x);
+            maxX = Math.max(maxX, v.x);
+          }
+        }
+
+        const topPt = v.set(0, 0.85, 0).applyMatrix4(worldMat).project(state.camera);
+        const topMarkerY = Math.round(((1 - topPt.y) * 0.5) * size.height);
+        const botPt = v.set(0, -0.85, 0).applyMatrix4(worldMat).project(state.camera);
+        const botMarkerY = Math.round(((1 - botPt.y) * 0.5) * size.height);
+
+        const seedLeftPx = Math.round(((minX + 1) * 0.5) * size.width);
+        const seedRightPx = Math.round(((maxX + 1) * 0.5) * size.width);
+        const seedCenterPct = Number(
+          (((seedLeftPx + seedRightPx) * 0.5 / size.width) * 100).toFixed(1)
+        );
+
+        const navRect = document.querySelector('nav')?.getBoundingClientRect();
+        const h1 = document.querySelector('#hero h1');
+        const h1Rect = h1?.getBoundingClientRect();
+        const h1Style = h1 ? getComputedStyle(h1) : null;
+        const h1LineHeight = h1Style ? parseFloat(h1Style.lineHeight) : 0;
+        const h1Lines = h1Rect && h1LineHeight ? Math.round(h1Rect.height / h1LineHeight) : 0;
+        const readoutsEl = document.querySelector('#hero .grid')?.parentElement;
+        const readoutsRect = readoutsEl?.getBoundingClientRect();
+
+        const headerBottom = navRect ? Math.round(navRect.bottom) : 0;
+        const readoutsTop = readoutsRect ? Math.round(readoutsRect.top) : size.height;
+        const h1RightPx = h1Rect ? Math.round(h1Rect.right) : 0;
+
+        console.info(
+          '[SeedFraming] Live hero layout',
+          JSON.stringify({
+            viewport: vpKey,
+            seedLeftPx,
+            seedRightPx,
+            seedCenterPct,
+            h1RightPx,
+            h1WidthPx: h1Rect ? Math.round(h1Rect.width) : 0,
+            h1Lines,
+            gapPx: seedLeftPx - h1RightPx,
+            topMarkerY,
+            headerBottom,
+            topClearancePx: topMarkerY - headerBottom,
+            botMarkerY,
+            readoutsTop,
+            botClearancePx: readoutsTop - botMarkerY,
+          })
+        );
+      }
+    }
   });
 
   const baseTiltZ = THREE.MathUtils.degToRad(-7);
 
   return (
-    <group ref={rigGroupRef} position={[0.56, 0.04, 0]}>
+    <group ref={rigGroupRef} position={[HERO_KF.objectX, HERO_KF.objectY, 0]}>
       <group ref={spinGroupRef} rotation={[0, HERO_KF.objectYaw, baseTiltZ]}>
         {/* Outer precision-chamfered solid smoked-glass prism with Fresnel bevel highlights */}
         <mesh geometry={geometries.body}>
@@ -547,12 +624,12 @@ export function SeedObject() {
             roughness={0.18}
             roughnessMap={textures.glassRoughnessMap}
             metalness={0.0}
-            clearcoat={1}
-            clearcoatRoughness={0.12}
-            specularIntensity={1.0}
-            envMapIntensity={1.15}
+            clearcoat={0.25}
+            clearcoatRoughness={0.26}
+            specularIntensity={0.45}
+            envMapIntensity={0.75}
             onBeforeCompile={handleGlassBeforeCompile}
-            customProgramCacheKey={() => 'seed-glass-fresnel-v5'}
+            customProgramCacheKey={() => 'seed-glass-fresnel-v6'}
           />
         </mesh>
 

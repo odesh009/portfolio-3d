@@ -141,8 +141,8 @@ export function Navigation() {
             >
               OM
             </motion.div>
-            <span className={`hidden sm:block font-semibold transition-colors duration-500 ${colors.text} group-hover:text-emerald-500`}>
-              Om&apos;s Journey
+            <span className={`hidden sm:block font-mono text-[11px] sm:text-[12px] uppercase tracking-[0.18em] font-medium transition-colors duration-500 ${colors.text} group-hover:text-emerald-500`}>
+              OM DESHMUKH
             </span>
           </Link>
 

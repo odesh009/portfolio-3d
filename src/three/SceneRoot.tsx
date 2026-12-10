@@ -18,7 +18,7 @@ import { SeedObject } from './Seed/SeedObject';
 import { Motes } from './Dust/Motes';
 import { SectionCamera } from './SectionCamera';
 import { PerfOverlay, PerfProbe, PerfSample, RenderStats } from './PerfOverlay';
-import { CAMERA_KEYFRAMES } from './cameraKeyframes';
+import { CAMERA_KEYFRAMES, EvaluatedCameraState, evaluateCameraKeyframe } from './cameraKeyframes';
 
 const HERO_KF = CAMERA_KEYFRAMES[0];
 
@@ -88,9 +88,26 @@ function createFloorGlowTexture(): THREE.CanvasTexture {
 }
 
 function StudioFloor({ isHighTier }: { isHighTier: boolean }) {
+  const { metricsRef } = useScene();
   const { size } = useThree();
   const isMobile = size.width < 768;
-  const floorSeedX = isMobile ? 0 : 0.56;
+  const initialFloorX = isMobile ? 0 : HERO_KF.objectX;
+  const floorAnchorRef = useRef<THREE.Group>(null);
+  const evalRef = useRef<EvaluatedCameraState>({
+    posX: HERO_KF.position[0],
+    posY: HERO_KF.position[1],
+    posZ: HERO_KF.position[2],
+    targetX: HERO_KF.target[0],
+    targetY: HERO_KF.target[1],
+    targetZ: HERO_KF.target[2],
+    objectX: HERO_KF.objectX,
+    objectY: HERO_KF.objectY,
+    objectYaw: HERO_KF.objectYaw,
+    objectScale: HERO_KF.objectScale,
+    exposure: HERO_KF.exposure,
+    signalFocus: 0,
+    systemsFocus: 0,
+  });
   const glowTexture = useMemo(() => createFloorGlowTexture(), []);
 
   useEffect(() => {
@@ -98,6 +115,18 @@ function StudioFloor({ isHighTier }: { isHighTier: boolean }) {
       glowTexture.dispose();
     };
   }, [glowTexture]);
+
+  useFrame((_, delta) => {
+    if (!floorAnchorRef.current) return;
+    const dt = Math.min(delta, 0.35);
+    evaluateCameraKeyframe(metricsRef.current, isMobile, evalRef.current);
+    floorAnchorRef.current.position.x = THREE.MathUtils.damp(
+      floorAnchorRef.current.position.x,
+      evalRef.current.objectX,
+      6.0,
+      dt
+    );
+  });
 
   return (
     <group>
@@ -112,28 +141,30 @@ function StudioFloor({ isHighTier }: { isHighTier: boolean }) {
         />
       </mesh>
 
-      {/* Soft green reflection pool directly under the Seed */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[floorSeedX, -1.077, 0]}>
-        <planeGeometry args={[3.4, 3.4]} />
-        <meshBasicMaterial
-          map={glowTexture}
-          transparent
-          depthWrite={false}
-          opacity={isMobile ? 0.65 : 0.9}
-        />
-      </mesh>
+      <group ref={floorAnchorRef} position={[initialFloorX, 0, 0]}>
+        {/* Soft green reflection pool directly under the Seed */}
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.077, 0]}>
+          <planeGeometry args={[3.4, 3.4]} />
+          <meshBasicMaterial
+            map={glowTexture}
+            transparent
+            depthWrite={false}
+            opacity={isMobile ? 0.65 : 0.9}
+          />
+        </mesh>
 
-      {/* Static baked contact shadow directly on the black mirror */}
-      <ContactShadows
-        position={[floorSeedX, -1.075, 0]}
-        opacity={0.72}
-        scale={6.5}
-        blur={2.2}
-        far={2.4}
-        resolution={isHighTier ? 512 : 256}
-        frames={1}
-        color="#010202"
-      />
+        {/* Static baked contact shadow directly on the black mirror */}
+        <ContactShadows
+          position={[0, -1.075, 0]}
+          opacity={0.72}
+          scale={6.5}
+          blur={2.2}
+          far={2.4}
+          resolution={isHighTier ? 512 : 256}
+          frames={1}
+          color="#010202"
+        />
+      </group>
     </group>
   );
 }
@@ -141,7 +172,7 @@ function StudioFloor({ isHighTier }: { isHighTier: boolean }) {
 /**
  * Studio shape lighting:
  * - large soft key from front-upper-left (#fff4e6, ~2.2)
- * - narrow cool rim from behind-right (#7fdcc0, ~3.5, hits bevels)
+ * - narrow cool rim from behind-right (#7fdcc0, ~1.15, subtle bevel separation without clipping)
  * - low warm bounce from below-right (#c98a4b, ~0.8)
  * - dim ambient (#0a1210, 0.6)
  */
@@ -178,7 +209,7 @@ function StudioLightingRig() {
     if (rimRef.current) {
       rimRef.current.intensity = THREE.MathUtils.damp(
         rimRef.current.intensity,
-        3.5 * (1 - signalFocus * 0.12),
+        1.15 * (1 - signalFocus * 0.12),
         6,
         dt
       );
@@ -186,7 +217,7 @@ function StudioLightingRig() {
     if (bounceRef.current) {
       bounceRef.current.intensity = THREE.MathUtils.damp(
         bounceRef.current.intensity,
-        0.8 * dim,
+        0.3 * dim,
         6,
         dt
       );
@@ -203,18 +234,18 @@ function StudioLightingRig() {
         intensity={2.2}
         color="#fff4e6"
       />
-      {/* Narrow cool rim from behind-right hitting bevels */}
+      {/* Subtle cool rim from behind-right hitting bevels without clipping */}
       <directionalLight
         ref={rimRef}
         position={[3.8, 2.2, -3.2]}
-        intensity={3.5}
+        intensity={1.15}
         color="#7fdcc0"
       />
-      {/* Low warm bounce from below-right */}
+      {/* Soft warm bounce from low-side so glass faces never catch a frontal glare */}
       <directionalLight
         ref={bounceRef}
-        position={[2.8, -2.4, 2.0]}
-        intensity={0.8}
+        position={[3.8, -3.2, -0.8]}
+        intensity={0.3}
         color="#c98a4b"
       />
     </>
@@ -307,42 +338,42 @@ export default function SceneRoot({ onFirstFrame, onError }: SceneRootProps) {
           <Environment
             resolution={isHighTier ? 256 : 128}
             frames={2}
-            environmentIntensity={0.62}
+            environmentIntensity={0.54}
           >
             {/* Front-upper-left soft key card */}
             <Lightformer
               form="rect"
-              intensity={2.2}
+              intensity={2.0}
               color="#fff4e6"
               position={[-4.5, 4.2, 4.8]}
               scale={[3.4, 3.2, 1]}
               target={[0, 0, 0]}
             />
-            {/* Behind-right narrow cool rim strip for bevel & silhouette separation */}
+            {/* Behind-right cool rim strip tuned below specular clip threshold */}
             <Lightformer
               form="rect"
-              intensity={3.2}
+              intensity={0.9}
               color="#7fdcc0"
               position={[4.8, 2.2, -3.8]}
-              scale={[0.8, 4.8, 1]}
+              scale={[1.8, 4.8, 1]}
               target={[0, 0, 0]}
             />
-            {/* Overhead narrow crown strip to catch top 45-deg bevels */}
+            {/* Overhead crown strip to catch top 45-deg bevels */}
             <Lightformer
               form="rect"
-              intensity={1.8}
+              intensity={1.2}
               color="#f2f7f4"
               position={[0.4, 6.4, 1.0]}
-              scale={[4.0, 1.1, 1]}
+              scale={[4.0, 1.4, 1]}
               target={[0, 0, 0]}
             />
-            {/* Low warm bounce from below-right */}
+            {/* Low warm bounce positioned low-side without creating a specular hotspot on the front face */}
             <Lightformer
               form="rect"
-              intensity={1.1}
+              intensity={0.28}
               color="#c98a4b"
-              position={[3.2, -3.8, 2.2]}
-              scale={[2.8, 1.6, 1]}
+              position={[3.8, -4.6, -0.6]}
+              scale={[3.6, 2.4, 1]}
               target={[0, 0, 0]}
             />
           </Environment>
