@@ -133,8 +133,8 @@ export function evaluateCameraKeyframe(
 
   if (isMobile) {
     // Pull hero back on narrow portrait viewports so the full desk sits cleanly below the giant type
-    const mobileHeroPos: [number, number, number] = [2.6, 2.4, 15.2];
-    const mobileHeroTarget: [number, number, number] = [0.15, 0.38, -0.2];
+    const mobileHeroPos: [number, number, number] = [2.4, 2.5, 14.8];
+    const mobileHeroTarget: [number, number, number] = [0.1, 0.28, -0.2];
     const mobileDeskPos: [number, number, number] = [1.2, 1.55, 4.4];
     const mobileDeskTarget: [number, number, number] = [0.35, 1.05, -0.1];
     const mobileRackPos: [number, number, number] = [3.4, 1.35, 4.4];

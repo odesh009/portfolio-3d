@@ -131,21 +131,6 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
     return geo;
   }, []);
 
-  // Soft warm pool texture-free radial gradient via vertex colors on desk
-  const lightPoolGeo = useMemo(() => {
-    const geo = new THREE.CircleGeometry(0.68, 24);
-    const pos = geo.attributes.position;
-    const colors = new Float32Array(pos.count * 3);
-    const warm = new THREE.Color('#FFE4B8');
-    for (let i = 0; i < pos.count; i++) {
-      colors[i * 3] = warm.r;
-      colors[i * 3 + 1] = warm.g;
-      colors[i * 3 + 2] = warm.b;
-    }
-    geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-    return geo;
-  }, []);
-
   // Subtle dark monitor power cable behind the screens
   const cableGeo = useMemo(() => {
     const curve = new THREE.CatmullRomCurve3([
@@ -183,7 +168,6 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       portraitTex.dispose();
       portraitCropTex.dispose();
       wallGeo.dispose();
-      lightPoolGeo.dispose();
       cableGeo.dispose();
       copperRackCableGeo.dispose();
     };
@@ -197,7 +181,6 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
     portraitTex,
     portraitCropTex,
     wallGeo,
-    lightPoolGeo,
     cableGeo,
     copperRackCableGeo,
   ]);
@@ -480,12 +463,12 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
     if (leaves) {
       const dummy = new THREE.Object3D();
       const specs = [
-        { x: 0.0, y: 0.56, z: 0.0, rx: -0.35, ry: 0.2, rz: 0.1, s: 1.05 },
-        { x: -0.09, y: 0.49, z: 0.05, rx: -0.65, ry: 1.2, rz: 0.25, s: 0.95 },
-        { x: 0.09, y: 0.50, z: 0.04, rx: -0.60, ry: -1.1, rz: -0.2, s: 0.95 },
-        { x: -0.05, y: 0.44, z: -0.08, rx: 0.65, ry: 2.6, rz: 0.15, s: 0.88 },
-        { x: 0.07, y: 0.45, z: -0.07, rx: 0.60, ry: -2.4, rz: -0.15, s: 0.88 },
-        { x: 0.01, y: 0.61, z: -0.02, rx: -0.15, ry: 0.7, rz: -0.05, s: 0.82 },
+        { x: 0.0, y: 0.78, z: 0.0, rx: -0.35, ry: 0.2, rz: 0.1, s: 1.2 },
+        { x: -0.11, y: 0.69, z: 0.06, rx: -0.65, ry: 1.2, rz: 0.25, s: 1.1 },
+        { x: 0.11, y: 0.70, z: 0.05, rx: -0.60, ry: -1.1, rz: -0.2, s: 1.1 },
+        { x: -0.06, y: 0.62, z: -0.08, rx: 0.65, ry: 2.6, rz: 0.15, s: 1.0 },
+        { x: 0.08, y: 0.63, z: -0.07, rx: 0.60, ry: -2.4, rz: -0.15, s: 1.0 },
+        { x: 0.01, y: 0.85, z: -0.02, rx: -0.15, ry: 0.7, rz: -0.05, s: 0.95 },
       ];
       specs.forEach((l, i) => {
         dummy.position.set(l.x, l.y, l.z);
@@ -742,7 +725,7 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       </group>
 
       {/* === WALL OBJECT 4: MINIMALIST WALL CLOCK === */}
-      <group position={[0.78, 1.56, -1.33]}>
+      <group position={[0.92, 1.54, -1.33]}>
         {/* Rim */}
         <mesh rotation={[Math.PI / 2, 0, 0]}>
           <cylinderGeometry args={[0.165, 0.165, 0.026, 20]} />
@@ -765,7 +748,7 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       </group>
 
       {/* === WALL OBJECT 5: COAT ON A HOOK === */}
-      <group position={[1.20, 1.48, -1.325]}>
+      <group position={[1.24, 1.48, -1.325]}>
         <mesh position={[0, 0.02, 0.015]}>
           <boxGeometry args={[0.028, 0.04, 0.03]} />
           <meshStandardMaterial color="#2B2F36" roughness={0.6} metalness={0.35} />
@@ -782,11 +765,20 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         </RoundedBox>
       </group>
 
-      {/* === PENDANT LAMP HANGING INTO FRAME + WARM POOL ON DESK === */}
-      <group position={[1.04, 1.66, -0.04]}>
-        {/* Thin suspension cord extending above frame */}
-        <mesh position={[0, 0.88, 0]}>
-          <cylinderGeometry args={[0.0045, 0.0045, 1.72, 6]} />
+      {/* === PENDANT LAMP (cantilevered from wall arm, warm bulb & pool on desk) === */}
+      <group position={[0.82, 1.64, -0.04]}>
+        {/* Wall-mount plate & horizontal boom arm reaching from back wall */}
+        <mesh position={[0, 0.24, -1.25]}>
+          <boxGeometry args={[0.055, 0.09, 0.02]} />
+          <meshStandardMaterial color="#202328" roughness={0.68} metalness={0.25} />
+        </mesh>
+        <mesh position={[0, 0.24, -0.625]}>
+          <boxGeometry args={[0.016, 0.018, 1.25]} />
+          <meshStandardMaterial color="#202328" roughness={0.65} metalness={0.28} />
+        </mesh>
+        {/* Short vertical drop cord */}
+        <mesh position={[0, 0.145, 0]}>
+          <cylinderGeometry args={[0.005, 0.005, 0.19, 6]} />
           <meshStandardMaterial color="#1D2024" roughness={0.75} metalness={0.2} />
         </mesh>
         {/* Matte charcoal shade cone */}
@@ -800,16 +792,16 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
           <meshStandardMaterial
             color="#FFF0D6"
             emissive="#FFC982"
-            emissiveIntensity={1.25}
+            emissiveIntensity={1.4}
             roughness={0.4}
           />
         </mesh>
-        {/* Strong warm practical casting pool onto the desk */}
+        {/* Strong warm practical casting a visible pool onto the desk */}
         <pointLight
-          position={[0, -0.14, 0.02]}
-          color="#ffcb88"
-          intensity={5.4}
-          distance={3.0}
+          position={[0, -0.14, 0.04]}
+          color="#ffc67d"
+          intensity={8.2}
+          distance={2.6}
           decay={2}
         />
       </group>
@@ -825,20 +817,6 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
         >
           <meshStandardMaterial color="#EDE9E0" roughness={0.78} metalness={0.04} />
         </RoundedBox>
-
-        {/* Soft warm practical pool wash directly under the pendant */}
-        <mesh
-          geometry={lightPoolGeo}
-          rotation={[-Math.PI / 2, 0, 0]}
-          position={[0.74, 0.771, 0.08]}
-        >
-          <meshBasicMaterial
-            vertexColors
-            transparent
-            opacity={0.14}
-            depthWrite={false}
-          />
-        </mesh>
 
         {/* Two drawer pedestals */}
         <RoundedBox
@@ -1167,13 +1145,13 @@ export function StudioScene({ isHighTier }: { isHighTier: boolean }) {
       </group>
 
       {/* === ROOM PROP: POTTED PLANT WITH 6 LEAF PLANES === */}
-      <group position={[-1.02, 0, -0.84]}>
-        <mesh position={[0, 0.15, 0]}>
-          <cylinderGeometry args={[0.13, 0.10, 0.30, 12]} />
+      <group position={[-0.86, 0, -1.04]}>
+        <mesh position={[0, 0.22, 0]}>
+          <cylinderGeometry args={[0.14, 0.105, 0.44, 12]} />
           <meshStandardMaterial color="#CFC6B7" roughness={0.85} metalness={0.02} />
         </mesh>
-        <mesh position={[0, 0.29, 0]}>
-          <cylinderGeometry args={[0.115, 0.115, 0.02, 12]} />
+        <mesh position={[0, 0.43, 0]}>
+          <cylinderGeometry args={[0.125, 0.125, 0.02, 12]} />
           <meshStandardMaterial color="#46372C" roughness={0.95} />
         </mesh>
         <instancedMesh
