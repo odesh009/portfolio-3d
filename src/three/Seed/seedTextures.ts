@@ -5,6 +5,7 @@ export interface SeedPcbTextures {
   etchAlphaMap: THREE.CanvasTexture;
   pulseMap: THREE.CanvasTexture;
   glassRoughnessMap: THREE.CanvasTexture;
+  coreGlowMap: THREE.CanvasTexture;
   dispose: () => void;
 }
 
@@ -66,7 +67,7 @@ function drawPad(
 
   if (pad.hollow) {
     ctx.beginPath();
-    ctx.arc(pad.x, pad.y, Math.max(1.2, pad.radius * 0.44), 0, Math.PI * 2);
+    ctx.arc(pad.x, pad.y, Math.max(1.4, pad.radius * 0.44), 0, Math.PI * 2);
     ctx.fillStyle = holeColor;
     ctx.fill();
   }
@@ -75,7 +76,7 @@ function drawPad(
 /**
  * Generates deterministic, face-aligned PCB textures across 6 equal horizontal panels
  * matching the 6 vertical faces of the hexagonal Seed prism, plus a subtle micro-roughness
- * map for the outer smoked-glass shell (values >= 0.22 so it never reads like a flat decal).
+ * map for the outer smoked-glass shell and a soft radial glow sprite for the inner core.
  */
 export function createSeedPcbTextures(highQuality: boolean): SeedPcbTextures {
   const width = highQuality ? 1536 : 1024;
@@ -103,13 +104,19 @@ export function createSeedPcbTextures(highQuality: boolean): SeedPcbTextures {
   roughCanvas.height = 512;
   const roughCtx = roughCanvas.getContext('2d');
 
-  if (!emissiveCtx || !alphaCtx || !pulseCtx || !roughCtx) {
+  const glowCanvas = document.createElement('canvas');
+  glowCanvas.width = 256;
+  glowCanvas.height = 256;
+  const glowCtx = glowCanvas.getContext('2d');
+
+  if (!emissiveCtx || !alphaCtx || !pulseCtx || !roughCtx || !glowCtx) {
     const fallback = new THREE.CanvasTexture(emissiveCanvas);
     return {
       emissiveMap: fallback,
       etchAlphaMap: fallback,
       pulseMap: fallback,
       glassRoughnessMap: fallback,
+      coreGlowMap: fallback,
       dispose: () => fallback.dispose(),
     };
   }
@@ -123,19 +130,30 @@ export function createSeedPcbTextures(highQuality: boolean): SeedPcbTextures {
   pulseCtx.fillStyle = '#000000';
   pulseCtx.fillRect(0, 0, width, height);
 
-  // Outer smoked glass micro-finish: base roughness ~0.92 of material roughness (0.24 * 0.92..1.08 => >= 0.22)
-  roughCtx.fillStyle = 'rgb(235, 235, 235)';
+  // Subtle smoked glass micro-finish keeping effective roughness ~0.17..0.185
+  roughCtx.fillStyle = 'rgb(246, 246, 246)';
   roughCtx.fillRect(0, 0, 512, 512);
   const grainRng = createRng(0x474c4153);
-  for (let i = 0; i < 4200; i++) {
+  for (let i = 0; i < 3600; i++) {
     const gx = grainRng() * 512;
     const gy = grainRng() * 512;
     const gw = 1 + grainRng() * 3;
     const gh = 1 + grainRng() * 2;
-    const v = 216 + Math.floor(grainRng() * 38);
+    const v = 232 + Math.floor(grainRng() * 23);
     roughCtx.fillStyle = `rgb(${v}, ${v}, ${v})`;
     roughCtx.fillRect(gx, gy, gw, gh);
   }
+
+  // Soft radial light gradient for inner core glow (fades cleanly to 0 well before edge)
+  const half = 128;
+  const grad = glowCtx.createRadialGradient(half, half, 0, half, half, half);
+  grad.addColorStop(0.0, 'rgba(130, 255, 190, 0.95)');
+  grad.addColorStop(0.22, 'rgba(61, 220, 132, 0.65)');
+  grad.addColorStop(0.48, 'rgba(35, 165, 98, 0.24)');
+  grad.addColorStop(0.75, 'rgba(16, 75, 48, 0.06)');
+  grad.addColorStop(1.0, 'rgba(0, 0, 0, 0.0)');
+  glowCtx.fillStyle = grad;
+  glowCtx.fillRect(0, 0, 256, 256);
 
   const rng = createRng(0x53454544);
   const scale = width / 1536;
@@ -147,7 +165,7 @@ export function createSeedPcbTextures(highQuality: boolean): SeedPcbTextures {
 
   for (let face = 0; face < faces; face++) {
     const panelX = face * panelW;
-    const marginX = panelW * 0.16;
+    const marginX = panelW * 0.14;
     const usableW = panelW - marginX * 2;
     const minX = panelX + marginX;
     const maxX = panelX + panelW - marginX;
@@ -156,7 +174,7 @@ export function createSeedPcbTextures(highQuality: boolean): SeedPcbTextures {
     const traces: TracePath[] = [];
     const pads: PadNode[] = [];
 
-    // 2-3 vertical bus rails per face; only 1 segment pulses softly on alternate faces
+    // 2-3 vertical bus rails per face
     const busCount = 2 + Math.floor(rng() * 2);
     for (let b = 0; b < busCount; b++) {
       const bx = minX + ((b + 0.5 + (rng() - 0.5) * 0.35) / busCount) * usableW;
@@ -167,7 +185,7 @@ export function createSeedPcbTextures(highQuality: boolean): SeedPcbTextures {
       const x2 = Math.max(minX, Math.min(maxX, bx + jog));
       const diagH = Math.abs(jog) * 0.9;
 
-      const isPulse = face % 2 === 0 && b === 0;
+      const isPulse = b === 0;
 
       traces.push({
         points: [
@@ -176,16 +194,16 @@ export function createSeedPcbTextures(highQuality: boolean): SeedPcbTextures {
           [x2, yMid + diagH * 0.5],
           [x2, yEnd],
         ],
-        width: (1.7 + rng() * 0.7) * scale,
-        strength: isPulse ? 0.72 : 0.45 + rng() * 0.2,
+        width: (2.3 + rng() * 0.8) * scale,
+        strength: isPulse ? 0.92 : 0.72 + rng() * 0.2,
         isPulse,
       });
 
-      pads.push({ x: bx, y: yStart, radius: 3.1 * scale, hollow: true, isPulse });
-      pads.push({ x: x2, y: yEnd, radius: 3.1 * scale, hollow: true, isPulse });
+      pads.push({ x: bx, y: yStart, radius: 4.0 * scale, hollow: true, isPulse });
+      pads.push({ x: x2, y: yEnd, radius: 4.0 * scale, hollow: true, isPulse });
     }
 
-    // Fine 45-degree Manhattan signal traces + via clusters (keep only 1 segment pulsing per face)
+    // Fine 45-degree Manhattan signal traces + via clusters
     const traceCount = 10 + Math.floor(rng() * 4);
     for (let t = 0; t < traceCount; t++) {
       const x1 = minX + rng() * usableW;
@@ -202,7 +220,7 @@ export function createSeedPcbTextures(highQuality: boolean): SeedPcbTextures {
         Math.min(bandBottom - 8 * scale, y2 + diag * (0.8 + rng() * 1.1))
       );
 
-      const isPulse = face % 2 === 1 && t === 3;
+      const isPulse = face % 2 === 1 && (t === 2 || t === 6);
 
       traces.push({
         points: [
@@ -211,38 +229,38 @@ export function createSeedPcbTextures(highQuality: boolean): SeedPcbTextures {
           [x2, y2 + Math.abs(x2 - x1) * 0.45 * Math.sign(y3 - y2 || 1)],
           [x2, y3],
         ],
-        width: (1.05 + rng() * 0.7) * scale,
-        strength: isPulse ? 0.78 : 0.36 + rng() * 0.28,
+        width: (1.55 + rng() * 0.85) * scale,
+        strength: isPulse ? 0.94 : 0.62 + rng() * 0.26,
         isPulse,
       });
 
-      if (rng() > 0.35) {
+      if (rng() > 0.3) {
         pads.push({
           x: x1,
           y: y1,
-          radius: (2.2 + rng() * 1.2) * scale,
+          radius: (2.8 + rng() * 1.4) * scale,
           hollow: rng() > 0.35,
           isPulse,
         });
       }
-      if (rng() > 0.3) {
+      if (rng() > 0.25) {
         pads.push({
           x: x2,
           y: y3,
-          radius: (2.0 + rng() * 1.2) * scale,
+          radius: (2.6 + rng() * 1.3) * scale,
           hollow: rng() > 0.4,
           isPulse,
         });
       }
     }
 
-    // Small IC pad array near the center of alternate faces
+    // IC pad array near the center of alternate faces
     if (face % 2 === 1) {
       const chipY = bandTop + bandH * (0.42 + (rng() - 0.5) * 0.12);
       const cols = 3;
       const rows = 4;
-      const pitchX = 8 * scale;
-      const pitchY = 9 * scale;
+      const pitchX = 9 * scale;
+      const pitchY = 10 * scale;
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const px = centerX + (c - (cols - 1) / 2) * pitchX;
@@ -250,7 +268,7 @@ export function createSeedPcbTextures(highQuality: boolean): SeedPcbTextures {
           pads.push({
             x: px,
             y: py,
-            radius: 1.7 * scale,
+            radius: 2.2 * scale,
             hollow: false,
             isPulse: false,
           });
@@ -259,17 +277,17 @@ export function createSeedPcbTextures(highQuality: boolean): SeedPcbTextures {
     }
 
     for (const trace of traces) {
-      const lum = Math.round(trace.strength * 200);
+      const lum = Math.round(trace.strength * 235);
       drawPolyline(emissiveCtx, trace.points, trace.width, `rgb(${lum}, ${lum}, ${lum})`);
-      drawPolyline(alphaCtx, trace.points, trace.width * 1.15, '#FFFFFF');
+      drawPolyline(alphaCtx, trace.points, trace.width * 1.2, '#FFFFFF');
 
       if (trace.isPulse) {
-        drawPolyline(pulseCtx, trace.points, trace.width * 1.1, '#FFFFFF');
+        drawPolyline(pulseCtx, trace.points, trace.width * 1.15, '#FFFFFF');
       }
     }
 
     for (const pad of pads) {
-      const lum = pad.isPulse ? 210 : 165;
+      const lum = pad.isPulse ? 245 : 210;
       drawPad(emissiveCtx, pad, `rgb(${lum}, ${lum}, ${lum})`, '#000000');
       drawPad(alphaCtx, pad, '#FFFFFF', '#000000');
       if (pad.isPulse) {
@@ -306,16 +324,22 @@ export function createSeedPcbTextures(highQuality: boolean): SeedPcbTextures {
   glassRoughnessMap.repeat.set(2, 2);
   glassRoughnessMap.needsUpdate = true;
 
+  const coreGlowMap = new THREE.CanvasTexture(glowCanvas);
+  coreGlowMap.colorSpace = THREE.SRGBColorSpace;
+  coreGlowMap.needsUpdate = true;
+
   return {
     emissiveMap,
     etchAlphaMap,
     pulseMap,
     glassRoughnessMap,
+    coreGlowMap,
     dispose: () => {
       emissiveMap.dispose();
       etchAlphaMap.dispose();
       pulseMap.dispose();
       glassRoughnessMap.dispose();
+      coreGlowMap.dispose();
     },
   };
 }

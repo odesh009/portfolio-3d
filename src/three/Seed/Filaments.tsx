@@ -55,7 +55,7 @@ export function Filaments({ focusRef }: { focusRef: React.RefObject<number> }) {
         x: Math.cos(angle) * radial,
         baseY: onCap ? 0.72 : 0.15 + rng() * 0.55,
         z: Math.sin(angle) * radial,
-        height: 0.32 + rng() * 0.65,
+        height: 0.22 + rng() * 0.44,
         phase: rng() * Math.PI * 2,
         speed: 0.65 + rng() * 0.5,
         isGreen: rng() > 0.35,

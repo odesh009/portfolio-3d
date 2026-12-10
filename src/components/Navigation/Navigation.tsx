@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { NavItem } from '@/types';
+import { useNavScrollSnapshot } from '@/lib/scrollStore';
 
 const navItems: NavItem[] = [
   { label: 'Work', href: '/projects' },
@@ -109,51 +110,10 @@ const sectionNavColors: Record<string, {
 };
 
 export function Navigation() {
-  const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [currentSection, setCurrentSection] = useState('hero');
   const pathname = usePathname();
   const isJourneyPage = pathname === '/';
-
-  const handleScroll = useCallback(() => {
-    setIsScrolled(window.scrollY > 50);
-  }, []);
-
-  useEffect(() => {
-    // Set initial section for non-journey pages
-    if (!isJourneyPage) {
-      return;
-    }
-
-    // Set up IntersectionObserver for journey page sections
-    const sections = document.querySelectorAll('[data-nav-section]');
-    
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const sectionId = entry.target.getAttribute('data-nav-section');
-            if (sectionId) {
-              setCurrentSection(sectionId);
-            }
-          }
-        });
-      },
-      {
-        rootMargin: '-50% 0px -50% 0px', // Trigger when section is at center of viewport
-        threshold: 0,
-      }
-    );
-
-    sections.forEach((section) => observer.observe(section));
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('scroll', handleScroll);
-    };
-  }, [isJourneyPage, handleScroll]);
+  const { isScrolled, activeSection: currentSection } = useNavScrollSnapshot();
 
   // Get colors for current section
   const activeSection = isJourneyPage ? currentSection : 'light';
@@ -162,8 +122,10 @@ export function Navigation() {
   return (
     <>
       <motion.nav
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-          isScrolled ? 'py-3' : 'py-5'
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+          isScrolled
+            ? `py-3 ${isJourneyPage ? 'bg-[#07090A]/80 backdrop-blur-md border-b border-[#EDEFEA]/8' : ''}`
+            : 'py-5'
         }`}
         initial={{ y: -100 }}
         animate={{ y: 0 }}
@@ -204,15 +166,20 @@ export function Navigation() {
           {/* Section Progress Indicator - Only on Journey Page */}
           {isJourneyPage && (
             <div className="hidden md:flex items-center gap-2">
-              {(['signal', 'systems', 'cloud', 'ground'] as const).map((secId) => (
-                <motion.a
-                  key={secId}
-                  href={`#${secId}`}
-                  className={`w-2 h-2 rounded-full transition-colors duration-500 ${colors.dot} ${colors.dotHover}`}
-                  whileHover={{ scale: 1.5 }}
-                  title={secId}
-                />
-              ))}
+              {(['signal', 'systems', 'cloud', 'ground'] as const).map((secId) => {
+                const isActive = currentSection === secId;
+                return (
+                  <motion.a
+                    key={secId}
+                    href={`#${secId}`}
+                    className={`w-2 h-2 rounded-full transition-colors duration-300 ${
+                      isActive ? 'bg-[#3DDC84] scale-125' : `${colors.dot} ${colors.dotHover}`
+                    }`}
+                    whileHover={{ scale: 1.5 }}
+                    title={secId}
+                  />
+                );
+              })}
             </div>
           )}
 

@@ -10,24 +10,32 @@ export interface PerfSample {
   triangles: number;
 }
 
+export interface RenderStats {
+  calls: number;
+  triangles: number;
+}
+
 export function PerfProbe({
   enabled,
+  statsRef,
   onSample,
 }: {
   enabled: boolean;
+  statsRef: React.RefObject<RenderStats>;
   onSample: (sample: PerfSample) => void;
 }) {
   const { gl } = useThree();
   const framesRef = useRef(0);
   const lastSampleRef = useRef(0);
-  const latestRenderRef = useRef({ calls: 0, triangles: 0 });
 
-  // Priority 2 runs strictly after EffectComposer (priority 1) completes all passes
+  // Priority 2 runs after EffectComposer (priority 1) completes all passes
   useFrame(() => {
     if (!enabled) return;
 
-    latestRenderRef.current.calls = gl.info.render.calls;
-    latestRenderRef.current.triangles = gl.info.render.triangles;
+    if (gl.info.render.calls > 0) {
+      statsRef.current.calls = gl.info.render.calls;
+      statsRef.current.triangles = gl.info.render.triangles;
+    }
     gl.info.reset();
 
     const now = performance.now();
@@ -43,8 +51,8 @@ export function PerfProbe({
       const fps = Math.round((framesRef.current * 1000) / elapsed);
       onSample({
         fps,
-        calls: latestRenderRef.current.calls,
-        triangles: latestRenderRef.current.triangles,
+        calls: statsRef.current.calls,
+        triangles: statsRef.current.triangles,
       });
       framesRef.current = 0;
       lastSampleRef.current = now;
@@ -68,7 +76,7 @@ export function PerfOverlay({
   return (
     <div
       ref={overlayRef}
-      className="fixed bottom-4 left-4 z-50 pointer-events-none select-none rounded-md border border-[#3DDC84]/25 bg-[#07090A]/85 px-3 py-2 font-mono text-[11px] leading-relaxed text-[#EDEFEA]/85 backdrop-blur-sm"
+      className="fixed bottom-4 right-4 z-50 pointer-events-none select-none rounded-md border border-[#3DDC84]/25 bg-[#07090A]/85 px-3 py-2 font-mono text-[11px] leading-relaxed text-[#EDEFEA]/85 backdrop-blur-sm"
       aria-hidden="true"
     >
       <div className="flex items-center gap-3">

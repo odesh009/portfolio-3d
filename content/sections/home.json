@@ -8,9 +8,9 @@
     "secondaryCta": { "label": "Read the writing", "href": "/blog" },
     "readouts": [
       { "key": "BASE", "value": "PUNE · IN" },
-      { "key": "ROLE", "value": "ASSOC. SPECIALIST · SYNECHRON" },
-      { "key": "CERTS", "value": "13 · SALESFORCE" },
-      { "key": "STACK", "value": "TS · PY · NEXT · FASTAPI" }
+      { "key": "ROLE", "value": "SYNECHRON" },
+      { "key": "CERTS", "value": "13 · SF" },
+      { "key": "STACK", "value": "TS · PY · NEXT" }
     ]
   },
   "sections": [

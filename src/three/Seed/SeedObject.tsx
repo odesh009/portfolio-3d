@@ -6,13 +6,21 @@ import * as THREE from 'three';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { createSeedPcbTextures } from './seedTextures';
 import { useScene } from '@/context/SceneContext';
-import { EvaluatedCameraState, evaluateCameraKeyframe } from '../cameraKeyframes';
+import {
+  assertSeedKeyframeFraming,
+  CAMERA_KEYFRAMES,
+  EvaluatedCameraState,
+  evaluateCameraKeyframe,
+} from '../cameraKeyframes';
 import { Filaments } from './Filaments';
 
-interface PulseUniforms {
+interface GlassUniforms {
+  uEtchEmissiveMap: { value: THREE.Texture };
+  uEtchAlphaMap: { value: THREE.Texture };
   uPulseMap: { value: THREE.Texture };
   uTime: { value: number };
   uPulseIntensity: { value: number };
+  uEtchIntensity: { value: number };
 }
 
 interface HexPoint {
@@ -20,6 +28,8 @@ interface HexPoint {
   z: number;
   u: number;
 }
+
+const HERO_KF = CAMERA_KEYFRAMES[0];
 
 /**
  * Generates a chamfered regular hexagon perimeter in the XZ plane:
@@ -33,7 +43,6 @@ function buildChamferedHexPerimeter(radius: number, cornerChamfer: number): HexP
     vertices.push([Math.cos(angle) * radius, -Math.sin(angle) * radius]);
   }
 
-  // Each corner splits into [entry, mid, exit] forming a crisp flat bevel strip
   const cornerPairs: Array<{
     entry: [number, number];
     mid: [number, number];
@@ -125,7 +134,6 @@ function createChamferedHexPrismGeometry(
     v: number;
   }
 
-  // Sharp single-facet 45-deg top & bottom chamfer rings + flat side walls
   const rings: RingSpec[] = [
     { y: halfH, scale: innerScale, v: 0.96 },
     { y: halfH - bevelHeight, scale: 1.0, v: 0.86 },
@@ -181,15 +189,13 @@ function createChamferedHexPrismGeometry(
   rawGeometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   rawGeometry.setIndex(indices);
 
-  // Split normals across >14 deg creases so every face & bevel facet catches light crisply
   const creased = toCreasedNormals(rawGeometry, THREE.MathUtils.degToRad(14));
   rawGeometry.dispose();
   return creased;
 }
 
 /**
- * Builds a precision chamfered hexagonal copper cap rim (solid beveled ring, not a rounded tube)
- * framing the top and bottom cap shoulders.
+ * Builds a precision chamfered hexagonal copper cap rim framing the top and bottom shoulders.
  */
 function createHexCapRimGeometry(
   outerRadius = 0.658,
@@ -228,7 +234,6 @@ function createHexCapRimGeometry(
     bevelSize: 0.007,
     bevelThickness: 0.007,
   });
-  // Align extruded Z-axis onto vertical Y-axis centered around 0
   extruded.rotateX(Math.PI / 2);
   extruded.center();
 
@@ -244,7 +249,7 @@ export function SeedObject() {
 
   const rigGroupRef = useRef<THREE.Group>(null);
   const spinGroupRef = useRef<THREE.Group>(null);
-  const coreMeshRef = useRef<THREE.Mesh>(null);
+  const coreSpriteRef = useRef<THREE.Sprite>(null);
   const coreLightRef = useRef<THREE.PointLight>(null);
   const etchMaterialRef = useRef<THREE.MeshStandardMaterial>(null);
   const filamentsFocusRef = useRef<number>(0);
@@ -252,74 +257,142 @@ export function SeedObject() {
   const pointerRef = useRef({ x: 0, y: 0, down: false });
   const parallaxRef = useRef({ rx: 0, ry: 0, scale: 1 });
   const evalRef = useRef<EvaluatedCameraState>({
-    posX: 0,
-    posY: 0.72,
-    posZ: 4.65,
-    targetX: 0,
-    targetY: -0.02,
-    targetZ: 0,
-    objectYaw: 0.36,
-    objectScale: 1,
-    exposure: 1.02,
+    posX: HERO_KF.position[0],
+    posY: HERO_KF.position[1],
+    posZ: HERO_KF.position[2],
+    targetX: HERO_KF.target[0],
+    targetY: HERO_KF.target[1],
+    targetZ: HERO_KF.target[2],
+    objectYaw: HERO_KF.objectYaw,
+    objectScale: HERO_KF.objectScale,
+    exposure: HERO_KF.exposure,
     signalFocus: 0,
     systemsFocus: 0,
   });
   const rigMotionRef = useRef({
-    yaw: 0.36,
-    scale: 1,
+    yaw: HERO_KF.objectYaw,
+    scale: HERO_KF.objectScale,
     posX: 0.56,
     posY: 0.04,
   });
 
-  const uniformsRef = useRef<PulseUniforms>({
+  const uniformsRef = useRef<GlassUniforms>({
+    uEtchEmissiveMap: { value: new THREE.Texture() },
+    uEtchAlphaMap: { value: new THREE.Texture() },
     uPulseMap: { value: new THREE.Texture() },
     uTime: { value: 0 },
-    uPulseIntensity: { value: 1 },
+    uPulseIntensity: { value: 1.2 },
+    uEtchIntensity: { value: 0.55 },
   });
 
   const textures = useMemo(() => createSeedPcbTextures(isHighTier), [isHighTier]);
 
   useEffect(() => {
+    uniformsRef.current.uEtchEmissiveMap.value = textures.emissiveMap;
+    uniformsRef.current.uEtchAlphaMap.value = textures.etchAlphaMap;
     uniformsRef.current.uPulseMap.value = textures.pulseMap;
     return () => {
       textures.dispose();
     };
   }, [textures]);
 
+  // Dev-mode bounding box projection assertion pass for every primary keyframe
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'development' && size.width > 0 && size.height > 0) {
+      assertSeedKeyframeFraming(size.width, size.height);
+    }
+  }, [size.width, size.height]);
+
   const geometries = useMemo(() => {
     const body = createChamferedHexPrismGeometry(0.72, 1.54, 0.048, 0.078, 0.088);
     const rim = createHexCapRimGeometry(0.656, 0.036, 0.024, 0.04);
-
-    // Smooth capsule-like inner crystal core so center-to-edge radial Fresnel falloff reads cleanly
-    const core = new THREE.CapsuleGeometry(0.23, 0.56, 10, 20);
-    core.computeVertexNormals();
-
-    return { body, rim, core };
+    return { body, rim };
   }, []);
 
   useEffect(() => {
     return () => {
       geometries.body.dispose();
       geometries.rim.dispose();
-      geometries.core.dispose();
     };
   }, [geometries]);
 
-  // Outer smoked glass Fresnel rim highlight along bevels & grazing silhouette edges
+  // Outer smoked glass: Fresnel rim highlight along bevels & grazing edges +
+  // refracted subsurface etched PCB traces sitting cleanly under the glass surface
   const handleGlassBeforeCompile = useMemo(() => {
     return (shader: THREE.WebGLProgramParametersWithUniforms) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>
-        vec3 glassN = normalize( vNormal );
-        vec3 glassV = normalize( vViewPosition );
-        float fresnelEdge = pow( 1.0 - clamp( abs( dot( glassN, glassV ) ), 0.0, 1.0 ), 3.2 );
-        totalEmissiveRadiance += mix( vec3( 0.08, 0.24, 0.18 ), vec3( 0.42, 0.30, 0.19 ), fresnelEdge ) * fresnelEdge * 0.65;`
-      );
+      shader.uniforms.uEtchEmissiveMap = uniformsRef.current.uEtchEmissiveMap;
+      shader.uniforms.uEtchAlphaMap = uniformsRef.current.uEtchAlphaMap;
+      shader.uniforms.uPulseMap = uniformsRef.current.uPulseMap;
+      shader.uniforms.uTime = uniformsRef.current.uTime;
+      shader.uniforms.uPulseIntensity = uniformsRef.current.uPulseIntensity;
+      shader.uniforms.uEtchIntensity = uniformsRef.current.uEtchIntensity;
+
+      shader.vertexShader = shader.vertexShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          varying vec2 vSeedUv;
+          varying vec3 vSeedT;
+          varying vec3 vSeedB;`
+        )
+        .replace(
+          '#include <uv_vertex>',
+          `#include <uv_vertex>
+          vSeedUv = uv;
+          vec3 objT = cross( vec3( 0.0, 1.0, 0.0 ), normal );
+          float tLen = length( objT );
+          objT = tLen > 0.001 ? objT / tLen : vec3( 1.0, 0.0, 0.0 );
+          vec3 objB = normalize( cross( normal, objT ) );
+          vSeedT = normalize( normalMatrix * objT );
+          vSeedB = normalize( normalMatrix * objB );`
+        );
+
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <emissivemap_pars_fragment>',
+          `#include <emissivemap_pars_fragment>
+          varying vec2 vSeedUv;
+          varying vec3 vSeedT;
+          varying vec3 vSeedB;
+          uniform sampler2D uEtchEmissiveMap;
+          uniform sampler2D uEtchAlphaMap;
+          uniform sampler2D uPulseMap;
+          uniform float uTime;
+          uniform float uPulseIntensity;
+          uniform float uEtchIntensity;`
+        )
+        .replace(
+          '#include <emissivemap_fragment>',
+          `#include <emissivemap_fragment>
+          vec3 glassN = normalize( vNormal );
+          vec3 glassV = normalize( vViewPosition );
+          float ndotv = clamp( abs( dot( glassN, glassV ) ), 0.0, 1.0 );
+
+          // Subsurface parallax refraction so PCB traces sit visibly under the smoked glass
+          vec3 refr = refract( -glassV, glassN, 1.0 / 1.45 );
+          vec2 uvShift = vec2( dot( refr, normalize( vSeedT ) ), dot( refr, normalize( vSeedB ) ) ) * 0.022;
+          vec2 traceUv = clamp( vSeedUv + uvShift, vec2( 0.0 ), vec2( 1.0 ) );
+          float faceMask = smoothstep( 0.135, 0.155, traceUv.y ) * ( 1.0 - smoothstep( 0.845, 0.865, traceUv.y ) );
+          float etchAlpha = texture2D( uEtchAlphaMap, traceUv ).r * faceMask;
+          float etchLum = texture2D( uEtchEmissiveMap, traceUv ).r;
+          float pulseMask = texture2D( uPulseMap, traceUv ).r * faceMask;
+          float pcbWave = 0.5 + 0.5 * sin( uTime * 1.15 - traceUv.y * 8.0 + traceUv.x * 6.2831853 );
+          float pcbPulse = smoothstep( 0.45, 1.0, pcbWave );
+
+          // Shallow smoked-glass attenuation keeps copper (~0.55) and green pulse (~1.2) below rim highlight
+          vec3 subsurfaceCopper = vec3( 0.88, 0.52, 0.24 ) * etchAlpha * etchLum * uEtchIntensity * ( 0.45 + 0.55 * ndotv );
+          vec3 subsurfacePulse = vec3( 0.20, 0.95, 0.52 ) * pulseMask * ( 0.30 + 0.90 * pcbPulse ) * uPulseIntensity * ( 0.45 + 0.55 * ndotv );
+          totalEmissiveRadiance += subsurfaceCopper + subsurfacePulse;
+
+          // Machined Fresnel rim highlight along bevels & grazing silhouette edges
+          float fresnelEdge = pow( 1.0 - ndotv, 3.2 );
+          float bevelEdge = smoothstep( 0.58, 0.94, 1.0 - ndotv );
+          totalEmissiveRadiance += mix( vec3( 0.16, 0.46, 0.38 ), vec3( 0.72, 0.94, 0.86 ), fresnelEdge ) * ( fresnelEdge * 0.98 + bevelEdge * 0.46 );`
+        );
     };
   }, []);
 
-  // Under-glass etched PCB subtle pulsing on a few selected trace segments
+  // Under-glass etched PCB substrate mesh (kept for true 3D interior depth & transmission)
   const handleEtchBeforeCompile = useMemo(() => {
     return (shader: THREE.WebGLProgramParametersWithUniforms) => {
       shader.uniforms.uPulseMap = uniformsRef.current.uPulseMap;
@@ -340,24 +413,10 @@ export function SeedObject() {
           #ifdef USE_EMISSIVEMAP
             float pcbPulseMask = texture2D( uPulseMap, vEmissiveMapUv ).r;
             float pcbWave = 0.5 + 0.5 * sin( uTime * 1.15 - vEmissiveMapUv.y * 8.0 + vEmissiveMapUv.x * 6.2831853 );
-            float pcbPulse = smoothstep( 0.55, 1.0, pcbWave );
-            totalEmissiveRadiance += vec3( 0.045, 0.62, 0.24 ) * pcbPulseMask * ( 0.18 + 0.92 * pcbPulse ) * uPulseIntensity;
+            float pcbPulse = smoothstep( 0.45, 1.0, pcbWave );
+            totalEmissiveRadiance += vec3( 0.08, 0.65, 0.28 ) * pcbPulseMask * ( 0.3 + 0.7 * pcbPulse ) * uPulseIntensity;
           #endif`
         );
-    };
-  }, []);
-
-  // Inner core radial falloff: brightest living green at the centre, falling off smoothly toward edges
-  const handleCoreBeforeCompile = useMemo(() => {
-    return (shader: THREE.WebGLProgramParametersWithUniforms) => {
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <emissivemap_fragment>',
-        `#include <emissivemap_fragment>
-        vec3 coreN = normalize( vNormal );
-        vec3 coreV = normalize( vViewPosition );
-        float coreCenter = pow( clamp( abs( dot( coreN, coreV ) ), 0.0, 1.0 ), 2.2 );
-        totalEmissiveRadiance *= ( 0.08 + 1.45 * coreCenter );`
-      );
     };
   }, []);
 
@@ -390,42 +449,36 @@ export function SeedObject() {
   }, []);
 
   useFrame((state, delta) => {
-    const dt = Math.min(delta, 0.05);
+    const dt = Math.min(delta, 0.35);
     const elapsed = state.clock.elapsedTime;
     const isMobile = size.width < 768;
 
     const desired = evalRef.current;
     evaluateCameraKeyframe(metricsRef.current, isMobile, desired);
 
-    // Narrow viewports (< 768): dim ~30% so foreground copy stays readable
-    const mobileDimFactor = isMobile ? 0.70 : 1.0;
-
-    // In signal section, traces carry the primary illumination while core calms slightly
+    const mobileDimFactor = isMobile ? 0.68 : 1.0;
     const signalBoost = desired.signalFocus;
     const systemsFade = desired.systemsFocus;
     filamentsFocusRef.current = systemsFade;
 
     const heartbeat = 0.5 + 0.5 * Math.sin(elapsed * 1.05);
-    const baseGlow = (1.0 - signalBoost * 0.25) * mobileDimFactor;
+    const baseGlow = (1.0 - signalBoost * 0.18) * mobileDimFactor;
 
     uniformsRef.current.uTime.value = elapsed;
-    uniformsRef.current.uPulseIntensity.value = (0.72 + signalBoost * 0.45) * mobileDimFactor;
+    uniformsRef.current.uPulseIntensity.value = (1.15 + signalBoost * 0.35) * mobileDimFactor;
+    uniformsRef.current.uEtchIntensity.value = (0.55 + signalBoost * 0.2) * mobileDimFactor;
 
-    if (coreMeshRef.current) {
-      const mat = coreMeshRef.current.material as THREE.MeshStandardMaterial;
-      mat.emissiveIntensity = (1.25 + heartbeat * 0.45) * baseGlow;
-      coreMeshRef.current.rotation.y = -elapsed * 0.08;
+    if (coreSpriteRef.current) {
+      const mat = coreSpriteRef.current.material as THREE.SpriteMaterial;
+      mat.opacity = (0.36 + heartbeat * 0.1) * baseGlow;
     }
     if (coreLightRef.current) {
-      coreLightRef.current.intensity = (0.78 + heartbeat * 0.24) * baseGlow;
+      coreLightRef.current.intensity = (0.9 + heartbeat * 0.25) * baseGlow;
     }
     if (etchMaterialRef.current) {
-      // Lowered ~40% from phase 1 (0.42 -> 0.25) so etched traces sit quietly under the glass,
-      // lifting subtly during the signal macro pass.
-      etchMaterialRef.current.emissiveIntensity = (0.24 + signalBoost * 0.20) * mobileDimFactor;
+      etchMaterialRef.current.emissiveIntensity = (0.55 + signalBoost * 0.18) * mobileDimFactor;
     }
 
-    // Smooth keyframe-driven yaw + subtle continuous breathing float
     rigMotionRef.current.yaw = THREE.MathUtils.damp(
       rigMotionRef.current.yaw,
       desired.objectYaw,
@@ -444,7 +497,6 @@ export function SeedObject() {
       spinGroupRef.current.position.y = Math.sin(elapsed * 0.7) * 0.028;
     }
 
-    // Pointer parallax (~max 4 deg) + subtle scale press on pointer down
     const maxTiltRad = THREE.MathUtils.degToRad(4);
     const targetRx = -pointerRef.current.y * maxTiltRad;
     const targetRy = pointerRef.current.x * maxTiltRad;
@@ -455,7 +507,6 @@ export function SeedObject() {
     parallaxRef.current.scale = THREE.MathUtils.damp(parallaxRef.current.scale, targetPress, 10, dt);
 
     if (rigGroupRef.current) {
-      // Desktop places Seed at x = 0.56 (~59% across at 1440x900); mobile centers it behind/below text
       const targetPosX = isMobile ? 0 : 0.56;
       const targetPosY = isMobile ? -0.26 : 0.04;
 
@@ -483,43 +534,43 @@ export function SeedObject() {
 
   return (
     <group ref={rigGroupRef} position={[0.56, 0.04, 0]}>
-      <group ref={spinGroupRef} rotation={[0, 0.36, baseTiltZ]}>
-        {/* Outer precision-chamfered smoked glass prism with Fresnel bevel highlights */}
+      <group ref={spinGroupRef} rotation={[0, HERO_KF.objectYaw, baseTiltZ]}>
+        {/* Outer precision-chamfered solid smoked-glass prism with Fresnel bevel highlights */}
         <mesh geometry={geometries.body}>
           <meshPhysicalMaterial
-            color="#0C1C16"
-            transmission={isHighTier ? 0.72 : 0.52}
-            thickness={1.45}
-            ior={1.54}
-            attenuationColor="#06120D"
-            attenuationDistance={1.35}
-            roughness={0.24}
+            color="#101a17"
+            transmission={0.55}
+            thickness={1.6}
+            ior={1.45}
+            attenuationColor="#1d3a2e"
+            attenuationDistance={1.2}
+            roughness={0.18}
             roughnessMap={textures.glassRoughnessMap}
-            metalness={0.06}
-            clearcoat={0.45}
-            clearcoatRoughness={0.20}
+            metalness={0.0}
+            clearcoat={1}
+            clearcoatRoughness={0.12}
             specularIntensity={1.0}
-            envMapIntensity={1.25}
+            envMapIntensity={1.15}
             onBeforeCompile={handleGlassBeforeCompile}
-            customProgramCacheKey={() => 'seed-glass-fresnel-v2'}
+            customProgramCacheKey={() => 'seed-glass-fresnel-v5'}
           />
         </mesh>
 
-        {/* Inner etched PCB substrate sitting UNDER the glass (alphaTest keeps it in the transmission pass) */}
-        <mesh geometry={geometries.body} scale={0.905}>
+        {/* Inner etched PCB substrate sitting clearly UNDER the glass surface */}
+        <mesh geometry={geometries.body} scale={0.91}>
           <meshStandardMaterial
             ref={etchMaterialRef}
-            color="#4E3520"
+            color="#6A4528"
             alphaMap={textures.etchAlphaMap}
-            alphaTest={0.42}
-            side={THREE.DoubleSide}
-            roughness={0.34}
+            alphaTest={0.38}
+            side={THREE.FrontSide}
+            roughness={0.32}
             metalness={0.78}
-            emissive="#D9985A"
+            emissive="#E0A46A"
             emissiveMap={textures.emissiveMap}
-            emissiveIntensity={0.24}
+            emissiveIntensity={0.55}
             onBeforeCompile={handleEtchBeforeCompile}
-            customProgramCacheKey={() => 'seed-etch-pulse-v2'}
+            customProgramCacheKey={() => 'seed-etch-pulse-v5'}
           />
         </mesh>
 
@@ -528,39 +579,40 @@ export function SeedObject() {
           <meshStandardMaterial
             color="#E0A46A"
             metalness={0.92}
-            roughness={0.26}
+            roughness={0.22}
             emissive="#B87333"
-            emissiveIntensity={0.05}
-            envMapIntensity={1.35}
+            emissiveIntensity={0.08}
+            envMapIntensity={1.5}
           />
         </mesh>
         <mesh geometry={geometries.rim} position={[0, -0.768, 0]}>
           <meshStandardMaterial
             color="#E0A46A"
             metalness={0.92}
-            roughness={0.26}
+            roughness={0.22}
             emissive="#B87333"
-            emissiveIntensity={0.05}
-            envMapIntensity={1.35}
+            emissiveIntensity={0.08}
+            envMapIntensity={1.5}
           />
         </mesh>
 
-        {/* Soft living-green inner core: brightest at centre, radial Fresnel falloff toward edges */}
-        <mesh ref={coreMeshRef} geometry={geometries.core}>
-          <meshStandardMaterial
-            color="#07130E"
-            emissive="#3DDC84"
-            emissiveIntensity={1.35}
-            roughness={0.4}
-            metalness={0.1}
-            onBeforeCompile={handleCoreBeforeCompile}
-            customProgramCacheKey={() => 'seed-core-falloff-v2'}
+        {/* Soft volumetric inner core glow: radial gradient sprite (zero silhouette) + pointLight */}
+        <sprite ref={coreSpriteRef} scale={[0.95, 1.25, 1]}>
+          <spriteMaterial
+            map={textures.coreGlowMap}
+            color="#3DDC84"
+            transparent
+            opacity={0.42}
+            depthWrite={false}
+            depthTest={false}
+            blending={THREE.AdditiveBlending}
+            toneMapped={false}
           />
-        </mesh>
+        </sprite>
         <pointLight
           ref={coreLightRef}
           color="#3DDC84"
-          intensity={0.85}
+          intensity={0.95}
           distance={3.2}
           decay={2}
         />

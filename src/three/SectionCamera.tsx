@@ -4,28 +4,36 @@ import { useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useScene } from '@/context/SceneContext';
-import { EvaluatedCameraState, evaluateCameraKeyframe } from './cameraKeyframes';
+import {
+  CAMERA_KEYFRAMES,
+  EvaluatedCameraState,
+  evaluateCameraKeyframe,
+} from './cameraKeyframes';
+
+const HERO_KF = CAMERA_KEYFRAMES[0];
 
 export function SectionCamera() {
   const { metricsRef } = useScene();
   const { size } = useThree();
-  const lookAtTargetRef = useRef<THREE.Vector3>(new THREE.Vector3(0, -0.02, 0));
+  const lookAtTargetRef = useRef<THREE.Vector3>(
+    new THREE.Vector3(...HERO_KF.target)
+  );
   const evalRef = useRef<EvaluatedCameraState>({
-    posX: 0,
-    posY: 0.72,
-    posZ: 4.65,
-    targetX: 0,
-    targetY: -0.02,
-    targetZ: 0,
-    objectYaw: 0.36,
-    objectScale: 1,
-    exposure: 1.02,
+    posX: HERO_KF.position[0],
+    posY: HERO_KF.position[1],
+    posZ: HERO_KF.position[2],
+    targetX: HERO_KF.target[0],
+    targetY: HERO_KF.target[1],
+    targetZ: HERO_KF.target[2],
+    objectYaw: HERO_KF.objectYaw,
+    objectScale: HERO_KF.objectScale,
+    exposure: HERO_KF.exposure,
     signalFocus: 0,
     systemsFocus: 0,
   });
 
   useFrame((state, delta) => {
-    const dt = Math.min(delta, 0.05);
+    const dt = Math.min(delta, 0.35);
     const isMobile = size.width < 768;
     const desired = evalRef.current;
     evaluateCameraKeyframe(metricsRef.current, isMobile, desired);
