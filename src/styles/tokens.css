@@ -131,6 +131,21 @@ section[id] {
   }
 }
 
+@keyframes journeyCaretBlink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.journey-caret-blink {
+  animation: journeyCaretBlink 900ms steps(1, end) infinite;
+}
+
 /* Journey responsive layout rules (non-overlapping breakpoints) */
 .journey-card {
   width: 100%;

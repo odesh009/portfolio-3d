@@ -171,6 +171,7 @@ interface CorridorWorldProps {
   isUnder1100: boolean;
   isHighTier: boolean;
   reducedMotion: boolean;
+  guideFrozen: boolean;
   onFirstFrame: () => void;
   onDrawCalls: (calls: number) => void;
 }
@@ -182,6 +183,7 @@ function CorridorWorld({
   isUnder1100,
   isHighTier,
   reducedMotion,
+  guideFrozen,
   onFirstFrame,
   onDrawCalls,
 }: CorridorWorldProps) {
@@ -575,6 +577,7 @@ function CorridorWorld({
         poseRef={guidePoseRef}
         isMobile={isMobile}
         reducedMotion={reducedMotion}
+        frozen={guideFrozen}
         onRegisterGroup={registerGuideGroup}
         onSettledChange={handleGuideSettledChange}
         onLoaded={handleGuideLoaded}
@@ -608,6 +611,7 @@ export interface JourneyCorridorSceneProps {
   isUnder1100: boolean;
   isHighTier: boolean;
   paused: boolean;
+  guideFrozen?: boolean;
   reducedMotion: boolean;
   onFirstFrame: () => void;
   onDrawCalls: (calls: number) => void;
@@ -621,6 +625,7 @@ export default function JourneyCorridorScene({
   isUnder1100,
   isHighTier,
   paused,
+  guideFrozen = false,
   reducedMotion,
   onFirstFrame,
   onDrawCalls,
@@ -666,6 +671,7 @@ export default function JourneyCorridorScene({
         isUnder1100={isUnder1100}
         isHighTier={isHighTier}
         reducedMotion={reducedMotion}
+        guideFrozen={guideFrozen}
         onFirstFrame={onFirstFrame}
         onDrawCalls={onDrawCalls}
       />
