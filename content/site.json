@@ -150,8 +150,10 @@
         "title": "Trekking",
         "body": "Sahyadri forts most weekends between June and February. Long walks that end in a view and a bad cup of tea.",
         "detail": "Monsoon is the best season for it",
-        "images": [],
-        "list": ["Sinhagad — the easy one, still worth it", "Rajmachi — monsoon, leeches, worth it", "Kalsubai — highest in Maharashtra", "Andharban — the descent through the valley"]
+        "images": [
+          { "src": "/photography/trek.jpg", "caption": "the ridge above the cloud line" }
+        ],
+        "list": ["Sinhagad — the easy one, still worth it", "Tikona — the triangle, seen from the highway for years", "Torana — the oldest fort in the range", "Shivneri — Shivaji's birthplace, and a long staircase", "Harichandra gad — the one with the ladder", "Andharban — the descent through the valley"]
       }
     ]
   },

@@ -10,11 +10,9 @@ interface NowPortraitProps {
 
 const dissolveMaskStyle: CSSProperties = {
   maskImage:
-    'linear-gradient(to bottom, #000 0%, #000 58%, rgba(0,0,0,.55) 82%, transparent 90%), linear-gradient(to right, transparent 0%, #000 5%, #000 58%, rgba(0,0,0,.6) 76%, transparent 92%)',
+    'linear-gradient(to bottom, #000 0%, #000 62%, rgba(0,0,0,.7) 80%, rgba(0,0,0,.25) 90%, transparent 100%), radial-gradient(120% 70% at 50% 22%, #000 0%, #000 62%, rgba(0,0,0,.5) 82%, transparent 96%)',
   WebkitMaskImage:
-    'linear-gradient(to bottom, #000 0%, #000 58%, rgba(0,0,0,.55) 82%, transparent 90%), linear-gradient(to right, transparent 0%, #000 5%, #000 58%, rgba(0,0,0,.6) 76%, transparent 92%)',
-  WebkitMaskComposite: 'source-in',
-  maskComposite: 'intersect',
+    'linear-gradient(to bottom, #000 0%, #000 62%, rgba(0,0,0,.7) 80%, rgba(0,0,0,.25) 90%, transparent 100%), radial-gradient(120% 70% at 50% 22%, #000 0%, #000 62%, rgba(0,0,0,.5) 82%, transparent 96%)',
 };
 
 export function NowPortrait({ cutoutSrc, caption }: NowPortraitProps) {
@@ -22,12 +20,13 @@ export function NowPortrait({ cutoutSrc, caption }: NowPortraitProps) {
   const showCutout = Boolean(cutoutSrc) && !cutoutError;
 
   return (
-    <figure className="relative z-0 w-full lg:col-span-8 lg:col-start-1 lg:row-start-1 lg:ml-[calc(var(--grid-gutter)_*_-1)]">
-      <div className="relative w-full md:w-[600px] lg:w-[min(720px,100%)] max-h-[72vh] overflow-visible">
-        {/* Subtle copper rim behind the upper third of the figure, clipped to the left half */}
+    <figure className="relative z-0 w-full lg:col-span-6 lg:col-start-1 lg:row-start-1 lg:ml-[calc(var(--grid-gutter)_*_-1)]">
+      {/* The important width overrides the 1600px token rule that would otherwise widen the frame under the copy. */}
+      <div className="relative w-full overflow-hidden md:w-[600px] lg:h-full lg:w-[min(560px,100%)]!">
+        {/* Subtle copper rim behind the upper third of the figure, kept inside the frame */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute top-[2%] inset-x-[8%] h-[36%] rounded-full blur-[120px] opacity-[0.08]"
+          className="pointer-events-none absolute top-[2%] left-[6%] right-[22%] h-[36%] rounded-full blur-[120px] opacity-[0.08]"
           style={{
             background:
               'radial-gradient(circle at 50% 50%, var(--copper) 0%, transparent 70%)',
@@ -44,11 +43,14 @@ export function NowPortrait({ cutoutSrc, caption }: NowPortraitProps) {
             loading="eager"
             decoding="async"
             onError={() => setCutoutError(true)}
-            className="relative z-[1] block w-full h-auto max-h-[72vh] object-contain"
-            style={dissolveMaskStyle}
+            className="relative z-[1] block h-auto w-full object-cover lg:absolute lg:inset-0 lg:h-full"
+            style={{ ...dissolveMaskStyle, objectPosition: '30% 12%' }}
           />
         ) : (
-          <div className="relative z-[1] w-full" style={dissolveMaskStyle}>
+          <div
+            className="relative z-[1] w-full lg:absolute lg:inset-0 lg:h-full"
+            style={dissolveMaskStyle}
+          >
             <PictureFrame
               src="/images/portrait/om-2026.jpg"
               webp="/images/portrait/om-2026.webp"
@@ -56,8 +58,8 @@ export function NowPortrait({ cutoutSrc, caption }: NowPortraitProps) {
               width={1200}
               height={798}
               loading="eager"
-              className="w-full h-auto"
-              pictureClassName="block w-full"
+              className="w-full h-auto object-cover [object-position:30%_12%] lg:h-full"
+              pictureClassName="block w-full lg:h-full"
             />
           </div>
         )}
@@ -67,12 +69,12 @@ export function NowPortrait({ cutoutSrc, caption }: NowPortraitProps) {
           className="pointer-events-none absolute inset-0 z-[2]"
           style={{
             background:
-              'linear-gradient(90deg, transparent 68%, var(--ground) 88%), linear-gradient(0deg, var(--ground) 0%, transparent 26%)',
+              'linear-gradient(0deg, var(--ground) 0%, transparent 22%)',
           }}
         />
       </div>
 
-      <figcaption className="mt-2.5 text-left font-mono text-[11px] leading-[1.4] uppercase tracking-[0.16em] text-[var(--ink-50)]">
+      <figcaption className="mt-2.5 text-left font-mono text-[11px] leading-[1.4] uppercase tracking-[0.16em] text-[var(--ink-50)] lg:absolute lg:inset-x-0 lg:bottom-0 lg:z-10 lg:mt-0">
         {caption}
       </figcaption>
     </figure>
