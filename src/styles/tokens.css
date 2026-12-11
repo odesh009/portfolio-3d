@@ -83,6 +83,25 @@
   padding-block: var(--section-pad-y-mobile);
 }
 
+/*
+ * Opening screen: page top through the hero's four-number band is exactly one
+ * laptop viewport. The primary nav is sticky and 64px tall but stays in flow,
+ * so the screen height is the viewport minus that 64px. dvh where supported,
+ * vh as the fallback.
+ */
+.hero-screen {
+  min-height: calc(100vh - 64px);
+  min-height: calc(100dvh - 64px);
+}
+
+/* Distribute hero copy and the numbers band over the full height only on
+ * desktop with headroom; short windows stay top-aligned so nothing gaps. */
+@media (min-width: 1024px) and (min-height: 700px) {
+  .hero-screen-body {
+    justify-content: space-between;
+  }
+}
+
 section[id] {
   scroll-margin-top: 80px;
 }

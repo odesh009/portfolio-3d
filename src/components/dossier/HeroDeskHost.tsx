@@ -117,7 +117,7 @@ export function HeroDeskHost() {
     <div
       ref={containerRef}
       data-hero-calls={drawCalls}
-      className="relative w-full aspect-[13/11] min-h-[300px] max-h-[440px] flex items-center justify-center overflow-hidden"
+      className="relative w-full aspect-[2.6/1] flex items-center justify-center overflow-hidden lg:aspect-auto lg:min-h-[320px] lg:flex-1"
     >
       {/* Single warm radial glow behind the hero object */}
       <div

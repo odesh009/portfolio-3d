@@ -897,6 +897,30 @@ function FirstFrameProbe({
   return null;
 }
 
+/*
+ * Keep the dual-monitor desk framed across laptop heights. The composition is
+ * tuned at a 900px viewport; taller windows grow the canvas vertically, which
+ * narrows its horizontal field of view, so pull the camera back along its
+ * existing view axis by that ratio (capped). No change below 900px.
+ */
+function ViewportCameraFraming() {
+  const camera = useThree((state) => state.camera);
+
+  useEffect(() => {
+    const base = new THREE.Vector3(2.32, 1.68, 2.75);
+    const applyFraming = () => {
+      const factor = Math.min(1.25, Math.max(1, window.innerHeight / 900));
+      camera.position.copy(base).multiplyScalar(factor);
+    };
+
+    applyFraming();
+    window.addEventListener('resize', applyFraming);
+    return () => window.removeEventListener('resize', applyFraming);
+  }, [camera]);
+
+  return null;
+}
+
 export interface HeroDeskSceneProps {
   paused: boolean;
   isStill?: boolean;
@@ -973,6 +997,7 @@ export default function HeroDeskScene({
       <directionalLight position={[3.6, 2.4, 1.6]} intensity={1.1} color="#C4D6FF" />
       <directionalLight position={[2.2, 2.4, -2.8]} intensity={1.4} color="#FFB375" />
 
+      <ViewportCameraFraming />
       <HeroDeskCluster reducedMotion={motionSuppressed} />
       <StillFrameTrigger active={motionSuppressed && !paused} />
       <FirstFrameProbe onFirstFrame={onFirstFrame} onDrawCalls={onDrawCalls} />

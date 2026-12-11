@@ -16,10 +16,10 @@ export function HeroSection({ hero }: HeroSectionProps) {
   return (
     <section
       id="hero"
-      className="relative bg-[var(--ground)] pt-10 pb-14 md:pt-14 md:pb-16 min-[1440px]:pt-20 min-[1440px]:pb-24"
+      className="hero-screen relative flex flex-col bg-[var(--ground)] pt-10 pb-14 md:pt-14 md:pb-16 min-[1440px]:pt-20 min-[1440px]:pb-24"
     >
-      <div className="dossier-container">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center">
+      <div className="hero-screen-body dossier-container flex w-full flex-1 flex-col">
+        <div className="grid grid-cols-1 gap-8 items-center lg:flex-1 lg:grid-cols-12 lg:gap-6">
           {/* Left 7 columns: copy */}
           <div className="lg:col-span-7">
             <p className="dossier-mono-label text-[var(--copper)]">
@@ -63,8 +63,8 @@ export function HeroSection({ hero }: HeroSectionProps) {
           </div>
 
           {/* Right 5 columns: 3D desk vignette */}
-          <div className="lg:col-span-5 flex flex-col items-center lg:items-end">
-            <div className="w-full max-w-[480px] overflow-hidden">
+          <div className="lg:col-span-5 flex flex-col items-center lg:items-end lg:self-stretch">
+            <div className="flex w-full max-w-[480px] flex-col overflow-hidden lg:h-full">
               <HeroDeskHost />
               <p className="dossier-mono-label text-[var(--ink-50)] mt-2 text-center lg:text-left">
                 {hero.figure.label}
