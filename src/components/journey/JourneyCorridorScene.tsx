@@ -8,13 +8,15 @@ import { JourneyRoom } from '@/lib/journeyContent';
 import { preloadProp } from '@/three/models/PropModel';
 import {
   BAY_SPECS,
+  BAY_WIDTH,
+  CORRIDOR_HALF_WIDTH,
   CORRIDOR_Z_END,
   CORRIDOR_Z_START,
   computeCorridorCameraPose,
   getActiveRoomIndexFromScroll,
 } from '@/three/corridor/corridorLayout';
 import { CorridorShell } from '@/three/corridor/CorridorShell';
-import { RoomBay } from '@/three/corridor/RoomBay';
+import { BayDebugRefs, RoomBay } from '@/three/corridor/RoomBay';
 
 preloadProp('keyboard');
 preloadProp('mug');
@@ -29,6 +31,13 @@ export interface CorridorSubjectRect {
   centerYPct: number;
 }
 
+export interface ScreenBoxRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
 export interface JourneyFramingDebug {
   activeIndex: number;
   cameraX: number;
@@ -40,7 +49,93 @@ export interface JourneyFramingDebug {
   settled: boolean;
   canvasWidth: number;
   canvasHeight: number;
+  corridorBehindPct: number;
   subjectRect: CorridorSubjectRect;
+  largestPropRect: CorridorSubjectRect;
+  numberPlateRect: ScreenBoxRect;
+  titlePlateRect: ScreenBoxRect;
+}
+
+function getLargestPropLocalBox(roomId: string, side: 1 | -1, out: THREE.Box3): void {
+  const s = side === -1 ? 1 : -1;
+  switch (roomId) {
+    case 'school':
+      out.min.set(-s * 0.36 - 0.76, 0, -1.26 - 0.42);
+      out.max.set(-s * 0.36 + 0.76, 1.18, -1.26 + 0.42);
+      return;
+    case 'college':
+      out.min.set(-s * 0.30 - 0.90, 0, -1.28 - 0.44);
+      out.max.set(-s * 0.30 + 0.90, 1.12, -1.28 + 0.44);
+      return;
+    case 'hardware':
+      // Server rack is the largest prop by volume in Room 03
+      out.min.set(-s * 1.32 - 0.36, 0, -1.78 - 0.38);
+      out.max.set(-s * 1.32 + 0.36, 1.82, -1.78 + 0.38);
+      return;
+    case 'coding':
+      out.min.set(-s * 0.30 - 0.94, 0, -1.24 - 0.44);
+      out.max.set(-s * 0.30 + 0.94, 1.20, -1.24 + 0.44);
+      return;
+    case 'cloud':
+      out.min.set(-s * 0.34 - 0.68, 0.40, -1.52 - 0.50);
+      out.max.set(-s * 0.34 + 0.68, 1.75, -1.52 + 0.44);
+      return;
+    case 'agents':
+      out.min.set(-s * 0.24 - 0.80, 0, -1.24 - 0.42);
+      out.max.set(-s * 0.24 + 0.80, 1.22, -1.24 + 0.42);
+      return;
+    case 'farming':
+    default:
+      out.min.set(-s * 0.42 - 0.97, 0, -1.40 - 0.68);
+      out.max.set(-s * 0.42 + 0.97, 2.02, -1.40 + 0.68);
+      return;
+  }
+}
+
+function projectBoxToRect(
+  box: THREE.Box3,
+  camera: THREE.Camera,
+  width: number,
+  height: number,
+  corner: THREE.Vector3,
+  out: ScreenBoxRect | CorridorSubjectRect
+): void {
+  const min = box.min;
+  const max = box.max;
+  let left = Infinity;
+  let top = Infinity;
+  let right = -Infinity;
+  let bottom = -Infinity;
+
+  for (let ix = 0; ix < 2; ix++) {
+    for (let iy = 0; iy < 2; iy++) {
+      for (let iz = 0; iz < 2; iz++) {
+        corner.set(
+          ix === 0 ? min.x : max.x,
+          iy === 0 ? min.y : max.y,
+          iz === 0 ? min.z : max.z
+        );
+        corner.project(camera);
+        const sx = (corner.x * 0.5 + 0.5) * width;
+        const sy = (-corner.y * 0.5 + 0.5) * height;
+        if (sx < left) left = sx;
+        if (sx > right) right = sx;
+        if (sy < top) top = sy;
+        if (sy > bottom) bottom = sy;
+      }
+    }
+  }
+
+  out.left = Math.round(left);
+  out.top = Math.round(top);
+  out.right = Math.round(right);
+  out.bottom = Math.round(bottom);
+  if ('centerXPct' in out) {
+    const cx = (left + right) * 0.5;
+    const cy = (top + bottom) * 0.5;
+    out.centerXPct = Math.round((cx / width) * 1000) / 10;
+    out.centerYPct = Math.round((cy / height) * 1000) / 10;
+  }
 }
 
 declare global {
@@ -72,8 +167,9 @@ function CorridorWorld({
   const [activeBay, setActiveBay] = useState(0);
 
   const walkerLightRef = useRef<THREE.PointLight>(null);
-  const currentCamZRef = useRef(0);
+  const currentCamZRef = useRef(3.6);
   const subjectGroupsRef = useRef<Array<THREE.Group | null>>([]);
+  const bayDebugRefs = useRef<Array<BayDebugRefs | null>>([]);
   const frameCounterRef = useRef(0);
   const lastReportedBayRef = useRef(-1);
   const framesSinceMountChangeRef = useRef(0);
@@ -89,6 +185,7 @@ function CorridorWorld({
       camPos: new THREE.Vector3(),
       lookAt: new THREE.Vector3(),
       box: new THREE.Box3(),
+      localBox: new THREE.Box3(),
       corner: new THREE.Vector3(),
     }),
     []
@@ -96,15 +193,16 @@ function CorridorWorld({
 
   const framingDebugRef = useRef<JourneyFramingDebug>({
     activeIndex: 0,
-    cameraX: 0,
-    cameraY: 1.55,
-    cameraZ: 0,
-    cameraYawDeg: 0,
+    cameraX: 0.9,
+    cameraY: 1.45,
+    cameraZ: 3.6,
+    cameraYawDeg: -80,
     drawCalls: 0,
     mountedBays: [0, 1],
     settled: false,
     canvasWidth: 0,
     canvasHeight: 0,
+    corridorBehindPct: 0,
     subjectRect: {
       left: 0,
       top: 0,
@@ -113,6 +211,16 @@ function CorridorWorld({
       centerXPct: 50,
       centerYPct: 50,
     },
+    largestPropRect: {
+      left: 0,
+      top: 0,
+      right: 0,
+      bottom: 0,
+      centerXPct: 50,
+      centerYPct: 50,
+    },
+    numberPlateRect: { left: 0, top: 0, right: 0, bottom: 0 },
+    titlePlateRect: { left: 0, top: 0, right: 0, bottom: 0 },
   });
 
   // Subtle floating dust motes along the dark corridor
@@ -160,6 +268,10 @@ function CorridorWorld({
     subjectGroupsRef.current[index] = group;
   }, []);
 
+  const registerBayDebug = useCallback((index: number, refs: BayDebugRefs | null) => {
+    bayDebugRefs.current[index] = refs;
+  }, []);
+
   // Only current bay ±1 mounted; fog hides the rest
   const mountedIndices = useMemo(() => {
     const list: number[] = [];
@@ -175,7 +287,7 @@ function CorridorWorld({
     const dt = Math.min(delta, 0.1);
 
     const perspCam = state.camera as THREE.PerspectiveCamera;
-    const targetFov = isMobile ? 64 : 52;
+    const targetFov = isMobile ? 68 : 59;
     if (perspCam.fov !== targetFov) {
       perspCam.fov = targetFov;
       perspCam.updateProjectionMatrix();
@@ -189,7 +301,7 @@ function CorridorWorld({
     } else if (reducedMotion) {
       smoothState.current.progress = targetProgress;
     } else {
-      const alpha = 1 - Math.exp(-11.0 * dt);
+      const alpha = 1 - Math.exp(-9.5 * dt);
       smoothState.current.progress = THREE.MathUtils.lerp(
         smoothState.current.progress,
         targetProgress,
@@ -248,40 +360,70 @@ function CorridorWorld({
       if (subjectGroup) {
         scratch.box.setFromObject(subjectGroup);
         if (!scratch.box.isEmpty()) {
-          const min = scratch.box.min;
-          const max = scratch.box.max;
-          let left = Infinity;
-          let top = Infinity;
-          let right = -Infinity;
-          let bottom = -Infinity;
+          projectBoxToRect(
+            scratch.box,
+            state.camera,
+            size.width,
+            size.height,
+            scratch.corner,
+            dbg.subjectRect
+          );
+        }
+      }
 
-          for (let ix = 0; ix < 2; ix++) {
-            for (let iy = 0; iy < 2; iy++) {
-              for (let iz = 0; iz < 2; iz++) {
-                scratch.corner.set(
-                  ix === 0 ? min.x : max.x,
-                  iy === 0 ? min.y : max.y,
-                  iz === 0 ? min.z : max.z
-                );
-                scratch.corner.project(state.camera);
-                const sx = (scratch.corner.x * 0.5 + 0.5) * size.width;
-                const sy = (-scratch.corner.y * 0.5 + 0.5) * size.height;
-                if (sx < left) left = sx;
-                if (sx > right) right = sx;
-                if (sy < top) top = sy;
-                if (sy > bottom) bottom = sy;
-              }
-            }
+      const bayDbg = bayDebugRefs.current[nextActive];
+      if (bayDbg?.bayGroup) {
+        bayDbg.bayGroup.updateMatrixWorld(true);
+        getLargestPropLocalBox(bayDbg.roomId, bayDbg.spec.side, scratch.localBox);
+        scratch.box.copy(scratch.localBox).applyMatrix4(bayDbg.bayGroup.matrixWorld);
+        projectBoxToRect(
+          scratch.box,
+          state.camera,
+          size.width,
+          size.height,
+          scratch.corner,
+          dbg.largestPropRect
+        );
+
+        // Far opening edge of the bay along +Z: corridor receding behind/beyond fills everything outside it
+        scratch.corner.set(
+          bayDbg.spec.side * CORRIDOR_HALF_WIDTH,
+          1.44,
+          bayDbg.spec.bayZ + BAY_WIDTH * 0.5
+        );
+        scratch.corner.project(state.camera);
+        const farSx = (scratch.corner.x * 0.5 + 0.5) * size.width;
+        const corridorPx =
+          bayDbg.spec.side === -1
+            ? Math.max(0, farSx)
+            : Math.max(0, size.width - farSx);
+        dbg.corridorBehindPct = Math.round((corridorPx / size.width) * 1000) / 10;
+
+        if (bayDbg.numberPlate) {
+          scratch.box.setFromObject(bayDbg.numberPlate);
+          if (!scratch.box.isEmpty()) {
+            projectBoxToRect(
+              scratch.box,
+              state.camera,
+              size.width,
+              size.height,
+              scratch.corner,
+              dbg.numberPlateRect
+            );
           }
-
-          const cx = (left + right) * 0.5;
-          const cy = (top + bottom) * 0.5;
-          dbg.subjectRect.left = Math.round(left);
-          dbg.subjectRect.top = Math.round(top);
-          dbg.subjectRect.right = Math.round(right);
-          dbg.subjectRect.bottom = Math.round(bottom);
-          dbg.subjectRect.centerXPct = Math.round((cx / size.width) * 1000) / 10;
-          dbg.subjectRect.centerYPct = Math.round((cy / size.height) * 1000) / 10;
+        }
+        if (bayDbg.titlePlate) {
+          scratch.box.setFromObject(bayDbg.titlePlate);
+          if (!scratch.box.isEmpty()) {
+            projectBoxToRect(
+              scratch.box,
+              state.camera,
+              size.width,
+              size.height,
+              scratch.corner,
+              dbg.titlePlateRect
+            );
+          }
         }
       }
 
@@ -337,6 +479,7 @@ function CorridorWorld({
             reducedMotion={reducedMotion}
             currentCamZRef={currentCamZRef}
             registerSubjectGroup={registerSubjectGroup}
+            registerBayDebug={registerBayDebug}
           />
         );
       })}
@@ -373,8 +516,8 @@ export default function JourneyCorridorScene({
       frameloop={paused ? 'never' : 'always'}
       shadows={false}
       camera={{
-        position: [-0.9, 1.3, 0],
-        fov: isMobile ? 64 : 52,
+        position: [0.9, 1.45, 3.6],
+        fov: isMobile ? 68 : 59,
         near: 0.1,
         far: 45,
       }}

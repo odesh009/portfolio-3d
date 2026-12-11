@@ -16,6 +16,15 @@ import {
 } from './corridorLayout';
 import { RoomDiorama } from './RoomDioramas';
 
+export interface BayDebugRefs {
+  spec: BaySpec;
+  roomId: string;
+  bayGroup: THREE.Group | null;
+  subjectGroup: THREE.Group | null;
+  numberPlate: THREE.Mesh | null;
+  titlePlate: THREE.Mesh | null;
+}
+
 export interface RoomBayProps {
   spec: BaySpec;
   room: JourneyRoom;
@@ -23,6 +32,7 @@ export interface RoomBayProps {
   reducedMotion: boolean;
   currentCamZRef: React.MutableRefObject<number>;
   registerSubjectGroup: (index: number, group: THREE.Group | null) => void;
+  registerBayDebug?: (index: number, refs: BayDebugRefs | null) => void;
 }
 
 function createNumberPlateTexture(indexText: string, accentHex: string): THREE.CanvasTexture {
@@ -71,15 +81,30 @@ export function RoomBay({
   reducedMotion,
   currentCamZRef,
   registerSubjectGroup,
+  registerBayDebug,
 }: RoomBayProps) {
   const lightRef = useRef<THREE.PointLight>(null);
+  const bayGroupRef = useRef<THREE.Group>(null);
   const subjectRef = useRef<THREE.Group>(null);
+  const numberPlateRef = useRef<THREE.Mesh>(null);
+  const titlePlateRef = useRef<THREE.Mesh>(null);
   const accentHex = ROOM_ACCENT_HEX[room.accent] ?? '#C97A46';
 
   useEffect(() => {
     registerSubjectGroup(spec.index, subjectRef.current);
-    return () => registerSubjectGroup(spec.index, null);
-  }, [registerSubjectGroup, spec.index]);
+    registerBayDebug?.(spec.index, {
+      spec,
+      roomId: room.id,
+      bayGroup: bayGroupRef.current,
+      subjectGroup: subjectRef.current,
+      numberPlate: numberPlateRef.current,
+      titlePlate: titlePlateRef.current,
+    });
+    return () => {
+      registerSubjectGroup(spec.index, null);
+      registerBayDebug?.(spec.index, null);
+    };
+  }, [registerSubjectGroup, registerBayDebug, spec, room.id]);
 
   // Bay recess architecture: floor, back wall, side walls, threshold strip, ceiling beam (1 draw call)
   const bayShellGeo = useMemo(() => {
@@ -157,10 +182,11 @@ export function RoomBay({
   // Rotate local -Z outward into the bay recess: Right wall (side=-1) -> +PI/2; Left wall (side=+1) -> -PI/2
   const bayRotY = spec.side === -1 ? Math.PI / 2 : -Math.PI / 2;
   // Incoming camera arrives from local X = -spec.side * ...
-  const plateX = -spec.side * (BAY_WIDTH * 0.5 + 0.21);
+  const plateX = -spec.side * (BAY_WIDTH * 0.5 + 0.14);
 
   return (
     <group
+      ref={bayGroupRef}
       position={[spec.side * CORRIDOR_HALF_WIDTH, 0, spec.bayZ]}
       rotation={[0, bayRotY, 0]}
     >
@@ -169,9 +195,9 @@ export function RoomBay({
         <meshStandardMaterial vertexColors roughness={0.78} metalness={0.1} />
       </mesh>
 
-      {/* Brass number plate (01..07) and scaled (~55%) cut-in title plate on the near corridor pier */}
-      <mesh position={[plateX, 1.60, 0.02]}>
-        <planeGeometry args={[0.22, 0.14]} />
+      {/* Brass number plate (01..07) and cut-in title plate scaled to 55% inside safe margin */}
+      <mesh ref={numberPlateRef} position={[plateX, 1.54, 0.02]}>
+        <planeGeometry args={[0.12, 0.08]} />
         <meshStandardMaterial
           map={numberPlateTex}
           emissiveMap={numberPlateTex}
@@ -181,8 +207,8 @@ export function RoomBay({
           metalness={0.45}
         />
       </mesh>
-      <mesh position={[plateX, 1.44, 0.02]}>
-        <planeGeometry args={[0.40, 0.10]} />
+      <mesh ref={titlePlateRef} position={[plateX, 1.44, 0.02]}>
+        <planeGeometry args={[0.22, 0.055]} />
         <meshStandardMaterial
           map={titlePlateTex}
           emissiveMap={titlePlateTex}

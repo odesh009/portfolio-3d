@@ -18,7 +18,6 @@ import {
   getActiveRoomIndexFromScroll,
 } from '@/three/corridor/corridorLayout';
 import { JourneyTimelineFallback } from './JourneyTimelineFallback';
-import { OffRibbonTrails } from './OffRibbonTrails';
 
 const JourneyCorridorScene = dynamic(() => import('./JourneyCorridorScene'), {
   ssr: false,
@@ -73,7 +72,7 @@ interface JourneyExperienceProps {
 }
 
 export function JourneyExperience({ content }: JourneyExperienceProps) {
-  const { meta, rooms, trails } = content;
+  const { meta, rooms } = content;
 
   const stageRef = useRef<HTMLElement>(null);
   const stickyRef = useRef<HTMLDivElement>(null);
@@ -604,9 +603,6 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
         ) : (
           <JourneyTimelineFallback content={content} />
         )}
-
-        {/* Section 4: Off the ribbon (four hobby trails + plinth canvas) */}
-        <OffRibbonTrails trails={trails} />
       </div>
     </div>
   );

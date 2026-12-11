@@ -362,8 +362,23 @@ async function main() {
       });
       const f = data.framing;
       console.log(
-        `[shots] Room 0${r + 1}: cam=(${f.cameraX}, ${f.cameraY}, ${f.cameraZ}) yaw=${f.cameraYawDeg}deg calls=${f.drawCalls} mounted=[${f.mountedBays.join(',')}] subjectCenter=(${f.subjectRect.centerXPct}%, ${f.subjectRect.centerYPct}%) counter="${data.counter}"`
+        `[shots] Room 0${r + 1}: cam=(${f.cameraX}, ${f.cameraY}, ${f.cameraZ}) yaw=${f.cameraYawDeg}deg calls=${f.drawCalls} mounted=[${f.mountedBays.join(',')}] largestPropRect=${JSON.stringify(f.largestPropRect)} corridorBehind=${f.corridorBehindPct}% counter="${data.counter}"`
       );
+      if (f.largestPropRect.centerXPct < 33.3 || f.largestPropRect.centerXPct > 66.7) {
+        throw new Error(
+          `Room 0${r + 1} largest prop centerX (${f.largestPropRect.centerXPct}%) outside middle third [33.3%, 66.7%]`
+        );
+      }
+      if (f.corridorBehindPct > 33.4) {
+        throw new Error(
+          `Room 0${r + 1} corridor behind (${f.corridorBehindPct}%) exceeds 33.3% of frame`
+        );
+      }
+      if (r === 0 || r === 6) {
+        console.log(
+          `[shots] Room 0${r + 1} (1440x900) plates: num=${JSON.stringify(f.numberPlateRect)} title=${JSON.stringify(f.titlePlateRect)}`
+        );
+      }
       if (f.drawCalls > 55) {
         throw new Error(`Room 0${r + 1} exceeded 55 draw call budget on high: ${f.drawCalls}`);
       }
@@ -403,7 +418,35 @@ async function main() {
       }
     }
 
-    // End card at 100%
+    // Verify plate safe margins (>= 60px) for Room 01 and Room 07 at 1280x800 and 1366x768
+    for (const vp of [
+      { width: 1280, height: 800 },
+      { width: 1366, height: 768 },
+    ]) {
+      await journeyPage.setViewportSize(vp);
+      await journeyPage.waitForTimeout(200);
+      for (const [roomIdx, frac] of [
+        [0, 0.055],
+        [6, 0.925],
+      ]) {
+        await scrollJourneyToFraction(journeyPage, frac, roomIdx);
+        const pf = await journeyPage.evaluate(() => window.__journeyFraming);
+        console.log(
+          `[shots] Room 0${roomIdx + 1} (${vp.width}x${vp.height}) plates: num=${JSON.stringify(pf.numberPlateRect)} title=${JSON.stringify(pf.titlePlateRect)}`
+        );
+        const maxRight = Math.max(pf.numberPlateRect.right, pf.titlePlateRect.right);
+        const minLeft = Math.min(pf.numberPlateRect.left, pf.titlePlateRect.left);
+        if (minLeft < 60 || maxRight > vp.width - 60) {
+          throw new Error(
+            `Room 0${roomIdx + 1} plate violates 60px margin at ${vp.width}x${vp.height}: left=${minLeft}, right=${maxRight}`
+          );
+        }
+      }
+    }
+    await journeyPage.setViewportSize({ width: 1440, height: 900 });
+    await journeyPage.waitForTimeout(200);
+
+    // End card at 100% and verify page ends with Next card + footer (no off-the-ribbon)
     await scrollJourneyToFraction(journeyPage, 1.0, 6);
     await journeyPage
       .waitForFunction(
@@ -417,38 +460,19 @@ async function main() {
     const endCheck = await journeyPage.evaluate(() => {
       const card = document.querySelector('[data-journey-card]');
       const endCard = document.querySelector('[data-journey-end-card]');
+      const hasTrails = Boolean(document.querySelector('#off-the-ribbon'));
+      const footer = document.querySelector('footer');
       return {
         cardOpacity: card ? Number(getComputedStyle(card).opacity) : null,
         endCardOpacity: endCard ? Number(getComputedStyle(endCard).opacity) : null,
+        hasTrails,
+        hasFooter: Boolean(footer),
       };
     });
     console.log('[shots] End card check at 100%:', endCheck);
-    if (endCheck.cardOpacity > 0.05 || endCheck.endCardOpacity < 0.95) {
-      throw new Error(`End card visibility error at 100%: ${JSON.stringify(endCheck)}`);
+    if (endCheck.cardOpacity > 0.05 || endCheck.endCardOpacity < 0.95 || endCheck.hasTrails || !endCheck.hasFooter) {
+      throw new Error(`End card / page termination error at 100%: ${JSON.stringify(endCheck)}`);
     }
-
-    await scrollToSection(journeyPage, 'off-the-ribbon', 64);
-    await journeyPage
-      .waitForFunction(
-        () => {
-          const el = document.querySelector('[data-trails-calls]');
-          return el && Number(el.getAttribute('data-trails-calls') || '0') > 0;
-        },
-        { timeout: 25_000 }
-      )
-      .catch(() => {
-        console.warn('[shots] Off-the-ribbon 3D trails did not report non-zero draw calls within 25s');
-      });
-    await journeyPage.waitForTimeout(900);
-    const trailsCalls = await journeyPage.evaluate(() =>
-      Number(document.querySelector('[data-trails-calls]')?.getAttribute('data-trails-calls') ?? '0')
-    );
-    console.log('[shots] Journey off-the-ribbon draw calls:', trailsCalls);
-    await journeyPage.screenshot({
-      path: path.join(SHOTS_DIR, 'journey-trails.png'),
-      animations: 'disabled',
-      timeout: 60_000,
-    });
 
     await journeyPage.evaluate(() => {
       Object.defineProperty(document, 'hidden', { value: true, configurable: true });
