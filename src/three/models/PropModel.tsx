@@ -12,6 +12,7 @@ export type PropName =
   | 'backpack'
   | 'mountain'
   | 'keyboard'
+  | 'mug'
   | 'frying-pan';
 
 export const PROP_PATHS: Record<PropName, string> = {
@@ -21,6 +22,7 @@ export const PROP_PATHS: Record<PropName, string> = {
   backpack: '/models/props/backpack.glb',
   mountain: '/models/props/mountain.glb',
   keyboard: '/models/props/keyboard.glb',
+  mug: '/models/props/mug.glb',
   'frying-pan': '/models/props/frying-pan.glb',
 };
 
@@ -31,6 +33,7 @@ export const PROP_BYTES: Record<PropName, number> = {
   backpack: 217_084,
   mountain: 442_564,
   keyboard: 140_100,
+  mug: 421_376,
   'frying-pan': 14_064,
 };
 

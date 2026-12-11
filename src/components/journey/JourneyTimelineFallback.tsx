@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { JourneyContent } from '@/lib/journeyContent';
+import { JourneyContent, ROOM_ACCENT_HEX } from '@/lib/journeyContent';
 
 interface JourneyTimelineFallbackProps {
   content: JourneyContent;
@@ -10,18 +10,18 @@ function StageGlyph({ id }: { id: string }) {
     case 'school':
       return (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path d="M3 6.5L12 9L21 6.5V18L12 20.5L3 18V6.5Z" stroke="#8A9BB8" strokeWidth="1.3" />
+          <path d="M3 6.5L12 9L21 6.5V18L12 20.5L3 18V6.5Z" stroke="#95A7C4" strokeWidth="1.3" />
           <path d="M12 9V20.5" stroke="#C97A46" strokeWidth="1.3" />
         </svg>
       );
     case 'college':
       return (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12" r="4.5" stroke="#8A9BB8" strokeWidth="1.3" />
+          <circle cx="12" cy="12" r="4.5" stroke="#95A7C4" strokeWidth="1.3" />
           <circle cx="12" cy="12" r="1.5" fill="#C97A46" />
           <path
             d="M12 4.5V6.5M12 17.5V19.5M4.5 12H6.5M17.5 12H19.5M6.7 6.7L8.1 8.1M15.9 15.9L17.3 17.3M17.3 6.7L15.9 8.1M8.1 15.9L6.7 17.3"
-            stroke="#8A9BB8"
+            stroke="#95A7C4"
             strokeWidth="1.3"
             strokeLinecap="round"
           />
@@ -30,11 +30,11 @@ function StageGlyph({ id }: { id: string }) {
     case 'hardware':
       return (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <rect x="5" y="4" width="14" height="16" rx="1.5" stroke="#8A9BB8" strokeWidth="1.3" />
+          <rect x="5" y="4" width="14" height="16" rx="1.5" stroke="#95A7C4" strokeWidth="1.3" />
           <path d="M7.5 8.5H16.5M7.5 12H16.5M7.5 15.5H16.5" stroke="#C97A46" strokeWidth="1.3" />
         </svg>
       );
-    case 'code':
+    case 'coding':
       return (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M8.5 8L4.5 12L8.5 16" stroke="#ECEDEF" strokeWidth="1.4" strokeLinecap="square" />
@@ -46,7 +46,7 @@ function StageGlyph({ id }: { id: string }) {
       return (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <rect x="9" y="6" width="6" height="6" stroke="#ECEDEF" strokeWidth="1.25" />
-          <rect x="5" y="12" width="5.5" height="5.5" stroke="#8A9BB8" strokeWidth="1.25" />
+          <rect x="5" y="12" width="5.5" height="5.5" stroke="#95A7C4" strokeWidth="1.25" />
           <rect x="13" y="11.5" width="6" height="6" stroke="#C97A46" strokeWidth="1.25" />
         </svg>
       );
@@ -76,18 +76,23 @@ function StageGlyph({ id }: { id: string }) {
 }
 
 export function JourneyTimelineFallback({ content }: JourneyTimelineFallbackProps) {
-  const { meta, events } = content;
+  const { meta, rooms } = content;
 
   return (
     <section
-      aria-label="The journey timeline"
+      aria-label="The journey rooms"
       className="relative bg-[#0B0C0E] text-[#ECEDEF] py-14 sm:py-20"
     >
       <div className="dossier-container">
-        <header className="max-w-[44ch]">
-          <p className="dossier-mono-label text-[#C97A46]">
-            THE JOURNEY / SEVEN TURNS
-          </p>
+        <header className="max-w-[52ch]">
+          <div className="flex flex-wrap items-center gap-4">
+            <p className="dossier-mono-label text-[#C97A46]">
+              THE JOURNEY
+            </p>
+            <span className="dossier-mono-label text-[var(--ink-50)]">
+              {rooms.length} ROOMS
+            </span>
+          </div>
           <h1 className="dossier-display mt-3 text-[42px] sm:text-[56px] leading-[1.04] font-medium text-[#ECEDEF]">
             {meta.title}
           </h1>
@@ -96,86 +101,87 @@ export function JourneyTimelineFallback({ content }: JourneyTimelineFallbackProp
           </p>
         </header>
 
-        {/* Vertical timeline with continuous copper spine */}
+        {/* Stacked corridor rooms */}
         <div className="relative mt-14 sm:mt-16 pl-8 sm:pl-12">
-          {/* Continuous spine migrating from graphite-copper to green at the end */}
           <div
             aria-hidden="true"
             className="absolute left-[11px] sm:left-[15px] top-2 bottom-2 w-px"
             style={{
               background:
-                'linear-gradient(180deg, #5A6577 0%, #C97A46 48%, #C97A46 84%, #43D98B 100%)',
+                'linear-gradient(180deg, #95A7C4 0%, #C97A46 42%, #C97A46 82%, #43D98B 100%)',
             }}
           />
 
           <ol className="space-y-10 sm:space-y-12">
-            {events.map((event, idx) => {
-              const isPast = idx <= 2;
-              const isFuture = idx === events.length - 1;
-              const dotBorder = isFuture
-                ? 'border-[#43D98B] bg-[#0B0C0E]'
-                : isPast
-                  ? 'border-[#8A9BB8] bg-[#0B0C0E]'
-                  : 'border-[#C97A46] bg-[#0B0C0E]';
-              const dotCore = isFuture
-                ? 'bg-[#43D98B]'
-                : isPast
-                  ? 'bg-[#8A9BB8]'
-                  : 'bg-[#C97A46]';
-              const yearColor = isFuture ? 'text-[#43D98B]' : 'text-[#C97A46]';
-
-              const yearLabel =
-                event.year && event.year.trim() && event.year.trim() !== '—'
-                  ? event.year.trim()
-                  : null;
-              const placeLabel =
-                event.place && event.place.trim() && event.place.trim() !== '—'
-                  ? event.place.trim()
-                  : null;
+            {rooms.map((room) => {
+              const accentColor = ROOM_ACCENT_HEX[room.accent] ?? '#C97A46';
 
               return (
                 <li
-                  key={event.id}
-                  className="relative border border-[#23262B] bg-[#121417]/80 p-5 sm:p-7"
+                  key={room.id}
+                  className="relative border border-[#23262B] bg-[#121417]/85 p-5 sm:p-7"
                 >
-                  {/* Node marker on the copper spine */}
                   <span
                     aria-hidden="true"
-                    className={`absolute -left-8 sm:-left-12 top-7 w-6 h-6 sm:w-8 sm:h-8 rounded-full border flex items-center justify-center ${dotBorder}`}
+                    className="absolute -left-8 sm:-left-12 top-7 w-6 h-6 sm:w-8 sm:h-8 rounded-full border bg-[#0B0C0E] flex items-center justify-center"
+                    style={{ borderColor: accentColor }}
                   >
-                    <span className={`w-2 h-2 rounded-full ${dotCore}`} />
+                    <span
+                      className="w-2 h-2 rounded-full"
+                      style={{ backgroundColor: accentColor }}
+                    />
                   </span>
 
                   <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-                    <div className="max-w-[54ch]">
+                    <div className="max-w-[58ch]">
                       <div className="flex flex-wrap items-center gap-3">
-                        <span className={`dossier-mono-label ${yearColor}`}>
-                          0{idx + 1}
-                          {yearLabel ? ` · ${yearLabel}` : ''}
+                        <span
+                          className="dossier-mono-label"
+                          style={{ color: accentColor }}
+                        >
+                          ROOM {room.index} / {room.place.toUpperCase()}
                         </span>
-                        {placeLabel && (
-                          <>
-                            <span aria-hidden="true" className="text-[#333840] font-mono text-[11px]">
-                              /
-                            </span>
-                            <span className="dossier-mono-label text-[var(--ink-50)]">
-                              {placeLabel}
-                            </span>
-                          </>
-                        )}
+                        <span aria-hidden="true" className="text-[#333840] font-mono text-[11px]">
+                          ·
+                        </span>
+                        <span className="dossier-mono-label text-[var(--ink-50)]">
+                          {room.year}
+                        </span>
                       </div>
 
-                      <h2 className="mt-2.5 text-[28px] sm:text-[34px] leading-[1.15] font-medium tracking-[-0.02em] text-[#ECEDEF]">
-                        {event.title}
+                      <h2 className="mt-2.5 text-[28px] sm:text-[34px] leading-[1.12] font-medium tracking-[-0.02em] text-[#ECEDEF]">
+                        {room.title}
                       </h2>
 
-                      <p className="mt-3 text-[17px] leading-[1.6] text-[#A8ACB3]">
-                        {event.body}
+                      <p className="mt-1.5 font-serif italic text-[19px] sm:text-[20px] leading-[1.3] text-[#C8CCD4]">
+                        {room.subtitle}
+                      </p>
+
+                      <div className="mt-3.5 space-y-3 text-[16px] leading-[1.65] text-[#A8ACB3]">
+                        {room.body.map((paragraph, pIdx) => (
+                          <p key={pIdx}>{paragraph}</p>
+                        ))}
+                      </div>
+
+                      <div className="mt-5 pt-3.5 border-t border-[#23262B] flex flex-wrap items-baseline gap-3">
+                        <span
+                          className="text-[28px] leading-none font-medium tabular-nums"
+                          style={{ color: accentColor }}
+                        >
+                          {room.stat.value}
+                        </span>
+                        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#8D939E]">
+                          {room.stat.label}
+                        </span>
+                      </div>
+
+                      <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-[#7D828B]">
+                        IN THIS ROOM — {room.objects.join(' · ')}
                       </p>
                     </div>
 
                     <div className="shrink-0 w-10 h-10 border border-[#23262B] bg-[#0B0C0E] flex items-center justify-center">
-                      <StageGlyph id={event.id} />
+                      <StageGlyph id={room.id} />
                     </div>
                   </div>
                 </li>
@@ -194,9 +200,9 @@ export function JourneyTimelineFallback({ content }: JourneyTimelineFallbackProp
 
             <div className="max-w-[46ch]">
               <p className="dossier-mono-label text-[#43D98B]">
-                {meta.end.title} — Modern farming
+                {meta.end.title}
               </p>
-              <p className="mt-2.5 text-[17px] leading-[1.6] text-[#ECEDEF]">
+              <p className="mt-2.5 text-[16px] leading-[1.65] text-[#ECEDEF]">
                 {meta.end.body}
               </p>
             </div>

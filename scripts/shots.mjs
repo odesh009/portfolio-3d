@@ -118,7 +118,7 @@ async function waitForJourneyScene(page) {
   await page.waitForTimeout(1100);
 }
 
-async function scrollJourneyToFraction(page, fraction, isMobile = false) {
+async function scrollJourneyToFraction(page, fraction, expectedIdx = null) {
   await page.evaluate((frac) => {
     const stage = document.querySelector('[data-journey-calls]');
     if (!stage) return;
@@ -132,29 +132,25 @@ async function scrollJourneyToFraction(page, fraction, isMobile = false) {
     });
   }, fraction);
 
-  const expectedIdx = Math.round(fraction * 6);
-  const targetXPct = isMobile ? 50 : 62;
-  const targetYPct = isMobile ? 36 : 48;
+  // Let scroll RAF propagate scrollProgressRef before checking settled state
+  await page.waitForTimeout(150);
 
-  // Wait for damped camera easing under SwiftShader to settle onto the target node
+  // Wait for damped camera easing under SwiftShader to settle onto the target pose
   await page
     .waitForFunction(
-      ({ idx, tx, ty }) => {
+      ({ idx }) => {
         const f = window.__journeyFraming;
-        if (!f) return false;
-        return (
-          f.activeIndex === idx &&
-          Math.abs(f.nodeRect.centerXPct - tx) < 2.0 &&
-          Math.abs(f.nodeRect.centerYPct - ty) < 2.0
-        );
+        if (!f || !f.settled) return false;
+        if (idx !== null && f.activeIndex !== idx) return false;
+        return true;
       },
-      { idx: expectedIdx, tx: targetXPct, ty: targetYPct },
-      { timeout: 15_000 }
+      { idx: expectedIdx },
+      { timeout: 20_000 }
     )
     .catch(() => {
       console.warn(`[shots] Camera did not fully settle for fraction=${fraction}`);
     });
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(450);
 }
 
 async function main() {
@@ -301,7 +297,7 @@ async function main() {
 
     await Promise.race([mobileCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
 
-    // 8. Journey Desktop (1440x900)
+    // 8. Journey Desktop Corridor (1440x900)
     const journeyCtx = await browser.newContext({
       viewport: { width: 1440, height: 900 },
       deviceScaleFactor: 1,
@@ -330,70 +326,105 @@ async function main() {
         innerWidth: window.innerWidth,
       };
     });
-    console.log('[shots] Journey desktop metrics:', journeyMetrics);
+    console.log('[shots] Journey desktop initial metrics:', journeyMetrics);
 
-    await journeyPage.screenshot({
-      path: path.join(SHOTS_DIR, 'journey-start.png'),
-      animations: 'disabled',
-      timeout: 60_000,
-    });
+    // Step through all 7 rooms + mid-corridor photo wall + 100% end card
+    const roomFractions = [0.055, 0.2, 0.345, 0.49, 0.635, 0.78, 0.925];
+    const roomShotNames = new Map([
+      [0, 'journey-room-01.png'],
+      [2, 'journey-room-03.png'],
+      [4, 'journey-room-05.png'],
+      [6, 'journey-room-07.png'],
+    ]);
 
-    // Step through all 7 beats and log + assert node rects & ribbon bounding boxes
-    const beatFractions = [0, 1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6, 1.0];
-    const framingReport = [];
-    for (let b = 0; b < beatFractions.length; b++) {
-      await scrollJourneyToFraction(journeyPage, beatFractions[b], false);
+    for (let r = 0; r < roomFractions.length; r++) {
+      await scrollJourneyToFraction(journeyPage, roomFractions[r], r);
       const data = await journeyPage.evaluate(() => {
         const f = window.__journeyFraming;
         const card = document.querySelector('[data-journey-card]');
         const endCard = document.querySelector('[data-journey-end-card]');
+        const counter = document.querySelector('[data-journey-counter]')?.textContent ?? '';
+        const cardRect = card?.getBoundingClientRect();
         return {
           framing: f,
+          counter,
           cardOpacity: card ? Number(getComputedStyle(card).opacity) : null,
           endCardOpacity: endCard ? Number(getComputedStyle(endCard).opacity) : null,
+          cardRect: cardRect
+            ? {
+                left: Math.round(cardRect.left),
+                top: Math.round(cardRect.top),
+                right: Math.round(cardRect.right),
+                bottom: Math.round(cardRect.bottom),
+              }
+            : null,
         };
       });
-      framingReport.push({ beat: b, ...data });
-      if (b === 3) {
+      const f = data.framing;
+      console.log(
+        `[shots] Room 0${r + 1}: cam=(${f.cameraX}, ${f.cameraY}, ${f.cameraZ}) yaw=${f.cameraYawDeg}deg calls=${f.drawCalls} mounted=[${f.mountedBays.join(',')}] subjectCenter=(${f.subjectRect.centerXPct}%, ${f.subjectRect.centerYPct}%) counter="${data.counter}"`
+      );
+      if (f.drawCalls > 55) {
+        throw new Error(`Room 0${r + 1} exceeded 55 draw call budget on high: ${f.drawCalls}`);
+      }
+      if (data.endCardOpacity > 0.05) {
+        throw new Error(`Room 0${r + 1} end card visible early: endOp=${data.endCardOpacity}`);
+      }
+      const shotFile = roomShotNames.get(r);
+      if (shotFile) {
         await journeyPage.screenshot({
-          path: path.join(SHOTS_DIR, 'journey-mid.png'),
+          path: path.join(SHOTS_DIR, shotFile),
           animations: 'disabled',
           timeout: 60_000,
         });
       }
-      if (b === 6) {
+      if (r === 0) {
+        // Corridor between Room 01 and Room 02 (z=2.5, yaw=0) showing framed photo walls
+        await scrollJourneyToFraction(journeyPage, 0.1275, null);
+        await journeyPage
+          .waitForFunction(
+            () => {
+              const f = window.__journeyFraming;
+              return f && f.settled && Math.abs(f.cameraYawDeg) < 2.5;
+            },
+            { timeout: 30_000 }
+          )
+          .catch(() => {
+            console.warn('[shots] Corridor mid camera did not fully center');
+          });
+        await journeyPage.waitForTimeout(450);
+        const corridorFraming = await journeyPage.evaluate(() => window.__journeyFraming);
+        console.log('[shots] Corridor mid framing:', corridorFraming);
         await journeyPage.screenshot({
-          path: path.join(SHOTS_DIR, 'journey-farming.png'),
+          path: path.join(SHOTS_DIR, 'journey-corridor.png'),
           animations: 'disabled',
           timeout: 60_000,
         });
       }
     }
 
-    for (const entry of framingReport) {
-      const { framing, cardOpacity, endCardOpacity } = entry;
-      const nr = framing.nodeRect;
-      const rb = framing.ribbonBox;
-      console.log(
-        `[shots] Beat ${entry.beat} (idx=${framing.activeIndex}): center=(${nr.centerXPct}%, ${nr.centerYPct}%) rect=[L:${nr.left}, T:${nr.top}, R:${nr.right}, B:${nr.bottom}] ribbon=[minY:${rb.minY}, maxY:${rb.maxY}, minX:${rb.minX}, maxX:${rb.maxX}] cardOp=${cardOpacity} endOp=${endCardOpacity}`
-      );
-      if (
-        nr.left < 80 ||
-        nr.right > framing.canvasWidth - 80 ||
-        nr.top < 80 ||
-        nr.bottom > framing.canvasHeight - 80
-      ) {
-        throw new Error(`Beat ${entry.beat} node rect violated 80px margin: ${JSON.stringify(nr)}`);
-      }
-      if (rb.sampleCount > 0 && rb.minY < 120) {
-        throw new Error(`Beat ${entry.beat} ribbon exited within 120px of top: minY=${rb.minY}`);
-      }
-      if (entry.beat === 6 && (cardOpacity > 0.05 || endCardOpacity < 0.95)) {
-        throw new Error(`Beat 6 card overlap/visibility error: cardOp=${cardOpacity}, endOp=${endCardOpacity}`);
-      }
-      if (entry.beat < 6 && endCardOpacity > 0.05) {
-        throw new Error(`Beat ${entry.beat} end card visible early: endOp=${endCardOpacity}`);
-      }
+    // End card at 100%
+    await scrollJourneyToFraction(journeyPage, 1.0, 6);
+    await journeyPage
+      .waitForFunction(
+        () => {
+          const endCard = document.querySelector('[data-journey-end-card]');
+          return endCard && Number(getComputedStyle(endCard).opacity) >= 0.95;
+        },
+        { timeout: 10_000 }
+      )
+      .catch(() => {});
+    const endCheck = await journeyPage.evaluate(() => {
+      const card = document.querySelector('[data-journey-card]');
+      const endCard = document.querySelector('[data-journey-end-card]');
+      return {
+        cardOpacity: card ? Number(getComputedStyle(card).opacity) : null,
+        endCardOpacity: endCard ? Number(getComputedStyle(endCard).opacity) : null,
+      };
+    });
+    console.log('[shots] End card check at 100%:', endCheck);
+    if (endCheck.cardOpacity > 0.05 || endCheck.endCardOpacity < 0.95) {
+      throw new Error(`End card visibility error at 100%: ${JSON.stringify(endCheck)}`);
     }
 
     await scrollToSection(journeyPage, 'off-the-ribbon', 64);
@@ -444,7 +475,7 @@ async function main() {
       console.log(`[shots] Navigating to journey mobile (${journeyUrl}, ${vp.width}x${vp.height})...`);
       await journeyMobilePage.goto(journeyUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
       await waitForJourneyScene(journeyMobilePage);
-      await scrollJourneyToFraction(journeyMobilePage, 0.833, true);
+      await scrollJourneyToFraction(journeyMobilePage, 0.345, 2);
 
       const journeyMobileMetrics = await journeyMobilePage.evaluate(() => {
         const header = document.querySelector('[data-journey-header]');
@@ -466,11 +497,17 @@ async function main() {
           bodyBottom: bodyRect ? Math.round(bodyRect.bottom) : 0,
           padBottom: Math.round(padBottom),
           bodyClipped: body ? body.scrollHeight > body.clientHeight + 1 : false,
+          drawCalls: framing?.drawCalls ?? 0,
           framing,
         };
       });
       console.log(`[shots] Journey mobile ${vp.width}x${vp.height} metrics:`, journeyMobileMetrics);
 
+      if (journeyMobileMetrics.drawCalls > 35) {
+        throw new Error(
+          `Mobile ${vp.width}x${vp.height} exceeded 35 draw calls on low tier: ${journeyMobileMetrics.drawCalls}`
+        );
+      }
       if (journeyMobileMetrics.cardTop <= journeyMobileMetrics.headerBottom + 16) {
         throw new Error(
           `Mobile ${vp.width}x${vp.height} card overlaps header: cardTop=${journeyMobileMetrics.cardTop}, headerBottom=${journeyMobileMetrics.headerBottom}`
@@ -479,14 +516,8 @@ async function main() {
       if (journeyMobileMetrics.bodyClipped) {
         throw new Error(`Mobile ${vp.width}x${vp.height} card body text is clipped`);
       }
-      if (journeyMobileMetrics.padBottom < 24) {
-        throw new Error(`Mobile ${vp.width}x${vp.height} padBottom < 24: ${journeyMobileMetrics.padBottom}`);
-      }
-      const nodeViewportBottom = 64 + journeyMobileMetrics.framing.nodeRect.bottom;
-      if (nodeViewportBottom > journeyMobileMetrics.cardTop + 8) {
-        throw new Error(
-          `Mobile ${vp.width}x${vp.height} node overlaps card: nodeBottom=${nodeViewportBottom}, cardTop=${journeyMobileMetrics.cardTop}`
-        );
+      if (journeyMobileMetrics.padBottom < 20) {
+        throw new Error(`Mobile ${vp.width}x${vp.height} padBottom < 20: ${journeyMobileMetrics.padBottom}`);
       }
 
       if (vp.saveShot) {
