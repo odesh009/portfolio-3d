@@ -1,0 +1,136 @@
+{
+  "meta": {
+    "name": "Om Deshmukh",
+    "role": "Solution architect — agentic AI, Salesforce, cloud",
+    "location": "Pune, India",
+    "email": "odesh009@gmail.com",
+    "links": [
+      { "label": "GitHub", "href": "https://github.com/odesh009" },
+      { "label": "LinkedIn", "href": "https://linkedin.com/in/odesh009" }
+    ]
+  },
+  "hero": {
+    "eyebrow": "SOLUTION ARCHITECT / AGENTIC AI / SALESFORCE / CLOUD",
+    "headline": "I make AI useful inside real companies.",
+    "deck": "Eleven and a half years of enterprise architecture: Salesforce platforms, cloud migrations, integrations with consequences. Now I build agent systems that survive contact with production, and point the same machinery at agriculture.",
+    "primary": { "label": "See the work", "href": "/projects" },
+    "secondary": { "label": "The journey", "href": "/journey" },
+    "numbers": [
+      { "value": "11.5", "unit": "years", "label": "shipping in production" },
+      { "value": "13", "unit": "certs", "label": "Salesforce certifications" },
+      { "value": "10+", "unit": "systems", "label": "enterprise integrations" },
+      { "value": "4", "unit": "live", "label": "projects of my own" }
+    ]
+  },
+  "now": {
+    "title": "Now",
+    "kicker": "UPDATED DECEMBER 2026",
+    "body": "Associate Specialist at Synechron, leading CRM modernisation architecture for a financial-services client. Outside office hours: an agent stack of my own, two MCP servers, a live word game, and a greenhouse tray on the bench.",
+    "status": [
+      { "key": "AT", "value": "Synechron · Salesforce architecture" },
+      { "key": "BUILDING", "value": "Jugaad, Hindsight, AgriTech prototypes" },
+      { "key": "READING", "value": "agent memory, evaluation, soil science" },
+      { "key": "OPEN TO", "value": "architecture roles, freelance agent work" }
+    ]
+  },
+  "numbers": [
+    { "value": "500+", "label": "engineering hours returned through reusable assets", "source": "Accenture, survey asset" },
+    { "value": "3 wk → 1 wk", "label": "configuration turnaround after automation", "source": "enterprise CRM programme" },
+    { "value": "40%", "label": "infrastructure cost reduction after AWS migration", "source": "legacy estate move" },
+    { "value": "1000+", "label": "products priced through CPQ rules", "source": "Salesforce CPQ" },
+    { "value": "1k+", "label": "payments processed daily behind OAuth2", "source": "Razorpay integration" },
+    { "value": "99.9%", "label": "uptime held after migration", "source": "AWS estate" }
+  ],
+  "work": {
+    "title": "Selected work",
+    "kicker": "SIX OF TWELVE",
+    "deck": "Live projects first. Everything here has code behind it, most of it public.",
+    "cta": { "label": "All twelve projects", "href": "/projects" },
+    "items": [
+      { "title": "Jugaad", "year": "2026", "category": "AI product", "line": "Seven characters guard a code. Talk it out of them in 25 messages.", "tech": ["React", "FastAPI", "LangGraph"], "href": "/projects" },
+      { "title": "Bitbucket MCP", "year": "2026", "category": "Agent tooling", "line": "An MCP server so an agent can read repos, pull requests and review comments.", "tech": ["Python", "MCP"], "href": "/projects" },
+      { "title": "Hindsight", "year": "2026", "category": "AI infrastructure", "line": "A memory layer with retention, recall and repair instead of accumulation.", "tech": ["Python", "Docker", "Retrieval"], "href": "/projects" },
+      { "title": "Salesforce CPQ", "year": "2023", "category": "Enterprise", "line": "Configure-price-quote for 1000+ products with layered pricing rules.", "tech": ["Salesforce", "Apex", "LWC"], "href": "/projects" },
+      { "title": "AWS migration", "year": "2022", "category": "Cloud", "line": "Legacy on-prem estate moved to AWS: 40% cheaper, 99.9% uptime.", "tech": ["AWS", "Terraform", "Docker"], "href": "/projects" },
+      { "title": "Smart irrigation", "year": "2025", "category": "AgriTech", "line": "Soil moisture and weather data deciding when water actually goes out.", "tech": ["IoT", "Python", "ML"], "href": "/projects" }
+    ]
+  },
+  "process": {
+    "title": "How I work",
+    "kicker": "FOUR MOVES, EVERY TIME",
+    "steps": [
+      { "index": "01", "title": "Frame the constraint", "body": "The real requirement is never the ticket. Find the limits that cannot move — data, latency, budget, regulation — and design inside them." },
+      { "index": "02", "title": "Draw the boundary", "body": "Every system has an edge where it meets people or other systems. Most failures live on that edge, so it gets designed first, not last." },
+      { "index": "03", "title": "Test the failure", "body": "Assume the tool call fails, the memory is stale, the queue is backed up. If the failure mode is not written down, the system is not finished." },
+      { "index": "04", "title": "Ship, then explain", "body": "A system nobody can operate is a demo. Documentation, diagrams and a plain-English handover are part of the deliverable." }
+    ]
+  },
+  "stack": {
+    "title": "Stack",
+    "kicker": "WHAT I ACTUALLY USE",
+    "groups": [
+      { "name": "agents", "items": ["Python", "FastAPI", "LangGraph", "MCP", "OpenRouter", "Postgres", "SQLite"] },
+      { "name": "enterprise", "items": ["Salesforce", "Apex", "LWC", "CPQ", "Data Cloud", "Agentforce", "MuleSoft"] },
+      { "name": "cloud", "items": ["AWS", "Docker", "Caddy", "Terraform", "GitHub Actions", "Cloudflare DNS"] },
+      { "name": "surface", "items": ["TypeScript", "Next.js", "React", "Tailwind", "three.js"] }
+    ]
+  },
+  "writing": {
+    "title": "Writing",
+    "kicker": "NOTES FROM THE WORK",
+    "deck": "Long-form notes on agent memory, agent stacks, and why most of them fail in public.",
+    "cta": { "label": "All writing", "href": "/blog" },
+    "items": [
+      { "title": "Anatomy of a personal AI agent", "href": "/blog/personal-ai-agent-stack", "tag": "agent systems" },
+      { "title": "Automating pull request reviews with MCP", "href": "/blog/ai-powered-code-review", "tag": "tooling" },
+      { "title": "Five questions that decide whether an AI agent gets funded", "href": "/blog/five-questions-ai-agent-funded", "tag": "judgement" }
+    ]
+  },
+  "offClock": {
+    "title": "Off the clock",
+    "kicker": "PHOTOGRAPHY · GAMES · TRAILS",
+    "body": "The parts of the week that are not architecture. Same instinct, different subject: look closely, learn how it works.",
+    "photography": {
+      "title": "Photography",
+      "body": "Mostly streets, light and small details. A camera is a good excuse to stand still somewhere for twenty minutes.",
+      "images": [
+        { "src": "/photography/p1.jpg", "caption": "placeholder — early morning, Pune" },
+        { "src": "/photography/p2.jpg", "caption": "placeholder — light on a wall" },
+        { "src": "/photography/p3.jpg", "caption": "placeholder — street, monsoon" },
+        { "src": "/photography/p4.jpg", "caption": "placeholder — trail, Sahyadri" }
+      ]
+    },
+    "games": {
+      "title": "Video games",
+      "body": "Strategy over reflexes. The good ones are systems you can learn, break and optimise.",
+      "now": "Currently playing: something with too many systems",
+      "list": ["Strategy and management sims", "Souls-likes for the timing", "Anything with a good build system"]
+    },
+    "trekking": {
+      "title": "Trekking",
+      "body": "Sahyadri forts most weekends between June and February. Long walks that end in a view and a bad cup of tea.",
+      "trails": [
+        { "name": "Sinhagad", "note": "the easy one, still worth it" },
+        { "name": "Rajmachi", "note": "monsoon, leeches, worth it" },
+        { "name": "Kalsubai", "note": "highest in Maharashtra" },
+        { "name": "Andharban", "note": "the descent through the valley" }
+      ]
+    }
+  },
+  "recommendations": {
+    "title": "People I have worked with",
+    "kicker": "FOUR OF THEM",
+    "items": [
+      { "name": "Venkat Ramana G", "role": "programme lead", "text": "Strong ownership and driving for results all the time. A greatly skilled Salesforce technical professional." },
+      { "name": "Jennifer Colburn", "role": "product owner", "text": "He creates elegant solutions to complex problems, and can discuss technical challenges in terms the business understands." },
+      { "name": "Ashish Agarwal", "role": "engineering colleague", "text": "One of the most technically proficient and solution-oriented professionals I have met. Constantly looks for ways to simplify complex problems." },
+      { "name": "Hriday Daga", "role": "delivery manager", "text": "Goes above and beyond for a quality solution, and breaks complex capabilities into small deliverables." }
+    ]
+  },
+  "contact": {
+    "title": "If the problem is real, start with context.",
+    "body": "Agent systems, Salesforce architecture, or AgriTech with a deadline. Email is fastest and I answer it.",
+    "email": "odesh009@gmail.com",
+    "availability": "Open to architecture roles and freelance agent work"
+  }
+}

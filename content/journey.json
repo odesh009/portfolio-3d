@@ -1,0 +1,125 @@
+{
+  "meta": {
+    "title": "The journey",
+    "standfirst": "Hardware, then Java, then Salesforce, then architecture, then agents. Sixteen years, one instinct: find out how the thing underneath actually works.",
+    "note": "Draft — every event below is drawn from the résumé and public work; years and wording get corrected by Om before launch.",
+    "end": {
+      "title": "Now",
+      "body": "Agent systems, enterprise architecture, and a greenhouse tray on the bench.",
+      "href": "/projects",
+      "label": "See the work"
+    }
+  },
+  "events": [
+    {
+      "id": "hardware",
+      "year": "2009",
+      "title": "Opened the first machine",
+      "place": "Pune, India",
+      "body": "A hardware and networking engineer by training: motherboards, cabling, servers, the unglamorous layer everything else stands on. Learned that every system is a set of constraints you can trace.",
+      "tag": "hardware",
+      "milestone": false
+    },
+    {
+      "id": "java",
+      "year": "2012",
+      "title": "Wrote software instead of fixing it",
+      "place": "Pune, India",
+      "body": "Java, objects, interfaces, and the first real sense that code is a design material rather than a syntax exercise.",
+      "tag": "software",
+      "milestone": false
+    },
+    {
+      "id": "salesforce",
+      "year": "2015",
+      "title": "Moved onto the platform",
+      "place": "Pune, India",
+      "body": "Salesforce: Apex, Lightning, CPQ. Enterprise software where the constraint is a business process, not a compiler.",
+      "tag": "salesforce",
+      "milestone": true
+    },
+    {
+      "id": "melbourne",
+      "year": "2017",
+      "title": "Delivered from Melbourne",
+      "place": "Melbourne, Australia",
+      "body": "Infosys, on-site. Learned how much of architecture is really translation between people who each hold half the requirement.",
+      "tag": "travel",
+      "milestone": false
+    },
+    {
+      "id": "survey-asset",
+      "year": "2019",
+      "title": "Built one asset, used it ten times",
+      "place": "Pune, India",
+      "body": "A reusable survey asset for Accenture, reused across ten projects. Around five hundred hours of engineering capacity returned to the teams. The lesson stuck: leverage beats heroics.",
+      "tag": "enterprise",
+      "milestone": true
+    },
+    {
+      "id": "aws",
+      "year": "2022",
+      "title": "Moved an estate to the cloud",
+      "place": "Pune, India",
+      "body": "Legacy systems to AWS with Terraform and containers: forty percent cheaper, ninety-nine point nine percent uptime. Learned what breaks when infrastructure becomes code.",
+      "tag": "cloud",
+      "milestone": true
+    },
+    {
+      "id": "architect",
+      "year": "2023",
+      "title": "Application Architect",
+      "place": "Pune, India",
+      "body": "The thirteenth certification, and the year the work stopped being features and became boundaries, data models and failure modes.",
+      "tag": "certification",
+      "milestone": false
+    },
+    {
+      "id": "agentforce",
+      "year": "2024",
+      "title": "First agents in production",
+      "place": "CloudSense",
+      "body": "Agents in Agentforce to automate a basket journey, plus the utility bridges that saved a sprint's worth of points every cycle. The first time a system decided something on its own.",
+      "tag": "agents",
+      "milestone": true
+    },
+    {
+      "id": "synechron",
+      "year": "2025",
+      "title": "Architecture at Synechron",
+      "place": "Pune, India",
+      "body": "Associate Specialist, leading CRM modernisation for a financial-services client: architecture strategy, Data Cloud, integrations, and the governance that keeps them honest.",
+      "tag": "career",
+      "milestone": true
+    },
+    {
+      "id": "own-agents",
+      "year": "2026",
+      "title": "Agents of my own",
+      "place": "Pune, India",
+      "body": "Jugaad live, two MCP servers shipped, a memory layer with retention and repair, and a small agent stack that runs my own desk. Then the pivot to soil: AgriTech prototypes on the bench.",
+      "tag": "agents",
+      "milestone": true
+    }
+  ],
+  "trails": [
+    {
+      "id": "photography",
+      "title": "Photography",
+      "body": "Street light, small details, twenty minutes standing still.",
+      "from": "2016"
+    },
+    {
+      "id": "games",
+      "title": "Video games",
+      "body": "Strategy and systems: the good ones are machines you can learn and break.",
+      "from": "2005"
+    },
+    {
+      "id": "trekking",
+      "title": "Trekking",
+      "body": "Sahyadri forts most weekends between June and February.",
+      "from": "2014"
+    }
+  ]
+}
