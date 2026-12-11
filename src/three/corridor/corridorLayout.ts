@@ -11,8 +11,9 @@ export const BAY_WIDTH = 4.2;
 export const BAY_HEIGHT = 3.4;
 export const BAY_DEPTH = 3.0;
 
-export const CAMERA_EYE_HEIGHT = 1.55;
+export const CAMERA_EYE_HEIGHT = 1.34;
 export const CAMERA_Z_MAX = 30.0;
+export const CORRIDOR_LATERAL_OFFSET = -0.9;
 
 export interface BaySpec {
   index: number;
@@ -35,8 +36,8 @@ export const BAY_SPECS: BaySpec[] = [
     bayZ: 3.6,
     plateauCenter: 0.055,
     accent: 'graphite',
-    lightColor: '#B8CEF0',
-    lightIntensity: 17.0,
+    lightColor: '#C4D7F5',
+    lightIntensity: 42.0,
   },
   {
     index: 1,
@@ -46,8 +47,8 @@ export const BAY_SPECS: BaySpec[] = [
     bayZ: 8.6,
     plateauCenter: 0.2,
     accent: 'graphite',
-    lightColor: '#CBEAD8',
-    lightIntensity: 16.5,
+    lightColor: '#D0EDDC',
+    lightIntensity: 41.0,
   },
   {
     index: 2,
@@ -57,8 +58,8 @@ export const BAY_SPECS: BaySpec[] = [
     bayZ: 13.6,
     plateauCenter: 0.345,
     accent: 'copper',
-    lightColor: '#B8CCF4',
-    lightIntensity: 18.0,
+    lightColor: '#DFB695',
+    lightIntensity: 44.0,
   },
   {
     index: 3,
@@ -68,8 +69,8 @@ export const BAY_SPECS: BaySpec[] = [
     bayZ: 18.6,
     plateauCenter: 0.49,
     accent: 'copper',
-    lightColor: '#E59C68',
-    lightIntensity: 18.5,
+    lightColor: '#E8A878',
+    lightIntensity: 45.0,
   },
   {
     index: 4,
@@ -79,8 +80,8 @@ export const BAY_SPECS: BaySpec[] = [
     bayZ: 23.6,
     plateauCenter: 0.635,
     accent: 'copper',
-    lightColor: '#48B8B2',
-    lightIntensity: 19.0,
+    lightColor: '#66C8C2',
+    lightIntensity: 46.0,
   },
   {
     index: 5,
@@ -90,8 +91,8 @@ export const BAY_SPECS: BaySpec[] = [
     bayZ: 28.6,
     plateauCenter: 0.78,
     accent: 'copper',
-    lightColor: '#DF8A52',
-    lightIntensity: 18.5,
+    lightColor: '#E49B68',
+    lightIntensity: 45.0,
   },
   {
     index: 6,
@@ -101,8 +102,8 @@ export const BAY_SPECS: BaySpec[] = [
     bayZ: 33.6,
     plateauCenter: 0.925,
     accent: 'green',
-    lightColor: '#7BE8AB',
-    lightIntensity: 19.0,
+    lightColor: '#88EAB4',
+    lightIntensity: 44.0,
   },
 ];
 
@@ -180,8 +181,8 @@ const _lookAt = new THREE.Vector3();
 
 /**
  * Computes deterministic corridor camera pose from raw scroll progress (0..1).
- * Walks z = 0..30 at eye height 1.55 with ±1.1 lateral sway, gentle vertical dip,
- * and ~22° turn into each bay recess.
+ * Walks z = 0..30 at lower eye height (1.34m) with a 0.9m lateral offset from
+ * corridor centre so one wall stays close to the frame, turning cleanly into each bay.
  */
 export function computeCorridorCameraPose(
   raw: number,
@@ -192,7 +193,7 @@ export function computeCorridorCameraPose(
   const u = mapScrollToCorridorU(raw);
   const zCam = u * CAMERA_Z_MAX;
 
-  let swayX = 0;
+  let swayX = CORRIDOR_LATERAL_OFFSET;
   let dipY = 0;
   let yawRad = 0;
   let activeBayIndex = 0;
@@ -209,21 +210,29 @@ export function computeCorridorCameraPose(
       activeBayIndex = i;
     }
 
-    // Slight lateral sway toward active bay (±1.1) and ~22 deg turn into recess
-    swayX += bay.side * 1.1 * weight;
-    dipY += -0.07 * weight;
-    const targetDeg = isMobile ? 31.0 : bay.side === 1 ? 29.0 : 23.5;
-    yawRad += bay.side * THREE.MathUtils.degToRad(targetDeg) * weight;
+    if (isMobile) {
+      // Shift laterally toward corridor center/opposite side in portrait and aim at bay center so the hero prop sits cleanly centered above the card
+      const mobileBayX = -bay.side * 0.15;
+      swayX += (mobileBayX - CORRIDOR_LATERAL_OFFSET) * weight;
+      dipY += -0.02 * weight;
+      yawRad += bay.side * THREE.MathUtils.degToRad(46.0) * weight;
+    } else {
+      const desktopBayX = bay.side === 1 ? 0.60 : -1.0;
+      swayX += (desktopBayX - CORRIDOR_LATERAL_OFFSET) * weight;
+      dipY += -0.04 * weight;
+      const targetDeg = bay.side === 1 ? 55.0 : 27.5;
+      yawRad += bay.side * THREE.MathUtils.degToRad(targetDeg) * weight;
+    }
   }
 
   const eyeY = CAMERA_EYE_HEIGHT + dipY;
-  const mobileBackOffset = isMobile ? -0.45 * Math.min(1, Math.abs(yawRad) / THREE.MathUtils.degToRad(24)) : 0;
+  const turnStrength = Math.min(1, Math.abs(yawRad) / THREE.MathUtils.degToRad(24));
+  const mobileBackOffset = isMobile ? -0.45 * turnStrength : 0;
   outPos.set(swayX, eyeY, zCam + mobileBackOffset);
 
-  // Pitch slightly down inside bays; on mobile pitch further down so diorama frames in upper band above bottom card
-  const turnStrength = Math.min(1, Math.abs(yawRad) / THREE.MathUtils.degToRad(22));
+  // Pitch slightly down inside bays; on mobile pitch further down so the diorama sits above the bottom card
   const pitchRad = THREE.MathUtils.degToRad(
-    THREE.MathUtils.lerp(-1.5, isMobile ? -11.0 : -3.8, turnStrength)
+    THREE.MathUtils.lerp(-1.2, isMobile ? -17.5 : -3.5, turnStrength)
   );
   const cosP = Math.cos(pitchRad);
   const fx = Math.sin(yawRad) * cosP;

@@ -9,23 +9,22 @@ export interface LogWallProps {
   rotation?: [number, number, number];
 }
 
-export function LogWall({ position, rotation }: LogWallProps) {
-  const parts = useMemo<ColoredGeometryPart[]>(
-    () => [
-      {
-        geometry: rbox(1.12, 0.72, 0.032, 0.008),
-        color: PROP_TOKENS.surface,
-        position: [0, 0, -0.016],
-      },
-      {
-        geometry: rbox(1.16, 0.022, 0.038, 0.004),
-        color: PROP_TOKENS.copper,
-        position: [0, -0.37, -0.014],
-      },
-    ],
-    []
-  );
+export function getLogWallParts(): ColoredGeometryPart[] {
+  return [
+    {
+      geometry: rbox(1.12, 0.72, 0.032, 0.008),
+      color: PROP_TOKENS.surface,
+      position: [0, 0, -0.016],
+    },
+    {
+      geometry: rbox(1.16, 0.022, 0.038, 0.004),
+      color: PROP_TOKENS.copper,
+      position: [0, -0.37, -0.014],
+    },
+  ];
+}
 
+export function LogWallScreen({ position, rotation }: LogWallProps) {
   const logTex = useMemo(
     () =>
       createCanvasTexture(512, 320, (ctx, w, h) => {
@@ -58,11 +57,21 @@ export function LogWall({ position, rotation }: LogWallProps) {
 
   return (
     <group position={position} rotation={rotation}>
-      <MergedPartsMesh parts={parts} roughness={0.45} metalness={0.3} />
       <mesh position={[0, 0, 0.002]}>
         <planeGeometry args={[1.06, 0.66]} />
         <meshStandardMaterial map={logTex} emissiveMap={logTex} emissive="#FFFFFF" emissiveIntensity={0.62} roughness={0.2} />
       </mesh>
+    </group>
+  );
+}
+
+export function LogWall({ position, rotation }: LogWallProps) {
+  const parts = useMemo(() => getLogWallParts(), []);
+
+  return (
+    <group position={position} rotation={rotation}>
+      <MergedPartsMesh parts={parts} roughness={0.45} metalness={0.3} />
+      <LogWallScreen />
     </group>
   );
 }

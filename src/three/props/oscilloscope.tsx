@@ -10,42 +10,42 @@ export interface OscilloscopeProps {
   rotation?: [number, number, number];
 }
 
-export function Oscilloscope({ position, rotation }: OscilloscopeProps) {
-  const parts = useMemo<ColoredGeometryPart[]>(() => {
-    const out: ColoredGeometryPart[] = [
-      // Main boxy enclosure
-      {
-        geometry: rbox(0.36, 0.24, 0.34, 0.012),
-        color: PROP_TOKENS.chassisLight,
-        position: [0, 0.125, 0],
-      },
-      // Top carry handle
-      {
-        geometry: rbox(0.20, 0.02, 0.024, 0.005),
-        color: PROP_TOKENS.graphite,
-        position: [0, 0.255, 0],
-      },
-      // CRT screen bezel on left side
-      {
-        geometry: rbox(0.18, 0.15, 0.02, 0.006),
-        color: PROP_TOKENS.surface,
-        position: [-0.065, 0.135, 0.165],
-      },
-    ];
-    // Rotary control knobs on right face
-    for (let r = 0; r < 2; r++) {
-      for (let c = 0; c < 2; c++) {
-        out.push({
-          geometry: new THREE.CylinderGeometry(0.016, 0.018, 0.018, 12),
-          color: r === 0 && c === 0 ? PROP_TOKENS.copper : PROP_TOKENS.metal,
-          position: [0.08 + c * 0.05, 0.09 + r * 0.065, 0.174],
-          rotation: [Math.PI / 2, 0, 0],
-        });
-      }
+export function getOscilloscopeParts(): ColoredGeometryPart[] {
+  const out: ColoredGeometryPart[] = [
+    // Main boxy enclosure
+    {
+      geometry: rbox(0.36, 0.24, 0.34, 0.012),
+      color: PROP_TOKENS.chassisLight,
+      position: [0, 0.125, 0],
+    },
+    // Top carry handle
+    {
+      geometry: rbox(0.20, 0.02, 0.024, 0.005),
+      color: PROP_TOKENS.graphite,
+      position: [0, 0.255, 0],
+    },
+    // CRT screen bezel on left side
+    {
+      geometry: rbox(0.18, 0.15, 0.02, 0.006),
+      color: PROP_TOKENS.surface,
+      position: [-0.065, 0.135, 0.165],
+    },
+  ];
+  // Rotary control knobs on right face
+  for (let r = 0; r < 2; r++) {
+    for (let c = 0; c < 2; c++) {
+      out.push({
+        geometry: new THREE.CylinderGeometry(0.016, 0.018, 0.018, 12),
+        color: r === 0 && c === 0 ? PROP_TOKENS.copper : PROP_TOKENS.metal,
+        position: [0.08 + c * 0.05, 0.09 + r * 0.065, 0.174],
+        rotation: [Math.PI / 2, 0, 0],
+      });
     }
-    return out;
-  }, []);
+  }
+  return out;
+}
 
+export function OscilloscopeScreen({ position, rotation }: OscilloscopeProps) {
   const waveTex = useMemo(
     () =>
       createCanvasTexture(256, 192, (ctx, w, h) => {
@@ -95,7 +95,6 @@ export function Oscilloscope({ position, rotation }: OscilloscopeProps) {
 
   return (
     <group position={position} rotation={rotation}>
-      <MergedPartsMesh parts={parts} roughness={0.48} metalness={0.25} />
       <mesh position={[-0.065, 0.135, 0.176]}>
         <planeGeometry args={[0.155, 0.125]} />
         <meshStandardMaterial
@@ -106,6 +105,17 @@ export function Oscilloscope({ position, rotation }: OscilloscopeProps) {
           roughness={0.2}
         />
       </mesh>
+    </group>
+  );
+}
+
+export function Oscilloscope({ position, rotation }: OscilloscopeProps) {
+  const parts = useMemo(() => getOscilloscopeParts(), []);
+
+  return (
+    <group position={position} rotation={rotation}>
+      <MergedPartsMesh parts={parts} roughness={0.48} metalness={0.25} />
+      <OscilloscopeScreen />
     </group>
   );
 }

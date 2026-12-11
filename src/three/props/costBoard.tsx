@@ -9,23 +9,22 @@ export interface CostBoardProps {
   rotation?: [number, number, number];
 }
 
-export function CostBoard({ position, rotation }: CostBoardProps) {
-  const parts = useMemo<ColoredGeometryPart[]>(
-    () => [
-      {
-        geometry: rbox(1.18, 0.66, 0.036, 0.008),
-        color: PROP_TOKENS.surface2,
-        position: [0, 0, -0.018],
-      },
-      {
-        geometry: rbox(1.22, 0.03, 0.044, 0.004),
-        color: PROP_TOKENS.copper,
-        position: [0, -0.345, -0.014],
-      },
-    ],
-    []
-  );
+export function getCostBoardParts(): ColoredGeometryPart[] {
+  return [
+    {
+      geometry: rbox(1.18, 0.66, 0.036, 0.008),
+      color: PROP_TOKENS.surface2,
+      position: [0, 0, -0.018],
+    },
+    {
+      geometry: rbox(1.22, 0.03, 0.044, 0.004),
+      color: PROP_TOKENS.copper,
+      position: [0, -0.345, -0.014],
+    },
+  ];
+}
 
+export function CostBoardScreen({ position, rotation }: CostBoardProps) {
   const dashTex = useMemo(
     () =>
       createCanvasTexture(512, 288, (ctx, w, h) => {
@@ -57,11 +56,21 @@ export function CostBoard({ position, rotation }: CostBoardProps) {
 
   return (
     <group position={position} rotation={rotation}>
-      <MergedPartsMesh parts={parts} roughness={0.45} metalness={0.3} />
       <mesh position={[0, 0, 0.002]}>
         <planeGeometry args={[1.12, 0.60]} />
         <meshStandardMaterial map={dashTex} emissiveMap={dashTex} emissive="#FFFFFF" emissiveIntensity={0.55} roughness={0.22} />
       </mesh>
+    </group>
+  );
+}
+
+export function CostBoard({ position, rotation }: CostBoardProps) {
+  const parts = useMemo(() => getCostBoardParts(), []);
+
+  return (
+    <group position={position} rotation={rotation}>
+      <MergedPartsMesh parts={parts} roughness={0.45} metalness={0.3} />
+      <CostBoardScreen />
     </group>
   );
 }

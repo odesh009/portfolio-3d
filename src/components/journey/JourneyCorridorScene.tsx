@@ -373,7 +373,7 @@ export default function JourneyCorridorScene({
       frameloop={paused ? 'never' : 'always'}
       shadows={false}
       camera={{
-        position: [-1.1, 1.48, 0],
+        position: [-0.9, 1.3, 0],
         fov: isMobile ? 64 : 52,
         near: 0.1,
         far: 45,
@@ -382,7 +382,7 @@ export default function JourneyCorridorScene({
         gl.setClearColor(0x07080a, 1);
         gl.domElement.setAttribute('aria-hidden', 'true');
         gl.domElement.tabIndex = -1;
-        scene.fog = new THREE.FogExp2('#07080A', 0.06);
+        scene.fog = new THREE.FogExp2('#07080A', 0.045);
         gl.domElement.addEventListener(
           'webglcontextlost',
           (e) => {

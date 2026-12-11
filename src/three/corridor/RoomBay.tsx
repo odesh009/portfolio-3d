@@ -51,16 +51,16 @@ function createTitlePlateTexture(titleText: string, accentHex: string): THREE.Ca
     ctx.fillStyle = '#101216';
     ctx.fillRect(0, 0, w, h);
     ctx.strokeStyle = accentHex;
-    ctx.lineWidth = 4;
+    ctx.lineWidth = 5;
     ctx.strokeRect(4, 4, w - 8, h - 8);
 
     ctx.fillStyle = accentHex;
-    ctx.fillRect(18, 22, 6, h - 44);
+    ctx.fillRect(16, 20, 7, h - 40);
 
     ctx.fillStyle = '#ECEDEF';
-    ctx.font = '600 34px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.font = '600 38px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textBaseline = 'middle';
-    ctx.fillText(titleText.toUpperCase(), 40, h * 0.52);
+    ctx.fillText(titleText.toUpperCase(), 34, h * 0.52);
   });
 }
 
@@ -157,7 +157,7 @@ export function RoomBay({
   // Rotate local -Z outward into the bay recess: Right wall (side=-1) -> +PI/2; Left wall (side=+1) -> -PI/2
   const bayRotY = spec.side === -1 ? Math.PI / 2 : -Math.PI / 2;
   // Incoming camera arrives from local X = -spec.side * ...
-  const plateX = -spec.side * (BAY_WIDTH * 0.5 + 0.28);
+  const plateX = -spec.side * (BAY_WIDTH * 0.5 + 0.21);
 
   return (
     <group
@@ -169,9 +169,9 @@ export function RoomBay({
         <meshStandardMaterial vertexColors roughness={0.78} metalness={0.1} />
       </mesh>
 
-      {/* Brass number plate (01..07) and cut-in title plate on the near corridor pier */}
-      <mesh position={[plateX, 1.72, 0.02]}>
-        <planeGeometry args={[0.38, 0.24]} />
+      {/* Brass number plate (01..07) and scaled (~55%) cut-in title plate on the near corridor pier */}
+      <mesh position={[plateX, 1.60, 0.02]}>
+        <planeGeometry args={[0.22, 0.14]} />
         <meshStandardMaterial
           map={numberPlateTex}
           emissiveMap={numberPlateTex}
@@ -181,8 +181,8 @@ export function RoomBay({
           metalness={0.45}
         />
       </mesh>
-      <mesh position={[plateX, 1.38, 0.02]}>
-        <planeGeometry args={[0.72, 0.18]} />
+      <mesh position={[plateX, 1.44, 0.02]}>
+        <planeGeometry args={[0.40, 0.10]} />
         <meshStandardMaterial
           map={titlePlateTex}
           emissiveMap={titlePlateTex}
@@ -193,14 +193,14 @@ export function RoomBay({
         />
       </mesh>
 
-      {/* Room accent light matching room.light */}
+      {/* Room key light positioned forward-high so both bench tops and front prop faces read */}
       <pointLight
         ref={lightRef}
-        position={[0, 2.75, -1.15]}
+        position={[0, 2.52, -0.42]}
         color={spec.lightColor}
         intensity={0}
-        distance={10.5}
-        decay={1.35}
+        distance={12.0}
+        decay={1.25}
       />
 
       {/* Dense diorama subject group */}
@@ -208,6 +208,8 @@ export function RoomBay({
         <RoomDiorama
           roomId={room.id}
           side={spec.side}
+          camZ={spec.camZ}
+          currentCamZRef={currentCamZRef}
           isHighTier={isHighTier}
           reducedMotion={reducedMotion}
         />

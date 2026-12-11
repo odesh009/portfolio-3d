@@ -112,17 +112,17 @@
       "id": "farming",
       "index": "07",
       "year": "NEXT",
-      "title": "The rooftop bed",
-      "subtitle": "Circuits to soil, for real",
+      "title": "The grow room",
+      "subtitle": "Hydroponics, sensors and light",
       "place": "Pune",
       "accent": "green",
       "body": [
-        "Soil moisture probes, weather-driven irrigation, a drone flying a multispectral pass, and an agent that decides what to do about it. A plant is the cheapest feedback loop in engineering.",
-        "The prototypes are real. The claims stop where the demo does — and this room is still being built."
+        "Seven NFT channels on a steel rack, a reservoir, a pump on a timer and grow bars that run sixteen hours a day. No soil at all: the water carries the nutrients and the roots hang in the dark underneath.",
+        "It is the same questions as a server room, only greener — what is the pH, what is the EC, is the pump actually alive, and what happens when the power drops for an hour. The prototypes are real; the claims stop where the demo does."
       ],
-      "stat": { "value": "1", "label": "greenhouse tray on the bench, so far" },
-      "objects": ["raised planter", "soil probe", "sensor box", "greenhouse frame", "seedling trays", "drone", "water line", "weather mast"],
-      "light": "dawn — cool sky, warm low sun, green bounce"
+      "stat": { "value": "16h", "label": "of grow light a day, on a timer" },
+      "objects": ["NFT channels", "reservoir tank", "pump", "pH probe", "EC meter", "grow bars", "rockwool cubes", "oscillating fan", "timer box", "drain pipe"],
+      "light": "magenta-pink grow LED plus a cold white work light"
     }
   ],
   "trails": [
