@@ -15,6 +15,7 @@ import { RecommendationsSection } from '@/components/dossier/RecommendationsSect
 import { ContactSection } from '@/components/dossier/ContactSection';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/' },
   openGraph: {
     title: "From Circuits to Soil | Om Deshmukh's Journey",
     description: "A journey from IT engineering to AI-driven agriculture",
