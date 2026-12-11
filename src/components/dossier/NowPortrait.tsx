@@ -36,10 +36,12 @@ export function NowPortrait({ cutoutSrc, caption }: NowPortraitProps) {
             onError={() => setCutoutError(true)}
             className="relative z-[1] block w-full h-auto"
             style={{
+              transform: 'scale(1.06)',
+              transformOrigin: '50% 18%',
               maskImage:
-                'linear-gradient(to bottom, #000 0%, #000 58%, rgba(0,0,0,.55) 82%, transparent 100%)',
+                'linear-gradient(to bottom, #000 0%, #000 40%, rgba(0,0,0,.72) 62%, rgba(0,0,0,.28) 80%, transparent 88%)',
               WebkitMaskImage:
-                'linear-gradient(to bottom, #000 0%, #000 58%, rgba(0,0,0,.55) 82%, transparent 100%)',
+                'linear-gradient(to bottom, #000 0%, #000 40%, rgba(0,0,0,.72) 62%, rgba(0,0,0,.28) 80%, transparent 88%)',
             }}
           />
         </div>
