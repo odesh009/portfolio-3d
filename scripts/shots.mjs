@@ -108,12 +108,14 @@ async function waitForJourneyScene(page) {
     .waitForFunction(
       () => {
         const el = document.querySelector('[data-journey-calls]');
-        return el && Number(el.getAttribute('data-journey-calls') || '0') > 0;
+        const calls = el && Number(el.getAttribute('data-journey-calls') || '0');
+        const f = window.__journeyFraming;
+        return calls > 0 && Boolean(f?.guideLoaded);
       },
-      { timeout: 25_000 }
+      { timeout: 30_000 }
     )
     .catch(() => {
-      console.warn('[shots] Journey 3D scene did not report non-zero draw calls within 25s');
+      console.warn('[shots] Journey 3D scene / guide did not finish loading within 30s');
     });
   await page.waitForTimeout(1100);
 }
@@ -342,12 +344,15 @@ async function main() {
       const data = await journeyPage.evaluate(() => {
         const f = window.__journeyFraming;
         const card = document.querySelector('[data-journey-card]');
+        const guideLine = document.querySelector('[data-journey-guide-line]');
         const endCard = document.querySelector('[data-journey-end-card]');
         const counter = document.querySelector('[data-journey-counter]')?.textContent ?? '';
         const cardRect = card?.getBoundingClientRect();
         return {
           framing: f,
           counter,
+          guideLineText: guideLine?.textContent ?? '',
+          guideLineOpacity: guideLine ? Number(getComputedStyle(guideLine).opacity) : null,
           cardOpacity: card ? Number(getComputedStyle(card).opacity) : null,
           endCardOpacity: endCard ? Number(getComputedStyle(endCard).opacity) : null,
           cardRect: cardRect
@@ -362,8 +367,18 @@ async function main() {
       });
       const f = data.framing;
       console.log(
-        `[shots] Room 0${r + 1}: cam=(${f.cameraX}, ${f.cameraY}, ${f.cameraZ}) yaw=${f.cameraYawDeg}deg calls=${f.drawCalls} mounted=[${f.mountedBays.join(',')}] largestPropRect=${JSON.stringify(f.largestPropRect)} corridorBehind=${f.corridorBehindPct}% counter="${data.counter}"`
+        `[shots] Room 0${r + 1}: cam=(${f.cameraX}, ${f.cameraY}, ${f.cameraZ}) yaw=${f.cameraYawDeg}deg calls=${f.drawCalls} mounted=[${f.mountedBays.join(',')}] roomRect=${JSON.stringify(f.roomRect)} guideRect=${JSON.stringify(f.guideRect)} largestPropRect=${JSON.stringify(f.largestPropRect)} corridorBehind=${f.corridorBehindPct}% counter="${data.counter}" guideLine="${data.guideLineText.slice(0, 42)}..."`
       );
+      if (f.roomRect.widthPct < 40 || f.roomRect.widthPct > 55) {
+        throw new Error(
+          `Room 0${r + 1} widthPct (${f.roomRect.widthPct}%) outside required [40%, 55%]`
+        );
+      }
+      if (!data.guideLineText.startsWith('IN THIS ROOM — "') || (data.guideLineOpacity ?? 0) < 0.95) {
+        throw new Error(
+          `Room 0${r + 1} guide line missing or faded: text="${data.guideLineText}", opacity=${data.guideLineOpacity}`
+        );
+      }
       if (f.largestPropRect.centerXPct < 33.3 || f.largestPropRect.centerXPct > 66.7) {
         throw new Error(
           `Room 0${r + 1} largest prop centerX (${f.largestPropRect.centerXPct}%) outside middle third [33.3%, 66.7%]`

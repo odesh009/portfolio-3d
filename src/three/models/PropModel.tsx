@@ -5,6 +5,8 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 
+useGLTF.setDecoderPath('/draco/');
+
 export type PropName =
   | 'camera'
   | 'football'

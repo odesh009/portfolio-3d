@@ -12,9 +12,10 @@ export const BAY_HEIGHT = 3.4;
 export const BAY_DEPTH = 3.0;
 
 export const CAMERA_EYE_HEIGHT = 1.45;
-export const CAMERA_Z_START = 3.6;
-export const CAMERA_Z_MAX = 33.6;
+export const CAMERA_Z_START = 1.7;
+export const CAMERA_Z_MAX = 31.7;
 export const CORRIDOR_LATERAL_OFFSET = 0;
+export const BAY_PARKING_YAW_DEG = 66.0;
 
 export interface BaySpec {
   index: number;
@@ -33,7 +34,7 @@ export const BAY_SPECS: BaySpec[] = [
     index: 0,
     id: 'school',
     side: -1,
-    camZ: 3.6,
+    camZ: 1.7,
     bayZ: 3.6,
     plateauCenter: 0.055,
     accent: 'graphite',
@@ -44,7 +45,7 @@ export const BAY_SPECS: BaySpec[] = [
     index: 1,
     id: 'college',
     side: 1,
-    camZ: 8.6,
+    camZ: 6.7,
     bayZ: 8.6,
     plateauCenter: 0.2,
     accent: 'graphite',
@@ -55,7 +56,7 @@ export const BAY_SPECS: BaySpec[] = [
     index: 2,
     id: 'hardware',
     side: -1,
-    camZ: 13.6,
+    camZ: 11.7,
     bayZ: 13.6,
     plateauCenter: 0.345,
     accent: 'copper',
@@ -66,7 +67,7 @@ export const BAY_SPECS: BaySpec[] = [
     index: 3,
     id: 'coding',
     side: 1,
-    camZ: 18.6,
+    camZ: 16.7,
     bayZ: 18.6,
     plateauCenter: 0.49,
     accent: 'copper',
@@ -77,7 +78,7 @@ export const BAY_SPECS: BaySpec[] = [
     index: 4,
     id: 'cloud',
     side: -1,
-    camZ: 23.6,
+    camZ: 21.7,
     bayZ: 23.6,
     plateauCenter: 0.635,
     accent: 'copper',
@@ -88,7 +89,7 @@ export const BAY_SPECS: BaySpec[] = [
     index: 5,
     id: 'agents',
     side: 1,
-    camZ: 28.6,
+    camZ: 26.7,
     bayZ: 28.6,
     plateauCenter: 0.78,
     accent: 'copper',
@@ -99,7 +100,7 @@ export const BAY_SPECS: BaySpec[] = [
     index: 6,
     id: 'farming',
     side: -1,
-    camZ: 33.6,
+    camZ: 31.7,
     bayZ: 33.6,
     plateauCenter: 0.925,
     accent: 'green',
@@ -176,9 +177,9 @@ const _lookAt = new THREE.Vector3();
 
 /**
  * Computes deterministic corridor camera pose from raw scroll progress (0..1).
- * Walks z = 3.6..33.6 along the corridor centre line (x = 0) at eye height 1.45m,
- * parking square-on in front of each bay (0 lateral offset from bayZ, 10 deg off
- * perpendicular into the recess) and easing back to the corridor centre line between bays.
+ * Walks z = 1.7..31.7 along the corridor centre line (x = 0) at eye height 1.45m,
+ * parking three-quarter in front of each bay (camZ = bayZ - 1.9, +-66 deg yaw,
+ * 24 deg off the room axis) and easing back to the corridor centre line between bays.
  */
 export function computeCorridorCameraPose(
   raw: number,
@@ -186,7 +187,12 @@ export function computeCorridorCameraPose(
   outPos = _camPos,
   outLook = _lookAt,
   isUnder1100 = false
-): { yawDeg: number; activeBayIndex: number } {
+): {
+  yawDeg: number;
+  activeBayIndex: number;
+  activeBayWeight: number;
+  approachingBayIndex: number;
+} {
   const u = mapScrollToCorridorU(raw);
   const zCam = THREE.MathUtils.lerp(CAMERA_Z_START, CAMERA_Z_MAX, u);
 
@@ -208,16 +214,24 @@ export function computeCorridorCameraPose(
 
     const bayX = isMobile ? -bay.side * 1.8 : isUnder1100 ? -bay.side * 0.5 : -bay.side * 0.9;
     swayX += (bayX - CORRIDOR_LATERAL_OFFSET) * weight;
-    yawRad += bay.side * THREE.MathUtils.degToRad(80.0) * weight;
+    yawRad += bay.side * THREE.MathUtils.degToRad(BAY_PARKING_YAW_DEG) * weight;
+  }
+
+  let approachingBayIndex = BAY_SPECS.length - 1;
+  for (let i = 0; i < BAY_SPECS.length; i++) {
+    if (BAY_SPECS[i].camZ + 0.8 >= zCam) {
+      approachingBayIndex = i;
+      break;
+    }
   }
 
   const eyeY = CAMERA_EYE_HEIGHT;
-  const turnStrength = Math.min(1, Math.abs(yawRad) / THREE.MathUtils.degToRad(80.0));
+  const turnStrength = Math.min(1, Math.abs(yawRad) / THREE.MathUtils.degToRad(BAY_PARKING_YAW_DEG));
   outPos.set(swayX, eyeY, zCam);
 
-  // Pitch gently down inside bays; on mobile pitch further down so the diorama sits cleanly above the bottom card
+  // Pitch gently down inside bays; on mobile pitch further down so diorama + guide sit cleanly above the bottom card
   const pitchRad = THREE.MathUtils.degToRad(
-    THREE.MathUtils.lerp(-1.2, isMobile ? -15.0 : -3.0, turnStrength)
+    THREE.MathUtils.lerp(-1.2, isMobile ? -20.0 : -3.0, turnStrength)
   );
   const cosP = Math.cos(pitchRad);
   const fx = Math.sin(yawRad) * cosP;
@@ -229,6 +243,8 @@ export function computeCorridorCameraPose(
   return {
     yawDeg: THREE.MathUtils.radToDeg(yawRad),
     activeBayIndex,
+    activeBayWeight: Math.max(0, bestWeight),
+    approachingBayIndex,
   };
 }
 

@@ -555,6 +555,15 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                         {activeRoom.subtitle}
                       </p>
 
+                      {activeRoom.guide && (
+                        <p
+                          data-journey-guide-line
+                          className="mt-2 border-l-2 border-[#C97A46] pl-3 font-serif italic text-[18px] leading-[1.32] text-[var(--ink-70)] opacity-0 animate-[journeyFadeIn_200ms_ease-out_200ms_forwards] motion-reduce:opacity-100 motion-reduce:animate-none"
+                        >
+                          IN THIS ROOM — &quot;{activeRoom.guide}&quot;
+                        </p>
+                      )}
+
                       <div
                         data-journey-card-body
                         className="journey-card-body mt-2 md:mt-2.5 min-[1400px]:mt-3 space-y-1.5 md:space-y-2 min-[1400px]:space-y-2.5 text-[#A8ACB3]"
