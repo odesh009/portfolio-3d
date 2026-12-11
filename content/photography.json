@@ -10,7 +10,9 @@
       { "id": "beach", "src": "/photography/beach.jpg", "webp": "/photography/beach.webp", "ratio": "16:9", "alt": "A child running across pale sand in front of a turquoise sea", "caption": "The short sprint" },
       { "id": "ants", "src": "/photography/ants.jpg", "webp": "/photography/ants.webp", "ratio": "1:1", "alt": "Two red ants meeting on a white parapet", "caption": "Two ants, one conversation" },
       { "id": "insect", "src": "/photography/insect.jpg", "webp": "/photography/insect.webp", "ratio": "1:1", "alt": "A longhorn beetle backlit against a window", "caption": "Backlit on glass" },
-      { "id": "snail", "src": "/photography/snail.jpg", "webp": "/photography/snail.webp", "ratio": "1:1", "alt": "A banded snail crossing grey stone", "caption": "The slow lane" },
+      { "id": "snail", "src": "/photography/snail.jpg", "webp": "/photography/snail.webp", "ratio": "1:1", "alt": "A banded snail crossing grey granite, eyestalks out", "caption": "The slow lane, granite" },
+      { "id": "andharban", "src": "/photography/andharban.jpg", "webp": "/photography/andharban.webp", "ratio": "3:4", "alt": "A green ridge above Andharban falling away into cloud, a lone bare tree in front", "caption": "Andharban, the valley dropping into cloud" },
+      { "id": "tikona", "src": "/photography/tikona.jpg", "webp": "/photography/tikona.webp", "ratio": "4:5", "alt": "A wind-shaped tree on the Tikona ridge against a wide clouded sky", "caption": "Tikona, the tree that took the wind" },
       { "id": "trek", "src": "/photography/trek.jpg", "webp": "/photography/trek.webp", "ratio": "4:5", "alt": "A trekker facing the sun with arms open on a grass ridge", "caption": "The top of a Sunday" }
     ],
     "farming": {
