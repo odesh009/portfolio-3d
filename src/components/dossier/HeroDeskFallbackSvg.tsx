@@ -43,20 +43,26 @@ export function HeroDeskFallbackSvg() {
       {/* Lamp warm light cone */}
       <polygon points="154,138 232,248 134,242" fill="url(#lampBeam)" />
 
-      {/* Monitor stand & screen */}
-      <path d="M242 184 L254 178 L254 205 L242 211 Z" fill="#2A2E36" />
-      <path d="M204 118 L302 170 L302 224 L204 172 Z" fill="#121417" stroke="#333840" strokeWidth="1.5" />
-      <path d="M210 125 L296 171 L296 216 L210 170 Z" fill="#0B0C0E" />
-      {/* Screen telemetry lines */}
-      <line x1="218" y1="142" x2="262" y2="165" stroke="#43D98B" strokeWidth="2.5" strokeLinecap="round" />
-      <line x1="218" y1="152" x2="282" y2="186" stroke="#ECEDEF" strokeWidth="2" strokeOpacity="0.6" strokeLinecap="round" />
-      <line x1="218" y1="162" x2="270" y2="190" stroke="#C97A46" strokeWidth="2" strokeLinecap="round" />
-      <circle cx="284" cy="200" r="3" fill="#43D98B" />
+      {/* Dual monitors on one arm */}
+      <path d="M250 165 L258 161 L258 196 L250 200 Z" fill="#2A2E36" />
+      <path d="M188 122 L248 154 L248 202 L188 170 Z" fill="#121417" stroke="#333840" strokeWidth="1.5" />
+      <path d="M193 128 L243 155 L243 196 L193 169 Z" fill="#0B0C0E" />
+      <line x1="199" y1="142" x2="229" y2="158" stroke="#43D98B" strokeWidth="2" strokeLinecap="round" />
+      <line x1="199" y1="152" x2="236" y2="172" stroke="#ECEDEF" strokeWidth="1.8" strokeOpacity="0.6" strokeLinecap="round" />
+      <path d="M256 158 L316 190 L316 238 L256 206 Z" fill="#121417" stroke="#333840" strokeWidth="1.5" />
+      <path d="M261 164 L311 191 L311 232 L261 205 Z" fill="#0B0C0E" />
+      <circle cx="286" cy="198" r="7" stroke="#43D98B" strokeWidth="1.5" />
+      <line x1="270" y1="184" x2="302" y2="212" stroke="#6B8CFF" strokeWidth="1.5" />
 
-      {/* Laptop on right */}
-      <path d="M306 212 L348 190 L376 205 L334 227 Z" fill="#171A1E" stroke="#333840" strokeWidth="1" />
-      <path d="M348 190 L348 150 L378 166 L378 206 Z" fill="#121417" stroke="#333840" strokeWidth="1" />
-      <line x1="354" y1="162" x2="371" y2="171" stroke="#6B8CFF" strokeWidth="2" />
+      {/* Closed laptop on right */}
+      <path d="M312 212 L354 190 L382 205 L340 227 Z" fill="#171A1E" stroke="#333840" strokeWidth="1" />
+      <path d="M312 212 L340 227 L340 232 L312 217 Z" fill="#121417" stroke="#23262B" strokeWidth="1" />
+      <path d="M340 227 L382 205 L382 210 L340 232 Z" fill="#15181D" stroke="#23262B" strokeWidth="1" />
+
+      {/* Headphone stand on left */}
+      <ellipse cx="148" cy="222" rx="10" ry="5" fill="#23262B" stroke="#333840" strokeWidth="1" />
+      <line x1="148" y1="222" x2="148" y2="196" stroke="#6E7685" strokeWidth="2" />
+      <path d="M138 202 A10 10 0 0 1 158 202" stroke="#C97A46" strokeWidth="2" fill="none" />
 
       {/* Keyboard */}
       <path d="M222 232 L268 207 L290 219 L244 244 Z" fill="#23262B" stroke="#333840" strokeWidth="1" />

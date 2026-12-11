@@ -5,10 +5,34 @@ export interface SiteLink {
   href: string;
 }
 
+export interface HeroFigure {
+  label: string;
+  spec: string;
+}
+
 export interface HeroNumber {
   value: string;
   unit: string;
   label: string;
+}
+
+export interface CredentialTile {
+  value: string;
+  label: string;
+  detail: string;
+  action: string;
+}
+
+export interface CertGroup {
+  group: string;
+  items: string[];
+}
+
+export interface RoleItem {
+  period: string;
+  role: string;
+  org: string;
+  note: string;
 }
 
 export interface NowStatus {
@@ -89,11 +113,14 @@ export interface SiteContent {
     deck: string;
     primary: SiteLink;
     secondary: SiteLink;
+    figure: HeroFigure;
     numbers: HeroNumber[];
   };
   now: {
     title: string;
     kicker: string;
+    portraitCutout: string | null;
+    portraitCaption: string;
     body: string;
     status: NowStatus[];
   };
@@ -134,6 +161,15 @@ export interface SiteContent {
     kicker: string;
     body: string;
     items: OffClockItem[];
+  };
+  credentials: {
+    title: string;
+    kicker: string;
+    lead: string;
+    tiles: CredentialTile[];
+    certs: CertGroup[];
+    note: string;
+    roles: RoleItem[];
   };
   recommendations: {
     title: string;

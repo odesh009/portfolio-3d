@@ -5,7 +5,9 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { worldContent } from '@/lib/worldContent';
 import { ColoredGeometryPart, mergeColoredParts } from '@/three/Studio/geometryHelpers';
+import { createScreenTexture } from '@/three/Studio/studioTextures';
 import { preloadProp, PropModel } from '@/three/models/PropModel';
 
 preloadProp('keyboard');
@@ -65,81 +67,32 @@ function transformParts(
   });
 }
 
-function createHeroMonitorTexture(): THREE.CanvasTexture {
-  const width = 512;
-  const height = 320;
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
+function createDeskScreenTextures(): {
+  agentLogTex: THREE.CanvasTexture;
+  orgGraphTex: THREE.CanvasTexture;
+} {
+  const deskScreens = worldContent.stations[0]?.screens ?? [];
+  const agentLogScreen = deskScreens.find((s) => s.id === 'agent-log') ?? {
+    id: 'agent-log',
+    title: 'agent.log',
+    lines: [
+      'turn 04  tool_call  jira.search',
+      'turn 04  ok  12 issues',
+      'turn 05  recall  bank=hermes',
+      'turn 06  write  memory',
+      'status    retained',
+    ],
+  };
+  const orgGraphScreen = deskScreens.find((s) => s.id === 'salesforce') ?? {
+    id: 'salesforce',
+    title: 'org.graph',
+    lines: ['Sales Cloud', 'Service Cloud', 'Data Cloud', 'Agentforce'],
+  };
 
-  if (ctx) {
-    ctx.fillStyle = '#090B0E';
-    ctx.fillRect(0, 0, width, height);
-
-    // Subtle grid backdrop
-    ctx.strokeStyle = 'rgba(236, 237, 239, 0.04)';
-    ctx.lineWidth = 1;
-    for (let x = 32; x < width; x += 32) {
-      ctx.beginPath();
-      ctx.moveTo(x, 42);
-      ctx.lineTo(x, height);
-      ctx.stroke();
-    }
-
-    // Window bar
-    ctx.fillStyle = '#14171C';
-    ctx.fillRect(0, 0, width, 40);
-    ctx.strokeStyle = '#23262B';
-    ctx.beginPath();
-    ctx.moveTo(0, 40);
-    ctx.lineTo(width, 40);
-    ctx.stroke();
-
-    const dots = ['#C97A46', '#6B8CFF', '#43D98B'];
-    dots.forEach((c, i) => {
-      ctx.fillStyle = c;
-      ctx.beginPath();
-      ctx.arc(24 + i * 18, 20, 4.5, 0, Math.PI * 2);
-      ctx.fill();
-    });
-
-    ctx.fillStyle = '#71767E';
-    ctx.font = '600 15px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.fillText('AGENT STACK · LIVE', 88, 25);
-
-    // Telemetry lines
-    const lines = [
-      { text: '$ hindsight recall --scope prod', color: '#43D98B' },
-      { text: 'graph.nodes = 1482  edges = 4190', color: '#ECEDEF' },
-      { text: 'mcp.bitbucket · pr #142 reviewed', color: '#A8ACB3' },
-      { text: 'soil.moisture = 34.2% · valve ok', color: '#C97A46' },
-      { text: 'status: 4 systems nominal', color: '#43D98B' },
-    ];
-
-    ctx.font = '500 17px ui-monospace, SFMono-Regular, Menlo, monospace';
-    lines.forEach((line, idx) => {
-      const y = 72 + idx * 44;
-      if (idx === lines.length - 1) {
-        ctx.fillStyle = 'rgba(67, 217, 139, 0.12)';
-        ctx.fillRect(20, y - 22, width - 40, 32);
-      }
-      ctx.fillStyle = line.color;
-      ctx.fillText(line.text, 28, y);
-    });
-
-    // Bottom status rules
-    ctx.fillStyle = '#C97A46';
-    ctx.fillRect(28, height - 22, 92, 3);
-    ctx.fillStyle = '#43D98B';
-    ctx.fillRect(128, height - 22, 46, 3);
-  }
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  texture.needsUpdate = true;
-  return texture;
+  return {
+    agentLogTex: createScreenTexture(agentLogScreen),
+    orgGraphTex: createScreenTexture(orgGraphScreen),
+  };
 }
 
 function ProceduralKeyboard() {
@@ -274,10 +227,28 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
   const handleKeyboardError = useCallback(() => setKeyboardFailed(true), []);
   const handleCameraError = useCallback(() => setCameraFailed(true), []);
 
-  const screenTex = useMemo(() => createHeroMonitorTexture(), []);
+  const { agentLogTex, orgGraphTex } = useMemo(() => createDeskScreenTextures(), []);
 
-  // ~12 desk objects merged into 1 matte-dark draw call + 1 copper accent draw call + plant leaves + keycaps + screen + LEDs
+  // Desk objects merged into 1 matte-dark draw call + 1 copper accent draw call + plant leaves + keycaps + 2 screens + LEDs
   const staticDeskGeo = useMemo(() => {
+    const mainCableCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.05, 0.96, -0.39),
+      new THREE.Vector3(-0.05, 0.78, -0.43),
+      new THREE.Vector3(-0.05, 0.67, -0.505),
+      new THREE.Vector3(-0.04, 0.44, -0.515),
+      new THREE.Vector3(-0.02, 0.14, -0.49),
+    ]);
+    const leftMonitorCable = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.24, 0.96, -0.22),
+      new THREE.Vector3(-0.15, 0.96, -0.32),
+      new THREE.Vector3(-0.055, 0.96, -0.39),
+    ]);
+    const rightMonitorCable = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0.14, 0.96, -0.22),
+      new THREE.Vector3(0.05, 0.96, -0.32),
+      new THREE.Vector3(-0.045, 0.96, -0.39),
+    ]);
+
     const parts: ColoredGeometryPart[] = [
       // 1. Desk slab (dark graphite bevelled top)
       {
@@ -302,43 +273,98 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
         color: DESK_TOKENS.ground,
         position: [-0.02, 0.692, 0.14],
       },
-      // 4. Primary monitor (stand + arm + crisp matte bezel)
+      // 4. Dual 27" monitors on one slim clamped dual-arm mount (angled ~12 deg inward)
+      // Desk edge C-clamp + pole
+      {
+        geometry: new RoundedBoxGeometry(0.085, 0.022, 0.095, 1, 0.004),
+        color: DESK_TOKENS.chassis,
+        position: [-0.05, 0.695, -0.435],
+      },
+      {
+        geometry: new RoundedBoxGeometry(0.075, 0.08, 0.025, 1, 0.004),
+        color: DESK_TOKENS.chassis,
+        position: [-0.05, 0.662, -0.485],
+      },
+      {
+        geometry: new THREE.CylinderGeometry(0.017, 0.019, 0.34, 12),
+        color: DESK_TOKENS.chassis,
+        position: [-0.05, 0.86, -0.415],
+      },
+      // Dual articulating arm links from pole hub to VESA mounts
+      {
+        geometry: new RoundedBoxGeometry(0.28, 0.022, 0.024, 1, 0.005),
+        color: DESK_TOKENS.metal,
+        position: [-0.165, 0.99, -0.315],
+        rotation: [0, -0.63, 0],
+      },
+      {
+        geometry: new RoundedBoxGeometry(0.28, 0.022, 0.024, 1, 0.005),
+        color: DESK_TOKENS.metal,
+        position: [0.065, 0.99, -0.315],
+        rotation: [0, 0.63, 0],
+      },
+      // Left 27" monitor (chassis + VESA mount) angled +12 deg toward viewer
       ...transformParts(
         [
           {
-            geometry: new RoundedBoxGeometry(0.18, 0.014, 0.14, 1, 0.004),
+            geometry: new RoundedBoxGeometry(0.08, 0.08, 0.018, 1, 0.004),
             color: DESK_TOKENS.chassis,
-            position: [0, 0.007, -0.02],
+            position: [0, 0, -0.018],
           },
           {
-            geometry: new RoundedBoxGeometry(0.055, 0.22, 0.045, 1, 0.006),
-            color: DESK_TOKENS.chassis,
-            position: [0, 0.115, -0.03],
-          },
-          {
-            geometry: new RoundedBoxGeometry(0.68, 0.42, 0.028, 1, 0.01),
+            geometry: new RoundedBoxGeometry(0.45, 0.28, 0.022, 1, 0.008),
             color: DESK_TOKENS.surface,
-            position: [0, 0.37, 0],
+            position: [0, 0, 0],
           },
         ],
-        [-0.08, 0.688, -0.18],
-        0.08
+        [-0.29, 0.99, -0.18],
+        0.21
       ),
-      // 5. Rear desk riser shelf (holds camera prop behind the desk mat/MCP zone)
+      // Right 27" monitor (chassis + VESA mount) angled -12 deg toward viewer
+      ...transformParts(
+        [
+          {
+            geometry: new RoundedBoxGeometry(0.08, 0.08, 0.018, 1, 0.004),
+            color: DESK_TOKENS.chassis,
+            position: [0, 0, -0.018],
+          },
+          {
+            geometry: new RoundedBoxGeometry(0.45, 0.28, 0.022, 1, 0.008),
+            color: DESK_TOKENS.surface,
+            position: [0, 0, 0],
+          },
+        ],
+        [0.19, 0.99, -0.18],
+        -0.21
+      ),
+      // Cable run from monitors & arm down behind the desk
       {
-        geometry: new RoundedBoxGeometry(0.36, 0.02, 0.17, 1, 0.005),
+        geometry: new THREE.TubeGeometry(mainCableCurve, 14, 0.008, 6, false),
+        color: DESK_TOKENS.ground,
+      },
+      {
+        geometry: new THREE.TubeGeometry(leftMonitorCable, 8, 0.005, 6, false),
+        color: DESK_TOKENS.ground,
+      },
+      {
+        geometry: new THREE.TubeGeometry(rightMonitorCable, 8, 0.005, 6, false),
+        color: DESK_TOKENS.ground,
+      },
+      // 5. Rear desk riser shelf (holds camera prop off to rear-right)
+      {
+        geometry: new RoundedBoxGeometry(0.32, 0.02, 0.17, 1, 0.005),
         color: DESK_TOKENS.surface2,
-        position: [0.44, 0.86, -0.38],
+        position: [0.56, 0.86, -0.36],
       },
       {
         geometry: new RoundedBoxGeometry(0.022, 0.18, 0.022, 1, 0.004),
         color: DESK_TOKENS.chassis,
-        position: [0.3, 0.775, -0.43],
+        position: [0.44, 0.775, -0.41],
       },
       {
         geometry: new RoundedBoxGeometry(0.022, 0.18, 0.022, 1, 0.004),
         color: DESK_TOKENS.chassis,
-        position: [0.58, 0.775, -0.43],
+        position: [0.68, 0.775, -0.41],
       },
       // 6. Mouse
       {
@@ -346,29 +372,27 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
         color: DESK_TOKENS.chassis,
         position: [0.22, 0.708, 0.16],
       },
-      // 7. Laptop (angled on right side)
+      // 7. Closed laptop off to the right as a desk object
       ...transformParts(
         [
           {
-            geometry: new RoundedBoxGeometry(0.34, 0.015, 0.23, 1, 0.005),
+            geometry: new RoundedBoxGeometry(0.33, 0.012, 0.22, 1, 0.004),
             color: DESK_TOKENS.chassis,
-            position: [0, 0.008, 0],
+            position: [0, 0.006, 0],
           },
           {
-            geometry: new RoundedBoxGeometry(0.34, 0.22, 0.011, 1, 0.004),
+            geometry: new RoundedBoxGeometry(0.33, 0.008, 0.22, 1, 0.004),
             color: DESK_TOKENS.surface,
-            position: [0, 0.11 * Math.cos(-0.34) + 0.015, -0.11 + 0.11 * Math.sin(-0.34)],
-            rotation: [-0.34, 0, 0],
+            position: [0, 0.016, 0],
           },
           {
-            geometry: new THREE.PlaneGeometry(0.30, 0.18),
-            color: '#111622',
-            position: [0, 0.11 * Math.cos(-0.34) + 0.015, -0.103 + 0.11 * Math.sin(-0.34)],
-            rotation: [-0.34, 0, 0],
+            geometry: new RoundedBoxGeometry(0.24, 0.006, 0.014, 1, 0.002),
+            color: DESK_TOKENS.metal,
+            position: [0, 0.013, -0.106],
           },
         ],
-        [0.54, 0.688, 0.04],
-        -0.42
+        [0.60, 0.688, 0.08],
+        -0.36
       ),
       // 8. Paper notebook + dark spine (high-contrast tactile prop)
       ...transformParts(
@@ -407,24 +431,24 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
             rotation: [0.18, 0, -0.38],
           },
         ],
-        [-0.68, 0.688, -0.18],
-        0.18
+        [-0.75, 0.688, -0.27],
+        0.22
       ),
       // 10. Potted plant base (stoneware pot + soil)
       ...transformParts(
         [
           {
-            geometry: new THREE.CylinderGeometry(0.078, 0.062, 0.13, 16),
+            geometry: new THREE.CylinderGeometry(0.074, 0.058, 0.125, 16),
             color: DESK_TOKENS.chassis,
-            position: [0, 0.065, 0],
+            position: [0, 0.0625, 0],
           },
           {
-            geometry: new THREE.CylinderGeometry(0.072, 0.072, 0.014, 16),
+            geometry: new THREE.CylinderGeometry(0.068, 0.068, 0.014, 16),
             color: DESK_TOKENS.soil,
-            position: [0, 0.126, 0],
+            position: [0, 0.122, 0],
           },
         ],
-        [-0.50, 0.688, -0.22]
+        [-0.58, 0.688, -0.30]
       ),
       // 11. MCP edge compute block
       {
@@ -436,7 +460,6 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
       // 12. Stack of two books (left-front)
       ...transformParts(
         [
-          // Bottom book cover + pages
           {
             geometry: new RoundedBoxGeometry(0.21, 0.032, 0.27, 1, 0.004),
             color: DESK_TOKENS.chassis,
@@ -447,7 +470,6 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
             color: DESK_TOKENS.paper,
             position: [0.006, 0.016, 0],
           },
-          // Top book cover + pages (slightly offset and rotated)
           {
             geometry: new RoundedBoxGeometry(0.185, 0.026, 0.24, 1, 0.004),
             color: DESK_TOKENS.copper,
@@ -461,8 +483,8 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
             rotation: [0, -0.14, 0],
           },
         ],
-        [-0.68, 0.688, 0.18],
-        0.16
+        [-0.64, 0.688, 0.22],
+        0.18
       ),
       // 13. Small foreground-right ceramic plant pot + soil
       ...transformParts(
@@ -478,7 +500,7 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
             position: [0, 0.092, 0],
           },
         ],
-        [0.75, 0.688, -0.25]
+        [0.78, 0.688, -0.22]
       ),
       // 14. Ceramic coffee mug + coaster (front-right)
       ...transformParts(
@@ -508,12 +530,46 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
         [0.44, 0.688, 0.33],
         -0.35
       ),
+      // 15. Small headphone stand + over-ear headphones on the left
+      ...transformParts(
+        [
+          {
+            geometry: new THREE.CylinderGeometry(0.05, 0.055, 0.012, 16),
+            color: DESK_TOKENS.chassis,
+            position: [0, 0.006, 0],
+          },
+          {
+            geometry: new THREE.CylinderGeometry(0.008, 0.008, 0.21, 10),
+            color: DESK_TOKENS.metal,
+            position: [0, 0.11, -0.018],
+          },
+          {
+            geometry: new THREE.TorusGeometry(0.074, 0.01, 8, 18, Math.PI),
+            color: DESK_TOKENS.chassis,
+            position: [0, 0.145, 0.008],
+          },
+          {
+            geometry: new THREE.CylinderGeometry(0.04, 0.04, 0.028, 14),
+            color: DESK_TOKENS.surface,
+            position: [-0.072, 0.105, 0.008],
+            rotation: [0, 0, Math.PI / 2],
+          },
+          {
+            geometry: new THREE.CylinderGeometry(0.04, 0.04, 0.028, 14),
+            color: DESK_TOKENS.surface,
+            position: [0.072, 0.105, 0.008],
+            rotation: [0, 0, Math.PI / 2],
+          },
+        ],
+        [-0.76, 0.688, -0.02],
+        0.28
+      ),
     ];
 
     return mergeColoredParts(parts);
   }, []);
 
-  // Copper metallic accents (12. coffee mug + lamp collar + pot rim + pen)
+  // Copper metallic accents (mug + lamp collar + pot rim + pen + monitor arm collar + headphone trim)
   const copperAccentGeo = useMemo(() => {
     const parts: ColoredGeometryPart[] = [
       // Mug body + handle loop
@@ -530,10 +586,33 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
       },
       // Pot collar ring
       {
-        geometry: new THREE.CylinderGeometry(0.08, 0.08, 0.012, 16),
+        geometry: new THREE.CylinderGeometry(0.076, 0.076, 0.012, 16),
         color: DESK_TOKENS.copper,
-        position: [-0.50, 0.816, -0.22],
+        position: [-0.58, 0.81, -0.30],
       },
+      // Monitor arm collar hub
+      {
+        geometry: new THREE.CylinderGeometry(0.024, 0.024, 0.032, 14),
+        color: DESK_TOKENS.copper,
+        position: [-0.05, 0.99, -0.415],
+      },
+      // Headphone copper ear-cup trim
+      ...transformParts(
+        [
+          {
+            geometry: new RoundedBoxGeometry(0.01, 0.046, 0.046, 1, 0.003),
+            color: DESK_TOKENS.copper,
+            position: [-0.085, 0.105, 0.008],
+          },
+          {
+            geometry: new RoundedBoxGeometry(0.01, 0.046, 0.046, 1, 0.003),
+            color: DESK_TOKENS.copper,
+            position: [0.085, 0.105, 0.008],
+          },
+        ],
+        [-0.76, 0.688, -0.02],
+        0.28
+      ),
       // Pen resting next to notebook
       {
         geometry: new THREE.CylinderGeometry(0.006, 0.006, 0.145, 8),
@@ -542,12 +621,18 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
         rotation: [Math.PI / 2, 0, 0.34],
       },
       // Lamp shade copper rim
-      {
-        geometry: new RoundedBoxGeometry(0.162, 0.012, 0.098, 1, 0.004),
-        color: DESK_TOKENS.copper,
-        position: [-0.57, 1.015, -0.115],
-        rotation: [0.18, 0.18, -0.38],
-      },
+      ...transformParts(
+        [
+          {
+            geometry: new RoundedBoxGeometry(0.162, 0.012, 0.098, 1, 0.004),
+            color: DESK_TOKENS.copper,
+            position: [0.12, 0.326, 0.05],
+            rotation: [0.18, 0, -0.38],
+          },
+        ],
+        [-0.75, 0.688, -0.27],
+        0.22
+      ),
     ];
 
     return mergeColoredParts(parts);
@@ -570,9 +655,9 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
         geometry: new RoundedBoxGeometry(0.044, leaf.height, 0.01, 1, 0.004),
         color: leaf.bright ? DESK_TOKENS.leafBright : DESK_TOKENS.leafDark,
         position: [
-          -0.50 + Math.sin(leaf.rotY) * 0.032,
-          0.82 + leaf.height * 0.42,
-          -0.22 + Math.cos(leaf.rotY) * 0.032,
+          -0.58 + Math.sin(leaf.rotY) * 0.03,
+          0.815 + leaf.height * 0.42,
+          -0.30 + Math.cos(leaf.rotY) * 0.03,
         ] as [number, number, number],
         rotation: [Math.cos(leaf.rotY) * leaf.tilt, leaf.rotY, -Math.sin(leaf.rotY) * leaf.tilt] as [
           number,
@@ -588,9 +673,9 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
           geometry: new RoundedBoxGeometry(0.032, h, 0.009, 1, 0.003),
           color: i % 2 === 0 ? DESK_TOKENS.leafBright : DESK_TOKENS.leafDark,
           position: [
-            0.75 + Math.sin(angle) * 0.022,
+            0.78 + Math.sin(angle) * 0.022,
             0.785 + h * 0.38,
-            -0.25 + Math.cos(angle) * 0.022,
+            -0.22 + Math.cos(angle) * 0.022,
           ] as [number, number, number],
           rotation: [Math.cos(angle) * 0.55, angle, -Math.sin(angle) * 0.55] as [
             number,
@@ -618,31 +703,55 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
         color: DESK_TOKENS.blue,
         position: [0.335, 0.722, -0.167],
       },
-      // Monitor status dot
-      {
-        geometry: new THREE.SphereGeometry(0.006, 8, 8),
-        color: DESK_TOKENS.green,
-        position: [0.22, 0.875, -0.18],
-      },
+      // Dual monitor status dots
+      ...transformParts(
+        [
+          {
+            geometry: new THREE.SphereGeometry(0.005, 8, 8),
+            color: DESK_TOKENS.green,
+            position: [0.18, -0.128, 0.012],
+          },
+        ],
+        [-0.29, 0.99, -0.18],
+        0.21
+      ),
+      ...transformParts(
+        [
+          {
+            geometry: new THREE.SphereGeometry(0.005, 8, 8),
+            color: DESK_TOKENS.green,
+            position: [0.18, -0.128, 0.012],
+          },
+        ],
+        [0.19, 0.99, -0.18],
+        -0.21
+      ),
       // Warm lamp bulb
-      {
-        geometry: new THREE.SphereGeometry(0.02, 10, 10),
-        color: DESK_TOKENS.bulb,
-        position: [-0.57, 1.005, -0.115],
-      },
+      ...transformParts(
+        [
+          {
+            geometry: new THREE.SphereGeometry(0.02, 10, 10),
+            color: DESK_TOKENS.bulb,
+            position: [0.12, 0.318, 0.05],
+          },
+        ],
+        [-0.75, 0.688, -0.27],
+        0.22
+      ),
     ];
     return mergeColoredParts(parts);
   }, []);
 
   useEffect(() => {
     return () => {
-      screenTex.dispose();
+      agentLogTex.dispose();
+      orgGraphTex.dispose();
       staticDeskGeo.dispose();
       copperAccentGeo.dispose();
       plantLeavesGeo.dispose();
       ledsGeo.dispose();
     };
-  }, [screenTex, staticDeskGeo, copperAccentGeo, plantLeavesGeo, ledsGeo]);
+  }, [agentLogTex, orgGraphTex, staticDeskGeo, copperAccentGeo, plantLeavesGeo, ledsGeo]);
 
   useFrame((state) => {
     if (!clusterRef.current || reducedMotion) return;
@@ -652,12 +761,12 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
 
   return (
     <group ref={clusterRef} rotation={[0, -0.32, 0]} position={[0, -0.45, 0]}>
-      {/* Desk + monitor bezel + laptop + lamp + notebook + pot + rear shelf */}
+      {/* Desk + dual monitors + arm + cables + closed laptop + lamp + headphone stand + books */}
       <mesh geometry={staticDeskGeo}>
         <meshStandardMaterial vertexColors roughness={0.62} metalness={0.14} />
       </mesh>
 
-      {/* Copper accents (mug, pot collar, pen, lamp rim) */}
+      {/* Copper accents (mug, pot collar, arm collar, headphone trim, pen, lamp rim) */}
       <mesh geometry={copperAccentGeo}>
         <meshStandardMaterial vertexColors roughness={0.28} metalness={0.76} />
       </mesh>
@@ -683,32 +792,47 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
 
       {/* Camera GLB on rear desk shelf, with procedural camera fallback if loading or missing */}
       {cameraFailed ? (
-        <ProceduralCamera position={[0.44, 0.87, -0.37]} rotation={[0, 0.12, 0]} />
+        <ProceduralCamera position={[0.56, 0.87, -0.35]} rotation={[0, 0.08, 0]} />
       ) : (
         <Suspense
           fallback={
-            <ProceduralCamera position={[0.44, 0.87, -0.37]} rotation={[0, 0.12, 0]} />
+            <ProceduralCamera position={[0.56, 0.87, -0.35]} rotation={[0, 0.08, 0]} />
           }
         >
           <PropModel
             name="camera"
             size={0.23}
-            position={[0.44, 0.87, -0.37]}
-            rotation={[0, 0.12, 0]}
+            position={[0.56, 0.87, -0.35]}
+            rotation={[0, 0.08, 0]}
             onError={handleCameraError}
           />
         </Suspense>
       )}
 
-      {/* Monitor screen plane */}
-      <group position={[-0.08, 0.688, -0.18]} rotation={[0, 0.08, 0]}>
-        <mesh position={[0, 0.37, 0.015]}>
-          <planeGeometry args={[0.635, 0.38]} />
+      {/* Left monitor screen plane (agent.log) */}
+      <group position={[-0.29, 0.99, -0.18]} rotation={[0, 0.21, 0]}>
+        <mesh position={[0, 0, 0.012]}>
+          <planeGeometry args={[0.422, 0.252]} />
           <meshStandardMaterial
-            map={screenTex}
-            emissiveMap={screenTex}
+            map={agentLogTex}
+            emissiveMap={agentLogTex}
             emissive="#ffffff"
-            emissiveIntensity={0.78}
+            emissiveIntensity={0.72}
+            roughness={0.22}
+            metalness={0.05}
+          />
+        </mesh>
+      </group>
+
+      {/* Right monitor screen plane (org.graph) */}
+      <group position={[0.19, 0.99, -0.18]} rotation={[0, -0.21, 0]}>
+        <mesh position={[0, 0, 0.012]}>
+          <planeGeometry args={[0.422, 0.252]} />
+          <meshStandardMaterial
+            map={orgGraphTex}
+            emissiveMap={orgGraphTex}
+            emissive="#ffffff"
+            emissiveIntensity={0.72}
             roughness={0.22}
             metalness={0.05}
           />
@@ -722,7 +846,7 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
 
       {/* Warm desk lamp pool light */}
       <pointLight
-        position={[-0.48, 0.98, -0.06]}
+        position={[-0.58, 0.98, -0.16]}
         color="#FFC085"
         intensity={2.2}
         distance={2.6}

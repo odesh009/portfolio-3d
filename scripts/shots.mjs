@@ -6,7 +6,7 @@ import http from 'node:http';
 
 const PORT = 3007;
 const DEFAULT_URL = `http://localhost:${PORT}`;
-const FALLBACK_DEV_URL = 'http://localhost:3005';
+const FALLBACK_DEV_URL = process.env.FALLBACK_DEV_URL || 'http://localhost:3005';
 const SHOTS_DIR = path.resolve(process.cwd(), '.shots');
 
 function checkServerReady(url) {
@@ -21,7 +21,7 @@ function checkServerReady(url) {
       });
     });
     req.on('error', () => resolve(false));
-    req.setTimeout(10_000, () => {
+    req.setTimeout(30_000, () => {
       req.destroy();
       resolve(false);
     });
@@ -44,7 +44,7 @@ async function ensureDevServer() {
 
   console.log(`[shots] Starting Next.js dev server on port ${PORT}...`);
   const nextBin = path.resolve(process.cwd(), 'node_modules/.bin/next');
-  const child = spawn(nextBin, ['dev', '-p', String(PORT)], {
+  const child = spawn(nextBin, ['dev', '-p', String(PORT), '--webpack'], {
     stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env },
   });
@@ -195,6 +195,14 @@ async function main() {
       const calls = document.querySelector('[data-hero-calls]')?.getAttribute('data-hero-calls') ?? '0';
       const headerRect = header?.getBoundingClientRect();
       const h1Rect = h1?.getBoundingClientRect();
+      const navLinks = Array.from(document.querySelectorAll('header nav a[aria-current], header nav div a')).map((a) => ({
+        text: a.textContent?.trim(),
+        active: a.getAttribute('aria-current') === 'page',
+      }));
+      const figSpec = Array.from(document.querySelectorAll('#hero p')).find((p) =>
+        p.textContent?.includes('mech keyboard')
+      );
+      const specVisible = figSpec ? getComputedStyle(figSpec).display !== 'none' : false;
       return {
         drawCalls: Number(calls),
         overflowX: document.documentElement.scrollWidth > window.innerWidth,
@@ -203,9 +211,17 @@ async function main() {
         h1Top: h1Rect ? Math.round(h1Rect.top) : 0,
         headerBottom: headerRect ? Math.round(headerRect.bottom) : 0,
         h1ClearsHeader: headerRect && h1Rect ? h1Rect.top >= headerRect.bottom : false,
+        navLinks,
+        specVisible,
       };
     });
     console.log('[shots] Desktop metrics:', desktopMetrics);
+    if (desktopMetrics.drawCalls > 28) {
+      throw new Error(`Hero draw calls exceeded 28: ${desktopMetrics.drawCalls}`);
+    }
+    if (!desktopMetrics.specVisible) {
+      throw new Error('Hero spec line should be visible on desktop (>=1024px)');
+    }
 
     // 1. Hero
     await page.screenshot({
@@ -222,13 +238,30 @@ async function main() {
       timeout: 60_000,
     });
 
-    // 3. Numbers + Process
+    // 3. Numbers + Process + Credentials
     await scrollToSection(page, 'numbers', -120);
     await page.screenshot({
       path: path.join(SHOTS_DIR, 'home-numbers-process.png'),
       animations: 'disabled',
       timeout: 60_000,
     });
+
+    await scrollToSection(page, 'credentials');
+    await page.screenshot({
+      path: path.join(SHOTS_DIR, 'home-credentials.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+    // Test credentials drawer open + Esc close
+    await page.locator('#credentials button').first().click();
+    await page.waitForSelector('[role="dialog"][aria-modal="true"]', { state: 'visible', timeout: 5_000 });
+    await page.screenshot({
+      path: path.join(SHOTS_DIR, 'home-credentials-drawer.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[role="dialog"]', { state: 'detached', timeout: 5_000 });
 
     // 4. Stack + Writing
     await scrollToSection(page, 'stack', 16);
@@ -240,11 +273,50 @@ async function main() {
 
     // 5. Off the clock (hobbies)
     await scrollToSection(page, 'off-clock');
+    const hobbiesCheck = await page.evaluate(() => {
+      const sec = document.querySelector('#off-clock');
+      const placeholders = sec ? sec.querySelectorAll('[data-placeholder]').length : -1;
+      const imgs = sec ? Array.from(sec.querySelectorAll('img')).map((img) => ({
+        src: img.getAttribute('src'),
+        complete: img.complete,
+        naturalWidth: img.naturalWidth,
+      })) : [];
+      return { placeholders, imgs };
+    });
+    console.log('[shots] Hobbies check:', hobbiesCheck);
     await page.screenshot({
       path: path.join(SHOTS_DIR, 'home-hobbies.png'),
       animations: 'disabled',
       timeout: 60_000,
     });
+
+    // 5b. Laptop viewports (1280x800 and 1366x768) for home-hero and home-hobbies
+    for (const vp of [
+      { width: 1280, height: 800, tag: '1280' },
+      { width: 1366, height: 768, tag: '1366' },
+    ]) {
+      await page.setViewportSize({ width: vp.width, height: vp.height });
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      await page.waitForTimeout(300);
+      const vpOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
+      console.log(`[shots] Home ${vp.width}x${vp.height} overflowX:`, vpOverflow);
+      if (vpOverflow) {
+        throw new Error(`Home has horizontal overflow at ${vp.width}x${vp.height}`);
+      }
+      await page.screenshot({
+        path: path.join(SHOTS_DIR, `home-hero-${vp.tag}.png`),
+        animations: 'disabled',
+        timeout: 60_000,
+      });
+      await scrollToSection(page, 'off-clock');
+      await page.screenshot({
+        path: path.join(SHOTS_DIR, `home-hobbies-${vp.tag}.png`),
+        animations: 'disabled',
+        timeout: 60_000,
+      });
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.waitForTimeout(200);
 
     // 6. Recommendations + Contact + Footer
     await page.evaluate(() => {
@@ -282,13 +354,22 @@ async function main() {
     await mobilePage.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await waitForHeroDesk(mobilePage);
 
-    const mobileMetrics = await mobilePage.evaluate(() => ({
-      overflowX: document.documentElement.scrollWidth > window.innerWidth,
-      scrollWidth: document.documentElement.scrollWidth,
-      innerWidth: window.innerWidth,
-      totalHeight: document.documentElement.scrollHeight,
-    }));
+    const mobileMetrics = await mobilePage.evaluate(() => {
+      const figSpec = Array.from(document.querySelectorAll('#hero p')).find((p) =>
+        p.textContent?.includes('mech keyboard')
+      );
+      return {
+        overflowX: document.documentElement.scrollWidth > window.innerWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        totalHeight: document.documentElement.scrollHeight,
+        specHidden: figSpec ? getComputedStyle(figSpec).display === 'none' : true,
+      };
+    });
     console.log('[shots] Mobile metrics:', mobileMetrics);
+    if (!mobileMetrics.specHidden) {
+      throw new Error('Hero spec line should be hidden on mobile (<1024px)');
+    }
 
     await mobilePage.screenshot({
       path: path.join(SHOTS_DIR, 'home-mobile.png'),

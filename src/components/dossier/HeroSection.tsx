@@ -16,40 +16,40 @@ export function HeroSection({ hero }: HeroSectionProps) {
   return (
     <section
       id="hero"
-      className="relative bg-[#0B0C0E] pt-12 pb-16 md:pt-20 md:pb-24"
+      className="relative bg-[var(--ground)] pt-10 pb-14 md:pt-14 md:pb-16 min-[1440px]:pt-20 min-[1440px]:pb-24"
     >
       <div className="dossier-container">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-6 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-6 items-center">
           {/* Left 7 columns: copy */}
           <div className="lg:col-span-7">
-            <p className="dossier-mono-label text-[#C97A46]">
+            <p className="dossier-mono-label text-[var(--copper)]">
               {hero.eyebrow}
             </p>
 
-            <h1 className="dossier-display mt-5 text-[44px] sm:text-[58px] lg:text-[72px] leading-[1.02] font-semibold text-[#ECEDEF]">
+            <h1 className="dossier-display mt-4 sm:mt-5 text-[42px] sm:text-[54px] lg:text-[60px] min-[1440px]:text-[72px] leading-[1.02] font-semibold text-[var(--ink)]">
               {headlineLead}
               {hasAccentPhrase && (
-                <em className="font-serif italic font-normal tracking-normal text-[#C97A46] sm:whitespace-nowrap">
+                <em className="font-serif italic font-normal tracking-normal text-[var(--copper)] sm:whitespace-nowrap">
                   {headlinePhrase}
                 </em>
               )}
             </h1>
 
-            <p className="mt-6 text-[17px] leading-[1.65] text-[#A8ACB3] max-w-[60ch]">
+            <p className="mt-5 sm:mt-6 text-[17px] leading-[1.65] text-[var(--ink-70)] max-w-[60ch]">
               {hero.deck}
             </p>
 
-            <div className="mt-9 flex flex-wrap items-center gap-6">
+            <div className="mt-7 sm:mt-9 flex flex-wrap items-center gap-6">
               <Link
                 href={hero.primary.href}
-                className="inline-flex items-center justify-center px-6 py-3.5 rounded-[4px] bg-[#C97A46] text-[#0B0C0E] font-mono text-[11px] uppercase tracking-[0.16em] font-semibold hover:bg-[#d68854] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E]"
+                className="inline-flex items-center justify-center px-6 py-3.5 rounded-[4px] bg-[var(--copper)] text-[var(--ground)] font-mono text-[11px] uppercase tracking-[0.16em] font-semibold hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
               >
                 {hero.primary.label}
               </Link>
 
               <Link
                 href={hero.secondary.href}
-                className="group inline-flex items-center gap-2.5 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#ECEDEF] hover:text-[#C97A46] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E]"
+                className="group inline-flex items-center gap-2.5 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink)] hover:text-[var(--copper)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
               >
                 <span>{hero.secondary.label}</span>
                 <span
@@ -67,33 +67,38 @@ export function HeroSection({ hero }: HeroSectionProps) {
             <div className="w-full max-w-[480px]">
               <HeroDeskHost />
               <p className="dossier-mono-label text-[var(--ink-50)] mt-2 text-center lg:text-left">
-                FIG. 01 — the desk, 2026
+                {hero.figure.label}
               </p>
+              {hero.figure.spec && (
+                <p className="hidden lg:block font-mono text-[10.5px] leading-[1.45] tracking-[0.06em] text-[var(--ink-50)] mt-1 text-left">
+                  {hero.figure.spec}
+                </p>
+              )}
             </div>
           </div>
         </div>
 
         {/* Bottom hairline band with the four numbers */}
-        <div className="mt-14 md:mt-20 border-t border-b border-[#23262B]">
+        <div className="mt-10 md:mt-14 min-[1440px]:mt-20 border-t border-b border-[var(--line)]">
           <div className="grid grid-cols-2 lg:grid-cols-4">
             {hero.numbers.map((item, idx) => (
               <div
                 key={item.label}
-                className={`py-6 ${
-                  idx < 2 ? 'border-b border-[#23262B] lg:border-b-0' : ''
+                className={`py-5 sm:py-6 ${
+                  idx < 2 ? 'border-b border-[var(--line)] lg:border-b-0' : ''
                 } ${
                   idx % 2 === 1
-                    ? 'pl-5 sm:pl-6 border-l border-[#23262B] lg:px-6'
+                    ? 'pl-5 sm:pl-6 border-l border-[var(--line)] lg:px-6'
                     : 'pr-4 lg:px-6'
-                } ${idx === 2 ? 'lg:border-l lg:border-[#23262B]' : ''} ${
+                } ${idx === 2 ? 'lg:border-l lg:border-[var(--line)]' : ''} ${
                   idx === 0 ? 'lg:pl-0' : ''
                 } ${idx === hero.numbers.length - 1 ? 'lg:pr-0' : ''}`}
               >
                 <div className="flex items-baseline gap-2">
-                  <span className="text-[30px] sm:text-[34px] leading-none font-medium tabular-nums tracking-[-0.02em] text-[#ECEDEF]">
+                  <span className="text-[30px] sm:text-[34px] leading-none font-medium tabular-nums tracking-[-0.02em] text-[var(--ink)]">
                     {item.value}
                   </span>
-                  <span className="font-mono text-[12px] uppercase tracking-[0.14em] text-[#C97A46]">
+                  <span className="font-mono text-[12px] uppercase tracking-[0.14em] text-[var(--copper)]">
                     {item.unit}
                   </span>
                 </div>
