@@ -203,7 +203,7 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
 
               {gamesImage && (
                 <figure className="mt-6">
-                  <div className="relative h-[150px] sm:h-[200px] lg:h-[260px] w-full rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden">
+                  <div className="relative aspect-[16/9] w-full rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden">
                     <PictureFrame
                       src={gamesImage.src}
                       webp={gamesImage.src.replace(/\.(jpe?g|png)$/i, '.webp')}
@@ -256,17 +256,22 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
               </p>
 
               {trekFrame && (
-                <div className="relative mt-6 h-[150px] sm:h-[200px] lg:h-[260px] w-full rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden">
-                  <PictureFrame
-                    src={trekFrame.src}
-                    webp={trekFrame.webp}
-                    alt={trekFrame.alt}
-                    width={getPhotoDimensions(trekFrame).width}
-                    height={getPhotoDimensions(trekFrame).height}
-                    loading="eager"
-                    className="w-full h-full object-cover object-center"
-                  />
-                </div>
+                <figure className="mt-6">
+                  <div className="relative aspect-[16/9] w-full rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden">
+                    <PictureFrame
+                      src={trekFrame.src}
+                      webp={trekFrame.webp}
+                      alt={trekFrame.alt}
+                      width={getPhotoDimensions(trekFrame).width}
+                      height={getPhotoDimensions(trekFrame).height}
+                      loading="eager"
+                      className="w-full h-full object-cover object-center"
+                    />
+                  </div>
+                  <figcaption className="mt-2.5 truncate font-mono text-[11px] leading-[1.4] uppercase tracking-[0.16em] text-[var(--ink-50)]">
+                    {trekking.images[0]?.caption}
+                  </figcaption>
+                </figure>
               )}
 
               <ul className="mt-6 border-t border-[var(--line)]">
