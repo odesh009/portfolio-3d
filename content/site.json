@@ -15,6 +15,7 @@
     "deck": "Eleven and a half years of enterprise architecture: Salesforce platforms, cloud migrations, integrations with consequences. Now I build agent systems that survive contact with production, and point the same machinery at soil.",
     "primary": { "label": "See the work", "href": "/projects" },
     "secondary": { "label": "The journey", "href": "/journey" },
+    "figure": { "label": "FIG. 01 — the desk, 2026", "spec": "2 × 27\" · mech keyboard · 1 monitor arm · 1 plant" },
     "numbers": [
       { "value": "11.5", "unit": "years", "label": "shipping in production" },
       { "value": "13", "unit": "certs", "label": "Salesforce certifications" },
@@ -125,7 +126,9 @@
         "title": "Modern farming",
         "body": "Terrace beds, a small greenhouse and a soil probe in a tray of chillies. The hobby that became the AgriTech work: a plant is the cheapest feedback loop in engineering, and it does not care about your roadmap.",
         "detail": "Sensors in soil, decisions on a phone",
-        "images": [],
+        "images": [
+          { "src": "/hobbies/farming.jpg", "caption": "terrace beds, probe in the soil" }
+        ],
         "list": ["soil moisture sensing", "weather-driven irrigation", "hydroponic greens", "multispectral drone passes"]
       },
       {
@@ -134,7 +137,9 @@
         "title": "Video games",
         "body": "Strategy over reflexes. The good ones are systems you can learn, break and optimise — a build order is a design constraint with a nicer name.",
         "detail": "BGMI, most evenings",
-        "images": [],
+        "images": [
+          { "src": "/hobbies/games.jpg", "caption": "the desk after hours" }
+        ],
         "list": ["Counter-Strike — the one that started it", "FIFA — always a season on the go", "GTA — for the driving, honestly", "BGMI — playing now"]
       },
       {
