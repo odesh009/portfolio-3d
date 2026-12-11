@@ -48,7 +48,7 @@ function HobbyMark({ kind }: { kind: 'camera' | 'seedling' | 'controller' | 'mou
   );
 }
 
-function HobbyHeader({
+function HobbyTitle({
   item,
   kind,
 }: {
@@ -56,25 +56,32 @@ function HobbyHeader({
   kind: 'camera' | 'seedling' | 'controller' | 'mountain';
 }) {
   return (
-    <div className="border-t border-[var(--line)] pt-7 pb-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <span className="dossier-mono-label text-[var(--ink-50)]">
+    <div className="border-t border-[var(--line)] pt-6 pb-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <span className="block dossier-mono-label text-[var(--ink-50)] truncate">
             {item.index} / {item.detail}
           </span>
-          <h3 className="mt-2 text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[var(--ink)]">
+          <h3 className="mt-2 text-[22px] xl:text-[24px] leading-[1.2] font-medium tracking-[-0.02em] text-[var(--ink)] truncate">
             {item.title}
           </h3>
         </div>
-        <HobbyMark kind={kind} />
+        <div className="shrink-0">
+          <HobbyMark kind={kind} />
+        </div>
       </div>
-
-      <p className="mt-3 text-[15px] leading-[1.6] text-[var(--ink-70)] max-w-[56ch]">
-        {item.body}
-      </p>
     </div>
   );
 }
+
+const HOBBY_MEDIA_FRAME_CLASS =
+  'relative w-full aspect-[4/3] h-[200px] md:h-[220px] xl:h-[260px] rounded-[var(--radius-photo)] border border-[var(--line)] overflow-hidden';
+
+const HOBBY_CAPTION_CLASS =
+  'mt-2.5 font-mono text-[11px] leading-[1.4] uppercase tracking-[0.14em] text-[var(--ink-50)] truncate';
+
+const HOBBY_BODY_CLASS =
+  'mt-4 text-[15px] leading-[1.6] text-[var(--ink-70)] line-clamp-3 self-start';
 
 export function OffClockSection({ offClock }: OffClockSectionProps) {
   const byId = Object.fromEntries(offClock.items.map((item) => [item.id, item])) as Record<
@@ -87,7 +94,7 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
   const games = byId.games;
   const trekking = byId.trekking;
 
-  const photographyFrames = photographyContent.meta.frames.slice(0, 3);
+  const photographyFrame = photographyContent.meta.frames[0];
   const farmingImage = farming?.images[0];
   const gamesImage = games?.images[0];
   const trekFrame = photographyContent.meta.frames.find((frame) => frame.id === 'trek');
@@ -108,176 +115,175 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
           </p>
         </div>
 
-        <div className="mt-12 lg:mt-14 space-y-12">
-          {/* Row 1: 01 Photography (4:5 trio) + 02 Modern farming (3:2) aligned on the same media top edge */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 xl:gap-x-10 gap-y-12">
-            {photography && (
-              <div className="lg:row-span-3 lg:grid lg:grid-rows-subgrid">
-                <HobbyHeader item={photography} kind="camera" />
+        <div className="mt-12 lg:mt-14 grid grid-cols-1 md:grid-cols-12 gap-x-3 gap-y-10">
+          {photography && (
+            <div className="md:col-span-6 lg:col-span-3 grid grid-rows-[auto_auto_1fr_auto]">
+              <HobbyTitle item={photography} kind="camera" />
 
-                <div className="grid grid-cols-3 gap-3 items-start">
-                  {photographyFrames.map((frame) => {
-                    const dims = getPhotoDimensions(frame);
-                    return (
-                      <figure key={frame.id} className="group min-w-0">
-                        <div className="relative aspect-[4/5] w-full rounded-[var(--radius-photo)] overflow-hidden">
-                          <PictureFrame
-                            src={frame.src}
-                            webp={frame.webp}
-                            alt={frame.alt}
-                            width={dims.width}
-                            height={dims.height}
-                            loading="eager"
-                            className={
-                              frame.id === 'beach'
-                                ? 'w-full h-full object-cover object-[66%_center]'
-                                : 'w-full h-full object-cover'
-                            }
-                          />
-                        </div>
-                        <figcaption className="mt-2.5 font-mono text-[11px] leading-[1.4] uppercase tracking-[0.14em] text-[var(--ink-50)] truncate">
-                          {frame.caption}
-                        </figcaption>
-                      </figure>
-                    );
-                  })}
-                </div>
+              {photographyFrame ? (
+                <figure className="min-w-0">
+                  <div className={HOBBY_MEDIA_FRAME_CLASS}>
+                    <PictureFrame
+                      src={photographyFrame.src}
+                      webp={photographyFrame.webp}
+                      alt={photographyFrame.alt}
+                      width={getPhotoDimensions(photographyFrame).width}
+                      height={getPhotoDimensions(photographyFrame).height}
+                      loading="eager"
+                      className={
+                        photographyFrame.id === 'beach'
+                          ? 'w-full h-full object-cover object-[66%_center]'
+                          : 'w-full h-full object-cover'
+                      }
+                    />
+                  </div>
+                  <figcaption className={HOBBY_CAPTION_CLASS}>
+                    {photographyFrame.caption}
+                  </figcaption>
+                </figure>
+              ) : (
+                <div aria-hidden="true" />
+              )}
 
-                <div aria-hidden="true" className="hidden lg:block" />
-              </div>
-            )}
+              <p className={HOBBY_BODY_CLASS}>{photography.body}</p>
 
-            {farming && (
-              <div className="lg:row-span-3 lg:grid lg:grid-rows-subgrid">
-                <HobbyHeader item={farming} kind="seedling" />
+              <div aria-hidden="true" />
+            </div>
+          )}
 
-                {farmingImage ? (
-                  <figure className="min-w-0">
-                    <div className="relative aspect-[3/2] w-full rounded-[var(--radius-photo)] overflow-hidden">
-                      <PictureFrame
-                        src={farmingImage.src}
-                        webp={farmingImage.src.replace(/\.(jpe?g|png)$/i, '.webp')}
-                        alt="Terrace raised beds with chillies, basil, soil moisture probe, and small greenhouse"
-                        width={1264}
-                        height={848}
-                        loading="lazy"
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <figcaption className="mt-2.5 font-mono text-[11px] leading-[1.4] uppercase tracking-[0.16em] text-[var(--ink-50)] truncate">
-                      {farmingImage.caption}
-                    </figcaption>
-                  </figure>
-                ) : (
-                  <div aria-hidden="true" />
-                )}
+          {farming && (
+            <div className="md:col-span-6 lg:col-span-3 grid grid-rows-[auto_auto_1fr_auto]">
+              <HobbyTitle item={farming} kind="seedling" />
 
-                <ul className="mt-6 border-t border-[var(--line)] self-start">
-                  {farming.list.map((entry) => (
+              {farmingImage ? (
+                <figure className="min-w-0">
+                  <div className={HOBBY_MEDIA_FRAME_CLASS}>
+                    <PictureFrame
+                      src={farmingImage.src}
+                      webp={farmingImage.src.replace(/\.(jpe?g|png)$/i, '.webp')}
+                      alt="Terrace raised beds with chillies, basil, soil moisture probe, and small greenhouse"
+                      width={1264}
+                      height={848}
+                      loading="lazy"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <figcaption className={HOBBY_CAPTION_CLASS}>
+                    {farmingImage.caption}
+                  </figcaption>
+                </figure>
+              ) : (
+                <div aria-hidden="true" />
+              )}
+
+              <p className={HOBBY_BODY_CLASS}>{farming.body}</p>
+
+              <ul className="mt-5 border-t border-[var(--line)] self-start">
+                {farming.list.map((entry) => (
+                  <li
+                    key={entry}
+                    className="py-2.5 border-b border-[var(--line)] flex items-center justify-between gap-3 text-[14px] leading-[1.4] text-[var(--ink)]"
+                  >
+                    <span className="truncate">{entry}</span>
+                    <span aria-hidden="true" className="w-1.5 h-1.5 shrink-0 rounded-full bg-[var(--green)]" />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {games && (
+            <div className="md:col-span-6 lg:col-span-3 grid grid-rows-[auto_auto_1fr_auto]">
+              <HobbyTitle item={games} kind="controller" />
+
+              {gamesImage ? (
+                <figure className="min-w-0">
+                  <div className={HOBBY_MEDIA_FRAME_CLASS}>
+                    <PictureFrame
+                      src={gamesImage.src}
+                      webp={gamesImage.src.replace(/\.(jpe?g|png)$/i, '.webp')}
+                      alt="Desk setup after hours with mechanical keyboard, headphones on a stand, and game controller"
+                      width={1264}
+                      height={848}
+                      loading="lazy"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <figcaption className={HOBBY_CAPTION_CLASS}>
+                    {gamesImage.caption}
+                  </figcaption>
+                </figure>
+              ) : (
+                <div aria-hidden="true" />
+              )}
+
+              <p className={HOBBY_BODY_CLASS}>{games.body}</p>
+
+              <ul className="mt-5 border-t border-[var(--line)] self-start">
+                {games.list.map((entry, idx) => (
+                  <li
+                    key={entry}
+                    className="py-2.5 border-b border-[var(--line)] flex items-baseline gap-3 text-[14px] leading-[1.4] text-[var(--ink)]"
+                  >
+                    <span className="dossier-mono-label tabular-nums text-[var(--ink-50)] shrink-0">
+                      0{idx + 1}
+                    </span>
+                    <span className="truncate">{entry}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {trekking && (
+            <div className="md:col-span-6 lg:col-span-3 grid grid-rows-[auto_auto_1fr_auto]">
+              <HobbyTitle item={trekking} kind="mountain" />
+
+              {trekFrame ? (
+                <figure className="min-w-0">
+                  <div className={HOBBY_MEDIA_FRAME_CLASS}>
+                    <PictureFrame
+                      src={trekFrame.src}
+                      webp={trekFrame.webp}
+                      alt={trekFrame.alt}
+                      width={getPhotoDimensions(trekFrame).width}
+                      height={getPhotoDimensions(trekFrame).height}
+                      loading="eager"
+                      className="w-full h-full object-cover object-[center_45%]"
+                    />
+                  </div>
+                  <figcaption className={HOBBY_CAPTION_CLASS}>
+                    {trekFrame.caption}
+                  </figcaption>
+                </figure>
+              ) : (
+                <div aria-hidden="true" />
+              )}
+
+              <p className={HOBBY_BODY_CLASS}>{trekking.body}</p>
+
+              <ul className="mt-5 border-t border-[var(--line)] self-start">
+                {trekking.list.map((entry) => {
+                  const [trail, note] = entry.split(' — ');
+                  return (
                     <li
                       key={entry}
-                      className="py-2.5 border-b border-[var(--line)] flex items-center justify-between gap-4 text-[15px] text-[var(--ink)]"
+                      className="py-2.5 border-b border-[var(--line)] flex items-baseline justify-between gap-3 text-[14px] leading-[1.4]"
                     >
-                      <span>{entry}</span>
-                      <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--green)]" />
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-
-          {/* Row 2: 03 Video games (3:2) + 04 Trekking (16:9) aligned on the same media top edge */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8 xl:gap-x-10 gap-y-12">
-            {games && (
-              <div className="lg:row-span-3 lg:grid lg:grid-rows-subgrid">
-                <HobbyHeader item={games} kind="controller" />
-
-                {gamesImage ? (
-                  <figure className="min-w-0">
-                    <div className="relative aspect-[3/2] w-full rounded-[var(--radius-photo)] overflow-hidden">
-                      <PictureFrame
-                        src={gamesImage.src}
-                        webp={gamesImage.src.replace(/\.(jpe?g|png)$/i, '.webp')}
-                        alt="Desk setup after hours with mechanical keyboard, headphones on a stand, and game controller"
-                        width={1264}
-                        height={848}
-                        loading="lazy"
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <figcaption className="mt-2.5 font-mono text-[11px] leading-[1.4] uppercase tracking-[0.16em] text-[var(--ink-50)] truncate">
-                      {gamesImage.caption}
-                    </figcaption>
-                  </figure>
-                ) : (
-                  <div aria-hidden="true" />
-                )}
-
-                <ul className="mt-6 border-t border-[var(--line)] self-start">
-                  {games.list.map((entry, idx) => (
-                    <li
-                      key={entry}
-                      className="py-3.5 border-b border-[var(--line)] flex items-baseline gap-4 text-[15px] text-[var(--ink)]"
-                    >
-                      <span className="dossier-mono-label tabular-nums text-[var(--ink-50)]">
-                        0{idx + 1}
+                      <span className="font-medium text-[var(--ink)] shrink-0">
+                        {trail}
                       </span>
-                      <span>{entry}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-
-            {trekking && (
-              <div className="lg:row-span-3 lg:grid lg:grid-rows-subgrid">
-                <HobbyHeader item={trekking} kind="mountain" />
-
-                {trekFrame ? (
-                  <figure className="min-w-0">
-                    <div className="relative aspect-[16/9] w-full rounded-[var(--radius-photo)] overflow-hidden">
-                      <PictureFrame
-                        src={trekFrame.src}
-                        webp={trekFrame.webp}
-                        alt={trekFrame.alt}
-                        width={getPhotoDimensions(trekFrame).width}
-                        height={getPhotoDimensions(trekFrame).height}
-                        loading="eager"
-                        className="w-full h-full object-cover object-[center_45%]"
-                      />
-                    </div>
-                    <figcaption className="mt-2.5 font-mono text-[11px] leading-[1.4] uppercase tracking-[0.16em] text-[var(--ink-50)] truncate">
-                      {trekFrame.caption}
-                    </figcaption>
-                  </figure>
-                ) : (
-                  <div aria-hidden="true" />
-                )}
-
-                <ul className="mt-6 border-t border-[var(--line)] self-start">
-                  {trekking.list.map((entry) => {
-                    const [trail, note] = entry.split(' — ');
-                    return (
-                      <li
-                        key={entry}
-                        className="py-3.5 border-b border-[var(--line)] flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-6"
-                      >
-                        <span className="text-[17px] font-medium text-[var(--ink)]">
-                          {trail}
+                      {note && (
+                        <span className="dossier-mono-label text-[var(--ink-50)] truncate text-right">
+                          {note}
                         </span>
-                        {note && (
-                          <span className="dossier-mono-label text-[var(--ink-50)] sm:text-right">
-                            {note}
-                          </span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            )}
-          </div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </div>
       </div>
     </section>

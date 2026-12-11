@@ -19,7 +19,7 @@ export function NowPortrait({ cutoutSrc, caption }: NowPortraitProps) {
           {/* Subtle copper rim behind the shoulders */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-[6%] bottom-[2%] h-[72%] rounded-full blur-2xl opacity-[0.08]"
+            className="pointer-events-none absolute inset-x-[6%] bottom-[2%] h-[72%] rounded-full blur-[120px] opacity-[0.08]"
             style={{
               background:
                 'radial-gradient(circle at 50% 60%, var(--copper) 0%, transparent 70%)',
@@ -37,9 +37,9 @@ export function NowPortrait({ cutoutSrc, caption }: NowPortraitProps) {
             className="relative z-[1] block w-full h-auto"
             style={{
               maskImage:
-                'linear-gradient(to bottom, black 78%, transparent 100%)',
+                'linear-gradient(to bottom, #000 0%, #000 58%, rgba(0,0,0,.55) 82%, transparent 100%)',
               WebkitMaskImage:
-                'linear-gradient(to bottom, black 78%, transparent 100%)',
+                'linear-gradient(to bottom, #000 0%, #000 58%, rgba(0,0,0,.55) 82%, transparent 100%)',
             }}
           />
         </div>
