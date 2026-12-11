@@ -102,6 +102,56 @@ async function scrollToSection(page, id, offset = 72) {
   await page.waitForTimeout(350);
 }
 
+async function measureNow(page) {
+  return page.evaluate(() => {
+    const sec = document.querySelector('#now');
+    const grid = sec?.querySelector('.grid');
+    const fig = grid?.querySelector('figure');
+    const img = fig?.querySelector('img');
+    const copy = grid?.querySelector(':scope > div');
+    const cap = fig?.querySelector('figcaption');
+    const box = (el) => {
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return {
+        x: Math.round(r.x),
+        y: Math.round(r.y),
+        w: Math.round(r.width),
+        h: Math.round(r.height),
+        bottom: Math.round(r.bottom),
+        right: Math.round(r.right),
+      };
+    };
+    const figBox = box(fig);
+    const wrapperBox = box(fig?.querySelector(':scope > div'));
+    const imgBox = box(img);
+    const copyBox = box(copy);
+    const capBox = box(cap);
+    return {
+      viewport: { w: window.innerWidth, h: window.innerHeight },
+      fig: figBox,
+      wrapper: wrapperBox,
+      img: imgBox,
+      natural: img ? { w: img.naturalWidth, h: img.naturalHeight } : null,
+      copy: copyBox,
+      caption: capBox,
+      textStartX: copyBox ? Math.round(copyBox.x + 40) : null,
+      textStartPctOfPhoto:
+        copyBox && imgBox
+          ? Math.round(((copyBox.x + 40 - imgBox.x) / imgBox.w) * 100)
+          : null,
+      copyOverlapsCaption: Boolean(
+        copyBox &&
+          capBox &&
+          copyBox.y < capBox.bottom &&
+          copyBox.bottom > capBox.y &&
+          copyBox.x < capBox.right &&
+          copyBox.right > capBox.x
+      ),
+    };
+  });
+}
+
 async function waitForJourneyScene(page) {
   await page.waitForSelector('[data-journey-calls]', { state: 'attached', timeout: 30_000 });
   await page
@@ -329,12 +379,22 @@ async function main() {
       timeout: 60_000,
     });
 
-    // 5b. Laptop & desktop viewports (1280x800, 1288x800, 1366x768, 1920x1080)
+    // 5b. Now — portrait merging into the copy
+    await scrollToSection(page, 'now');
+    const nowMetrics = await measureNow(page);
+    console.log('[shots] home-now metrics:', JSON.stringify(nowMetrics));
+    await page.screenshot({
+      path: path.join(SHOTS_DIR, 'home-now.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    // 5c. Laptop & desktop viewports (1280x800, 1288x800, 1366x768, 1920x1080)
     for (const vp of [
-      { width: 1280, height: 800, tag: '1280', shotWork: false, shotHeroHobbies: true },
-      { width: 1288, height: 800, tag: '1288', shotWork: true, shotHeroHobbies: false },
-      { width: 1366, height: 768, tag: '1366', shotWork: false, shotHeroHobbies: true },
-      { width: 1920, height: 1080, tag: '1920', shotWork: false, shotHeroHobbies: false },
+      { width: 1280, height: 800, tag: '1280', shotWork: false, shotHeroHobbies: true, shotNow: false },
+      { width: 1288, height: 800, tag: '1288', shotWork: true, shotHeroHobbies: false, shotNow: true },
+      { width: 1366, height: 768, tag: '1366', shotWork: false, shotHeroHobbies: true, shotNow: false },
+      { width: 1920, height: 1080, tag: '1920', shotWork: false, shotHeroHobbies: false, shotNow: true },
     ]) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
@@ -370,6 +430,16 @@ async function main() {
         console.log(`[shots] home-work-${vp.tag} metrics:`, JSON.stringify(workVpMetrics));
         await page.screenshot({
           path: path.join(SHOTS_DIR, `home-work-${vp.tag}.png`),
+          animations: 'disabled',
+          timeout: 60_000,
+        });
+      }
+      if (vp.shotNow) {
+        await scrollToSection(page, 'now');
+        const nowVpMetrics = await measureNow(page);
+        console.log(`[shots] home-now-${vp.tag} metrics:`, JSON.stringify(nowVpMetrics));
+        await page.screenshot({
+          path: path.join(SHOTS_DIR, `home-now-${vp.tag}.png`),
           animations: 'disabled',
           timeout: 60_000,
         });
