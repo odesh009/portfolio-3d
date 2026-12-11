@@ -12,6 +12,7 @@ itself is built procedurally everywhere else; these files are optional polish.
 | `props/mountain.glb` | https://poly.pizza/m/bjsNFfddgOv | CC-BY | low-poly ridge diorama |
 | `props/keyboard.glb` | https://poly.pizza/m/3oFfQCSsUmQ | CC-BY | 75% board, hero vignette |
 | `props/frying-pan.glb` | https://poly.pizza/m/PjpER4wost | CC0 | BGMI melee prop |
+| `props/mug.glb` | https://poly.pizza/m/drpe4yrzgU — "Cup" by SoyMaria | CC-BY | cup for the hero desk |
 
 CC-BY files require a visible credit. The site carries one line in the footer: *3D props: Poly Pizza
 contributors (CC-BY / CC0), see `public/models/LICENSES.md`.* If a model is dropped, remove its row.

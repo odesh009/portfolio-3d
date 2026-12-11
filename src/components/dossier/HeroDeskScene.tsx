@@ -1,11 +1,15 @@
 'use client';
 
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { ColoredGeometryPart, mergeColoredParts } from '@/three/Studio/geometryHelpers';
+import { preloadProp, PropModel } from '@/three/models/PropModel';
+
+preloadProp('keyboard');
+preloadProp('camera');
 
 const DESK_TOKENS = {
   ground: '#0B0C0E',
@@ -138,9 +142,137 @@ function createHeroMonitorTexture(): THREE.CanvasTexture {
   return texture;
 }
 
+function ProceduralKeyboard() {
+  const keycapsRef = useRef<THREE.InstancedMesh>(null);
+
+  const chassisGeo = useMemo(
+    () =>
+      mergeColoredParts([
+        {
+          geometry: new RoundedBoxGeometry(0.38, 0.022, 0.135, 1, 0.006),
+          color: DESK_TOKENS.chassis,
+          position: [-0.06, 0.706, 0.15],
+        },
+      ]),
+    []
+  );
+
+  const keycapGeo = useMemo(
+    () => new RoundedBoxGeometry(0.022, 0.011, 0.022, 1, 0.003),
+    []
+  );
+
+  useEffect(() => {
+    const mesh = keycapsRef.current;
+    if (!mesh) return;
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+    let idx = 0;
+
+    for (let r = 0; r < KEY_ROWS; r++) {
+      for (let c = 0; c < KEY_COLS; c++) {
+        dummy.position.set(
+          -0.06 - 0.155 + c * 0.028,
+          0.721,
+          0.15 - 0.042 + r * 0.028
+        );
+        dummy.updateMatrix();
+        mesh.setMatrixAt(idx, dummy.matrix);
+
+        if ((r === 0 && c === 0) || (r === KEY_ROWS - 1 && c === KEY_COLS - 1)) {
+          color.set(DESK_TOKENS.copper);
+        } else {
+          color.set('#14161B');
+        }
+        mesh.setColorAt(idx, color);
+        idx++;
+      }
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      chassisGeo.dispose();
+      keycapGeo.dispose();
+    };
+  }, [chassisGeo, keycapGeo]);
+
+  return (
+    <group>
+      <mesh geometry={chassisGeo}>
+        <meshStandardMaterial vertexColors roughness={0.62} metalness={0.14} />
+      </mesh>
+      <instancedMesh ref={keycapsRef} args={[keycapGeo, undefined, KEY_COUNT]}>
+        <meshStandardMaterial roughness={0.5} metalness={0.1} />
+      </instancedMesh>
+    </group>
+  );
+}
+
+function ProceduralCamera({
+  position,
+  rotation,
+}: {
+  position: [number, number, number];
+  rotation?: [number, number, number];
+}) {
+  const cameraGeo = useMemo(() => {
+    const parts: ColoredGeometryPart[] = [
+      {
+        geometry: new RoundedBoxGeometry(0.14, 0.088, 0.065, 1, 0.01),
+        color: DESK_TOKENS.chassis,
+        position: [0, 0.044, 0],
+      },
+      {
+        geometry: new RoundedBoxGeometry(0.052, 0.018, 0.046, 1, 0.005),
+        color: DESK_TOKENS.surface,
+        position: [0, 0.096, 0],
+      },
+      {
+        geometry: new THREE.CylinderGeometry(0.032, 0.034, 0.046, 16),
+        color: DESK_TOKENS.surface,
+        position: [0.006, 0.044, 0.048],
+        rotation: [Math.PI / 2, 0, 0],
+      },
+      {
+        geometry: new THREE.CylinderGeometry(0.025, 0.025, 0.012, 16),
+        color: DESK_TOKENS.copper,
+        position: [0.006, 0.044, 0.07],
+        rotation: [Math.PI / 2, 0, 0],
+      },
+      {
+        geometry: new THREE.CylinderGeometry(0.01, 0.01, 0.01, 12),
+        color: DESK_TOKENS.copper,
+        position: [-0.045, 0.092, 0.01],
+      },
+    ];
+    return mergeColoredParts(parts);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      cameraGeo.dispose();
+    };
+  }, [cameraGeo]);
+
+  return (
+    <group position={position} rotation={rotation}>
+      <mesh geometry={cameraGeo}>
+        <meshStandardMaterial vertexColors roughness={0.45} metalness={0.28} />
+      </mesh>
+    </group>
+  );
+}
+
 function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
   const clusterRef = useRef<THREE.Group>(null);
-  const keycapsRef = useRef<THREE.InstancedMesh>(null);
+  const [keyboardFailed, setKeyboardFailed] = useState(false);
+  const [cameraFailed, setCameraFailed] = useState(false);
+
+  const handleKeyboardError = useCallback(() => setKeyboardFailed(true), []);
+  const handleCameraError = useCallback(() => setCameraFailed(true), []);
 
   const screenTex = useMemo(() => createHeroMonitorTexture(), []);
 
@@ -192,11 +324,21 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
         [-0.08, 0.688, -0.18],
         0.08
       ),
-      // 5. Mechanical keyboard chassis
+      // 5. Rear desk riser shelf (holds camera prop behind the desk mat/MCP zone)
       {
-        geometry: new RoundedBoxGeometry(0.38, 0.022, 0.135, 1, 0.006),
+        geometry: new RoundedBoxGeometry(0.36, 0.02, 0.17, 1, 0.005),
+        color: DESK_TOKENS.surface2,
+        position: [0.44, 0.86, -0.38],
+      },
+      {
+        geometry: new RoundedBoxGeometry(0.022, 0.18, 0.022, 1, 0.004),
         color: DESK_TOKENS.chassis,
-        position: [-0.06, 0.706, 0.15],
+        position: [0.3, 0.775, -0.43],
+      },
+      {
+        geometry: new RoundedBoxGeometry(0.022, 0.18, 0.022, 1, 0.004),
+        color: DESK_TOKENS.chassis,
+        position: [0.58, 0.775, -0.43],
       },
       // 6. Mouse
       {
@@ -492,38 +634,6 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
     return mergeColoredParts(parts);
   }, []);
 
-  const keycapGeo = useMemo(() => new RoundedBoxGeometry(0.022, 0.011, 0.022, 1, 0.003), []);
-
-  useEffect(() => {
-    const mesh = keycapsRef.current;
-    if (!mesh) return;
-    const dummy = new THREE.Object3D();
-    const color = new THREE.Color();
-    let idx = 0;
-
-    for (let r = 0; r < KEY_ROWS; r++) {
-      for (let c = 0; c < KEY_COLS; c++) {
-        dummy.position.set(
-          -0.06 - 0.155 + c * 0.028,
-          0.721,
-          0.15 - 0.042 + r * 0.028
-        );
-        dummy.updateMatrix();
-        mesh.setMatrixAt(idx, dummy.matrix);
-
-        if ((r === 0 && c === 0) || (r === KEY_ROWS - 1 && c === KEY_COLS - 1)) {
-          color.set(DESK_TOKENS.copper);
-        } else {
-          color.set('#14161B');
-        }
-        mesh.setColorAt(idx, color);
-        idx++;
-      }
-    }
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  }, []);
-
   useEffect(() => {
     return () => {
       screenTex.dispose();
@@ -531,9 +641,8 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
       copperAccentGeo.dispose();
       plantLeavesGeo.dispose();
       ledsGeo.dispose();
-      keycapGeo.dispose();
     };
-  }, [screenTex, staticDeskGeo, copperAccentGeo, plantLeavesGeo, ledsGeo, keycapGeo]);
+  }, [screenTex, staticDeskGeo, copperAccentGeo, plantLeavesGeo, ledsGeo]);
 
   useFrame((state) => {
     if (!clusterRef.current || reducedMotion) return;
@@ -543,7 +652,7 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
 
   return (
     <group ref={clusterRef} rotation={[0, -0.32, 0]} position={[0, -0.45, 0]}>
-      {/* Desk + monitor bezel + laptop + lamp + notebook + pot */}
+      {/* Desk + monitor bezel + laptop + lamp + notebook + pot + rear shelf */}
       <mesh geometry={staticDeskGeo}>
         <meshStandardMaterial vertexColors roughness={0.62} metalness={0.14} />
       </mesh>
@@ -558,10 +667,38 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
         <meshStandardMaterial vertexColors roughness={0.55} metalness={0.05} />
       </mesh>
 
-      {/* Instanced mechanical keycaps */}
-      <instancedMesh ref={keycapsRef} args={[keycapGeo, undefined, KEY_COUNT]}>
-        <meshStandardMaterial roughness={0.5} metalness={0.1} />
-      </instancedMesh>
+      {/* Keyboard GLB on desk mat, with procedural keyboard fallback if loading or missing */}
+      {keyboardFailed ? (
+        <ProceduralKeyboard />
+      ) : (
+        <Suspense fallback={<ProceduralKeyboard />}>
+          <PropModel
+            name="keyboard"
+            size={0.39}
+            position={[-0.06, 0.696, 0.15]}
+            onError={handleKeyboardError}
+          />
+        </Suspense>
+      )}
+
+      {/* Camera GLB on rear desk shelf, with procedural camera fallback if loading or missing */}
+      {cameraFailed ? (
+        <ProceduralCamera position={[0.44, 0.87, -0.37]} rotation={[0, 0.12, 0]} />
+      ) : (
+        <Suspense
+          fallback={
+            <ProceduralCamera position={[0.44, 0.87, -0.37]} rotation={[0, 0.12, 0]} />
+          }
+        >
+          <PropModel
+            name="camera"
+            size={0.23}
+            position={[0.44, 0.87, -0.37]}
+            rotation={[0, 0.12, 0]}
+            onError={handleCameraError}
+          />
+        </Suspense>
+      )}
 
       {/* Monitor screen plane */}
       <group position={[-0.08, 0.688, -0.18]} rotation={[0, 0.08, 0]}>
@@ -616,14 +753,19 @@ function FirstFrameProbe({
 }) {
   const { gl, invalidate } = useThree();
   const frameCountRef = useRef(0);
+  const lastReportedCallsRef = useRef(-1);
 
   useFrame(() => {
     frameCountRef.current += 1;
     if (frameCountRef.current === 1) {
       onFirstFrame();
       invalidate();
-    } else if (frameCountRef.current === 2) {
-      onDrawCalls(gl.info.render.calls);
+    } else {
+      const calls = gl.info.render.calls;
+      if (calls > 0 && calls !== lastReportedCallsRef.current) {
+        lastReportedCallsRef.current = calls;
+        onDrawCalls(calls);
+      }
     }
   });
 

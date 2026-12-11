@@ -397,6 +397,22 @@ async function main() {
     }
 
     await scrollToSection(journeyPage, 'off-the-ribbon', 64);
+    await journeyPage
+      .waitForFunction(
+        () => {
+          const el = document.querySelector('[data-trails-calls]');
+          return el && Number(el.getAttribute('data-trails-calls') || '0') > 0;
+        },
+        { timeout: 25_000 }
+      )
+      .catch(() => {
+        console.warn('[shots] Off-the-ribbon 3D trails did not report non-zero draw calls within 25s');
+      });
+    await journeyPage.waitForTimeout(900);
+    const trailsCalls = await journeyPage.evaluate(() =>
+      Number(document.querySelector('[data-trails-calls]')?.getAttribute('data-trails-calls') ?? '0')
+    );
+    console.log('[shots] Journey off-the-ribbon draw calls:', trailsCalls);
     await journeyPage.screenshot({
       path: path.join(SHOTS_DIR, 'journey-trails.png'),
       animations: 'disabled',

@@ -1,8 +1,113 @@
+'use client';
+
+import React, {
+  Component,
+  ReactNode,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import dynamic from 'next/dynamic';
 import { JourneyTrail } from '@/lib/journeyContent';
+import type { TrailPropId } from './OffRibbonTrailsScene';
+
+const OffRibbonTrailsScene = dynamic(() => import('./OffRibbonTrailsScene'), {
+  ssr: false,
+});
 
 interface OffRibbonTrailsProps {
   trails: JourneyTrail[];
 }
+
+interface ErrorBoundaryProps {
+  onError: () => void;
+  children: ReactNode;
+}
+
+class TrailsErrorBoundary extends Component<
+  ErrorBoundaryProps,
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch() {
+    this.props.onError();
+  }
+
+  render() {
+    if (this.state.hasError) return null;
+    return this.props.children;
+  }
+}
+
+interface NavigatorWithSaveData extends Navigator {
+  connection?: { saveData?: boolean };
+}
+
+let cachedWebGL2: boolean | null = null;
+
+function detectWebGL2(): boolean {
+  if (typeof window === 'undefined' || typeof document === 'undefined') {
+    return false;
+  }
+  if (cachedWebGL2 !== null) return cachedWebGL2;
+  try {
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl2');
+    cachedWebGL2 = Boolean(gl);
+    if (gl) {
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+  } catch {
+    cachedWebGL2 = false;
+  }
+  return cachedWebGL2;
+}
+
+function getCanWebGL(): boolean {
+  if (typeof window === 'undefined') return false;
+  const nav = navigator as NavigatorWithSaveData;
+  if (nav.connection?.saveData === true) return false;
+  return detectWebGL2();
+}
+
+function getReducedMotion(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function subscribeReducedMotion(cb: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+}
+
+function getDocHidden(): boolean {
+  if (typeof document === 'undefined') return false;
+  return document.hidden;
+}
+
+function subscribeDocHidden(cb: () => void): () => void {
+  if (typeof document === 'undefined') return () => {};
+  document.addEventListener('visibilitychange', cb);
+  return () => document.removeEventListener('visibilitychange', cb);
+}
+
+const subscribeNoop = () => () => {};
+
+const PLATE_LABELS: Record<TrailPropId, string> = {
+  photography: 'PHOTO',
+  games: 'GAMES',
+  trekking: 'TREK',
+  farming: 'FARM',
+};
 
 function TrailGlyph({ id }: { id: string }) {
   switch (id) {
@@ -44,7 +149,121 @@ function TrailGlyph({ id }: { id: string }) {
   }
 }
 
+function TrailsFallbackSvg() {
+  return (
+    <svg
+      viewBox="0 0 460 460"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className="w-full h-full select-none"
+      aria-hidden="true"
+    >
+      <defs>
+        <radialGradient id="trailsCopperKey" cx="25%" cy="35%" r="60%">
+          <stop offset="0%" stopColor="#C97A46" stopOpacity="0.2" />
+          <stop offset="100%" stopColor="#0B0C0E" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <rect width="460" height="460" fill="url(#trailsCopperKey)" />
+      {/* Low arc of 4 plinths */}
+      <path
+        d="M68 278 Q 230 228 392 278"
+        stroke="#2A303B"
+        strokeWidth="2"
+        fill="none"
+      />
+      {[
+        { cx: 68, cy: 278, accent: '#363E4D' },
+        { cx: 176, cy: 252, accent: '#363E4D' },
+        { cx: 284, cy: 252, accent: '#363E4D' },
+        { cx: 392, cy: 278, accent: '#43D98B' },
+      ].map((p, i) => (
+        <g key={i}>
+          <ellipse
+            cx={p.cx}
+            cy={p.cy + 14}
+            rx="38"
+            ry="11"
+            fill="#14171D"
+            stroke={p.accent}
+            strokeWidth="1.25"
+          />
+          <ellipse cx={p.cx} cy={p.cy} rx="35" ry="10" fill="#242A34" />
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 export function OffRibbonTrails({ trails }: OffRibbonTrailsProps) {
+  const stageRef = useRef<HTMLDivElement>(null);
+  const canWebGL = useSyncExternalStore(subscribeNoop, getCanWebGL, () => false);
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotion,
+    () => false
+  );
+  const isHidden = useSyncExternalStore(
+    subscribeDocHidden,
+    getDocHidden,
+    () => false
+  );
+
+  const [hasEnteredView, setHasEnteredView] = useState(false);
+  const [isInView, setIsInView] = useState(false);
+  const [hasFirstFrame, setHasFirstFrame] = useState(false);
+  const [hasError, setHasError] = useState(false);
+  const [drawCalls, setDrawCalls] = useState(0);
+  const [hoveredTrailId, setHoveredTrailId] = useState<TrailPropId | null>(null);
+
+  // Lazy-mount ONLY when scrolled into view, and pause rendering whenever off-screen
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+
+    const mountObserver = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setHasEnteredView(true);
+          mountObserver.disconnect();
+        }
+      },
+      { rootMargin: '160px 0px', threshold: 0.01 }
+    );
+    mountObserver.observe(el);
+
+    const activeObserver = new IntersectionObserver(
+      ([entry]) => {
+        setIsInView(entry.isIntersecting);
+      },
+      { threshold: 0.01 }
+    );
+    activeObserver.observe(el);
+
+    return () => {
+      mountObserver.disconnect();
+      activeObserver.disconnect();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.body.style.cursor = hoveredTrailId ? 'pointer' : '';
+    return () => {
+      document.body.style.cursor = '';
+    };
+  }, [hoveredTrailId]);
+
+  const handleFirstFrame = useCallback(() => {
+    setHasFirstFrame(true);
+  }, []);
+
+  const handleError = useCallback(() => {
+    setHasError(true);
+  }, []);
+
+  const show3D = canWebGL && !hasError;
+
   return (
     <section
       id="off-the-ribbon"
@@ -64,168 +283,188 @@ export function OffRibbonTrails({ trails }: OffRibbonTrailsProps) {
           </h2>
         </div>
 
-        {/* Desktop: single horizontal copper-to-green SVG trunk with four curved branches */}
-        <div className="hidden lg:block mt-10" aria-hidden="true">
-          <svg
-            viewBox="0 0 1200 108"
-            fill="none"
-            className="w-full h-[108px] overflow-visible"
-            preserveAspectRatio="none"
-          >
-            <defs>
-              <linearGradient id="ribbon-trunk-grad" x1="0" y1="0" x2="1200" y2="0" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#8A9BB8" stopOpacity="0.65" />
-                <stop offset="28%" stopColor="#C97A46" stopOpacity="0.95" />
-                <stop offset="76%" stopColor="#C97A46" stopOpacity="0.95" />
-                <stop offset="100%" stopColor="#43D98B" stopOpacity="0.95" />
-              </linearGradient>
-              <linearGradient id="branch-green-grad" x1="900" y1="20" x2="1065" y2="108" gradientUnits="userSpaceOnUse">
-                <stop offset="0%" stopColor="#C97A46" />
-                <stop offset="100%" stopColor="#43D98B" />
-              </linearGradient>
-            </defs>
+        {/* Two-column layout: editorial trails on the left, ~460x460 3D plinth arc on the right */}
+        <div className="mt-10 grid grid-cols-1 lg:grid-cols-[1fr_460px] gap-8 lg:gap-10 items-start">
+          {/* Left column: 4 trail cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            {trails.map((trail, idx) => {
+              const propId = trail.id as TrailPropId;
+              const isFarming = propId === 'farming';
+              const isActive = hoveredTrailId === propId;
+              const isDimmed = hoveredTrailId !== null && !isActive;
+              const accentStroke = isFarming ? '#43D98B' : '#C97A46';
 
-            {/* Main horizontal ribbon spine */}
-            <path
-              d="M 0 20 C 300 20, 900 20, 1200 20"
-              stroke="url(#ribbon-trunk-grad)"
-              strokeWidth="1.5"
-            />
-
-            {/* Four smooth branch curves dropping into the four trail columns */}
-            <path
-              d="M 90 20 C 125 20, 138 66, 138 108"
-              stroke="#C97A46"
-              strokeOpacity="0.82"
-              strokeWidth="1.25"
-            />
-            <path
-              d="M 380 20 C 415 20, 442 66, 442 108"
-              stroke="#C97A46"
-              strokeOpacity="0.82"
-              strokeWidth="1.25"
-            />
-            <path
-              d="M 690 20 C 725 20, 755 66, 755 108"
-              stroke="#C97A46"
-              strokeOpacity="0.82"
-              strokeWidth="1.25"
-            />
-            <path
-              d="M 990 20 C 1025 20, 1062 66, 1062 108"
-              stroke="url(#branch-green-grad)"
-              strokeWidth="1.4"
-            />
-
-            {/* Junction rings on the trunk */}
-            {[90, 380, 690, 990].map((cx, i) => (
-              <g key={cx}>
-                <circle
-                  cx={cx}
-                  cy={20}
-                  r={5}
-                  fill="#0B0C0E"
-                  stroke={i === 3 ? '#43D98B' : '#C97A46'}
-                  strokeWidth="1.35"
-                />
-                <circle
-                  cx={cx}
-                  cy={20}
-                  r={1.8}
-                  fill={i === 3 ? '#43D98B' : '#C97A46'}
-                />
-              </g>
-            ))}
-          </svg>
-        </div>
-
-        {/* Trail cards: 4 columns on desktop aligned under branch tips; branched spine on mobile/tablet */}
-        <div className="relative mt-8 lg:mt-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-7">
-          {trails.map((trail, idx) => {
-            const isFarming = trail.id === 'farming';
-            const accentStroke = isFarming ? '#43D98B' : '#C97A46';
-
-            return (
-              <article
-                key={trail.id}
-                className="relative flex flex-col justify-between border border-[#23262B] bg-[#121417] p-5 transition-colors hover:border-[#333840]"
-              >
-                {/* Small branch-entry SVG curve inside each card header */}
-                <div>
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                      <svg
-                        width="28"
-                        height="16"
-                        viewBox="0 0 28 16"
-                        fill="none"
-                        aria-hidden="true"
-                      >
-                        <path
-                          d="M1 1 C 1 10, 11 12, 22 12"
-                          stroke={accentStroke}
-                          strokeWidth="1.25"
-                        />
-                        <circle
-                          cx="24"
-                          cy="12"
-                          r="2.2"
-                          fill={accentStroke}
-                        />
-                      </svg>
-                      <span
-                        className={`dossier-mono-label ${
-                          isFarming ? 'text-[#43D98B]' : 'text-[#C97A46]'
-                        }`}
-                      >
-                        TRAIL 0{idx + 1}
-                      </span>
+              return (
+                <article
+                  key={trail.id}
+                  onMouseEnter={() => setHoveredTrailId(propId)}
+                  onMouseLeave={() => setHoveredTrailId(null)}
+                  className={`relative flex flex-col justify-between border bg-[#121417] p-5 transition-all duration-200 ${
+                    isActive
+                      ? isFarming
+                        ? 'border-[#43D98B]/70'
+                        : 'border-[#C97A46]/70'
+                      : 'border-[#23262B] hover:border-[#333840]'
+                  } ${isDimmed ? 'opacity-65' : 'opacity-100'}`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <svg
+                          width="28"
+                          height="16"
+                          viewBox="0 0 28 16"
+                          fill="none"
+                          aria-hidden="true"
+                        >
+                          <path
+                            d="M1 1 C 1 10, 11 12, 22 12"
+                            stroke={accentStroke}
+                            strokeWidth="1.25"
+                          />
+                          <circle cx="24" cy="12" r="2.2" fill={accentStroke} />
+                        </svg>
+                        <span
+                          className={`dossier-mono-label ${
+                            isFarming ? 'text-[#43D98B]' : 'text-[#C97A46]'
+                          }`}
+                        >
+                          TRAIL 0{idx + 1}
+                        </span>
+                      </div>
+                      <TrailGlyph id={trail.id} />
                     </div>
-                    <TrailGlyph id={trail.id} />
+
+                    <h3 className="mt-4 text-[22px] leading-[1.2] font-medium tracking-[-0.015em] text-[#ECEDEF]">
+                      {trail.title}
+                    </h3>
+
+                    <p className="mt-2.5 text-[15px] leading-[1.6] text-[#A8ACB3]">
+                      {trail.body}
+                    </p>
                   </div>
+                </article>
+              );
+            })}
+          </div>
 
-                  <h3 className="mt-4 text-[22px] leading-[1.2] font-medium tracking-[-0.015em] text-[#ECEDEF]">
-                    {trail.title}
-                  </h3>
+          {/* Right column: ~460x460 3D plinth arc canvas + DOM mono label plates below */}
+          <div
+            ref={stageRef}
+            data-trails-calls={drawCalls}
+            className="w-full max-w-[460px] mx-auto lg:mx-0 lg:w-[460px]"
+          >
+            <div className="relative w-full aspect-square lg:w-[460px] lg:h-[460px] border border-[#23262B] bg-[#0F1115] overflow-hidden">
+              {/* Warm copper key glow from the left + subtle green farming corner */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    'radial-gradient(circle at 20% 42%, rgba(201, 122, 70, 0.16) 0%, rgba(201, 122, 70, 0.04) 44%, transparent 70%), radial-gradient(circle at 84% 76%, rgba(67, 217, 139, 0.09) 0%, transparent 45%)',
+                }}
+              />
 
-                  <p className="mt-2.5 text-[15px] leading-[1.6] text-[#A8ACB3]">
-                    {trail.body}
-                  </p>
+              {/* Corner reticle ticks */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-3 left-3 z-20 w-2 h-2 border-t border-l border-[#333840]"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-3 right-3 z-20 w-2 h-2 border-t border-r border-[#333840]"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-3 left-3 z-20 w-2 h-2 border-b border-l border-[#333840]"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-3 right-3 z-20 w-2 h-2 border-b border-r border-[#333840]"
+              />
+
+              <span className="sr-only">
+                Interactive 3D specimen arc of four dark plinths displaying props for Photography, Video games, Trekking, and Modern farming.
+              </span>
+
+              {/* Fallback visible before mount or if WebGL is unavailable */}
+              <div
+                aria-hidden="true"
+                className={`absolute inset-0 transition-opacity duration-500 ease-out ${
+                  show3D && hasFirstFrame
+                    ? 'opacity-0 pointer-events-none'
+                    : 'opacity-100'
+                }`}
+              >
+                <TrailsFallbackSvg />
+              </div>
+
+              {/* Lazy-mounted 3D scene (only after scrolled into view) */}
+              {show3D && hasEnteredView && (
+                <div
+                  aria-hidden="true"
+                  className={`absolute inset-0 transition-opacity duration-500 ease-out ${
+                    hasFirstFrame ? 'opacity-100' : 'opacity-0'
+                  }`}
+                >
+                  <TrailsErrorBoundary onError={handleError}>
+                    <OffRibbonTrailsScene
+                      paused={!isInView || isHidden}
+                      reducedMotion={reducedMotion}
+                      hoveredId={hoveredTrailId}
+                      onHover={setHoveredTrailId}
+                      onFirstFrame={handleFirstFrame}
+                      onDrawCalls={setDrawCalls}
+                      onError={handleError}
+                    />
+                  </TrailsErrorBoundary>
                 </div>
+              )}
+            </div>
 
-                {/* Placeholder photo slot */}
-                <figure className="mt-6">
-                  <div
-                    data-placeholder="true"
-                    data-trail={trail.id}
-                    className="relative aspect-[16/10] w-full rounded-[14px] bg-[#171A1E] border border-[#23262B] overflow-hidden flex flex-col items-center justify-center p-4"
+            {/* Mono label plates below the plinths in the DOM (not in 3D) */}
+            <div className="mt-2.5 grid grid-cols-4 gap-2">
+              {trails.map((trail, idx) => {
+                const propId = trail.id as TrailPropId;
+                const isFarming = propId === 'farming';
+                const isActive = hoveredTrailId === propId;
+                const isDimmed = hoveredTrailId !== null && !isActive;
+                const label = PLATE_LABELS[propId] ?? trail.title.toUpperCase();
+
+                return (
+                  <button
+                    key={trail.id}
+                    type="button"
+                    onMouseEnter={() => setHoveredTrailId(propId)}
+                    onMouseLeave={() => setHoveredTrailId(null)}
+                    onFocus={() => setHoveredTrailId(propId)}
+                    onBlur={() => setHoveredTrailId(null)}
+                    aria-label={`${trail.title} specimen plinth`}
+                    className={`border px-2 py-1.5 text-left transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] ${
+                      isActive
+                        ? isFarming
+                          ? 'border-[#43D98B] bg-[#141A18]'
+                          : 'border-[#C97A46] bg-[#191512]'
+                        : isFarming
+                          ? 'border-[#267E53]/60 bg-[#121417]'
+                          : 'border-[#23262B] bg-[#121417]'
+                    } ${isDimmed ? 'opacity-50' : 'opacity-100'}`}
                   >
                     <span
-                      aria-hidden="true"
-                      className="absolute top-3 left-3 w-2 h-2 border-t border-l border-[#333840]"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-3 right-3 w-2 h-2 border-t border-r border-[#333840]"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="absolute bottom-3 left-3 w-2 h-2 border-b border-l border-[#333840]"
-                    />
-                    <span
-                      aria-hidden="true"
-                      className="absolute bottom-3 right-3 w-2 h-2 border-b border-r border-[#333840]"
-                    />
-
-                    <TrailGlyph id={trail.id} />
-                    <span className="mt-2.5 dossier-mono-label text-[var(--ink-50)] text-center">
-                      FRAME 0{idx + 1} · {trail.title}
+                      className={`block font-mono text-[10px] tracking-[0.14em] uppercase ${
+                        isFarming ? 'text-[#43D98B]' : 'text-[#C97A46]'
+                      }`}
+                    >
+                      0{idx + 1}
                     </span>
-                  </div>
-                </figure>
-              </article>
-            );
-          })}
+                    <span className="block font-mono text-[10.5px] tracking-[0.12em] uppercase text-[#ECEDEF] truncate">
+                      {label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
     </section>
