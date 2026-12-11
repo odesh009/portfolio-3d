@@ -185,7 +185,7 @@ export default function LoadingScreen() {
               transition={{ delay: 0.3 }}
             >
               <span className="bg-gradient-to-r from-tech-blue-400 to-emerald-400 bg-clip-text text-transparent">
-                From Circuits to Soil
+                Om Deshmukh
               </span>
             </motion.h1>
 

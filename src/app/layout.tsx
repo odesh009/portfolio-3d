@@ -25,13 +25,27 @@ const instrumentSerif = Instrument_Serif({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://omdeshmukh.com"),
-  title: "From Circuits to Soil | Om Deshmukh's Journey",
-  description: "A journey from IT engineering to AI-driven agriculture. From hardware to cloud to smart farming.",
+  title: {
+    default: "Om Deshmukh — engineer and builder",
+    template: "%s — Om Deshmukh",
+  },
+  description:
+    "Eleven years of production systems — hardware, code, cloud, agents — and a farm at the end of it.",
   keywords: ["portfolio", "developer", "cloud architect", "smart farming", "AI", "agriculture", "Salesforce", "AWS", "AgriTech"],
   authors: [{ name: "Om Deshmukh" }],
+  icons: {
+    icon: [
+      { url: "/icons/icon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/icons/icon-180.png",
+    shortcut: "/icons/favicon.ico",
+  },
   openGraph: {
-    title: "From Circuits to Soil | Om Deshmukh's Journey",
-    description: "A journey from IT engineering to AI-driven agriculture",
+    title: "Om Deshmukh — engineer and builder",
+    description:
+      "Eleven years of production systems — hardware, code, cloud, agents — and a farm at the end of it.",
     type: "website",
     url: "/",
     siteName: "Om Deshmukh",
@@ -39,8 +53,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "From Circuits to Soil | Om Deshmukh's Journey",
-    description: "A journey from IT engineering to AI-driven agriculture",
+    title: "Om Deshmukh — engineer and builder",
+    description:
+      "Eleven years of production systems — hardware, code, cloud, agents — and a farm at the end of it.",
     images: ["/blog/images/og/default.png"],
   },
 };
