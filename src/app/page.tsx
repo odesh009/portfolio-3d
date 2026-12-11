@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { siteContent } from '@/lib/siteContent';
 import { getAllPosts } from '@/lib/markdown';
 import { HeroSection } from '@/components/dossier/HeroSection';
@@ -11,6 +12,30 @@ import { WritingSection } from '@/components/dossier/WritingSection';
 import { OffClockSection } from '@/components/dossier/OffClockSection';
 import { RecommendationsSection } from '@/components/dossier/RecommendationsSection';
 import { ContactSection } from '@/components/dossier/ContactSection';
+
+export const metadata: Metadata = {
+  openGraph: {
+    title: "From Circuits to Soil | Om Deshmukh's Journey",
+    description: "A journey from IT engineering to AI-driven agriculture",
+    type: "website",
+    url: "/",
+    siteName: "Om Deshmukh",
+    images: [
+      {
+        url: "/images/portrait/om-2026.jpg",
+        width: 1200,
+        height: 798,
+        alt: "Om Deshmukh",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "From Circuits to Soil | Om Deshmukh's Journey",
+    description: "A journey from IT engineering to AI-driven agriculture",
+    images: ["/images/portrait/om-2026.jpg"],
+  },
+};
 
 function formatShortMonthYear(isoDate: string): string {
   const parsed = new Date(`${isoDate}T00:00:00Z`);

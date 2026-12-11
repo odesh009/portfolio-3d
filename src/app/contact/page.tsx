@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { siteContent } from '@/lib/siteContent';
+import { PictureFrame } from '@/components/dossier/PictureFrame';
 
 export default function ContactPage() {
   const { contact, meta } = siteContent;
@@ -51,18 +52,32 @@ export default function ContactPage() {
             </a>
           </div>
 
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
-            <div className="inline-flex items-center gap-2.5 dossier-mono-label text-[var(--ink-70)]">
-              <span
-                aria-hidden="true"
-                className="w-2 h-2 rounded-full bg-[var(--green)] shrink-0"
+          <div className="mt-6 flex items-center gap-5">
+            <div className="relative w-24 h-24 shrink-0 rounded-full overflow-hidden border border-[var(--line)] bg-[var(--surface)]">
+              <PictureFrame
+                src="/images/portrait/om-2026.jpg"
+                webp="/images/portrait/om-2026.webp"
+                alt="Om Deshmukh"
+                width={1200}
+                height={798}
+                loading="eager"
+                className="w-full h-full object-cover object-[46%_25%]"
               />
-              <span>{contact.availability}</span>
             </div>
 
-            <p className="dossier-mono-label text-[var(--ink-50)]">
-              No forms. Nothing stored.
-            </p>
+            <div className="flex-1 min-w-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4">
+              <div className="inline-flex items-center gap-2.5 dossier-mono-label text-[var(--ink-70)]">
+                <span
+                  aria-hidden="true"
+                  className="w-2 h-2 rounded-full bg-[var(--green)] shrink-0"
+                />
+                <span>{contact.availability}</span>
+              </div>
+
+              <p className="dossier-mono-label text-[var(--ink-50)] shrink-0">
+                No forms. Nothing stored.
+              </p>
+            </div>
           </div>
         </div>
 
