@@ -1,125 +1,84 @@
 {
   "meta": {
     "title": "The journey",
-    "standfirst": "Hardware, then Java, then Salesforce, then architecture, then agents. Sixteen years, one instinct: find out how the thing underneath actually works.",
-    "note": "Draft — every event below is drawn from the résumé and public work; years and wording get corrected by Om before launch.",
+    "standfirst": "School, college, hardware, code, cloud, agents, and now soil. Seven turns, one instinct: find out how the thing underneath actually works.",
+    "note": "Draft — the shape comes from Om; wording gets a final pass before launch.",
     "end": {
-      "title": "Now",
-      "body": "Agent systems, enterprise architecture, and a greenhouse tray on the bench.",
+      "title": "Next",
+      "body": "Modern farming: sensors, irrigation, drone passes, and an agent that decides what to do about it.",
       "href": "/projects",
       "label": "See the work"
     }
   },
   "events": [
     {
+      "id": "school",
+      "year": "—",
+      "title": "School",
+      "place": "Pune, India",
+      "body": "First computers, first things taken apart to see what was inside. The habit started here.",
+      "tag": "start",
+      "milestone": true
+    },
+    {
+      "id": "college",
+      "year": "—",
+      "title": "College",
+      "place": "Pune, India",
+      "body": "Engineering, where hardware and networking stopped being curiosity and became a subject.",
+      "tag": "study",
+      "milestone": false
+    },
+    {
       "id": "hardware",
-      "year": "2009",
-      "title": "Opened the first machine",
+      "year": "—",
+      "title": "Hardware and networking",
       "place": "Pune, India",
-      "body": "A hardware and networking engineer by training: motherboards, cabling, servers, the unglamorous layer everything else stands on. Learned that every system is a set of constraints you can trace.",
+      "body": "Servers, cabling, machines that had to stay up. The unglamorous layer everything else stands on.",
       "tag": "hardware",
-      "milestone": false
+      "milestone": true
     },
     {
-      "id": "java",
-      "year": "2012",
-      "title": "Wrote software instead of fixing it",
+      "id": "code",
+      "year": "—",
+      "title": "Coding",
       "place": "Pune, India",
-      "body": "Java, objects, interfaces, and the first real sense that code is a design material rather than a syntax exercise.",
+      "body": "Java first, then a decade of software: objects, interfaces, and code as a design material.",
       "tag": "software",
-      "milestone": false
-    },
-    {
-      "id": "salesforce",
-      "year": "2015",
-      "title": "Moved onto the platform",
-      "place": "Pune, India",
-      "body": "Salesforce: Apex, Lightning, CPQ. Enterprise software where the constraint is a business process, not a compiler.",
-      "tag": "salesforce",
       "milestone": true
     },
     {
-      "id": "melbourne",
-      "year": "2017",
-      "title": "Delivered from Melbourne",
-      "place": "Melbourne, Australia",
-      "body": "Infosys, on-site. Learned how much of architecture is really translation between people who each hold half the requirement.",
-      "tag": "travel",
-      "milestone": false
-    },
-    {
-      "id": "survey-asset",
-      "year": "2019",
-      "title": "Built one asset, used it ten times",
+      "id": "cloud",
+      "year": "—",
+      "title": "Cloud",
       "place": "Pune, India",
-      "body": "A reusable survey asset for Accenture, reused across ten projects. Around five hundred hours of engineering capacity returned to the teams. The lesson stuck: leverage beats heroics.",
-      "tag": "enterprise",
-      "milestone": true
-    },
-    {
-      "id": "aws",
-      "year": "2022",
-      "title": "Moved an estate to the cloud",
-      "place": "Pune, India",
-      "body": "Legacy systems to AWS with Terraform and containers: forty percent cheaper, ninety-nine point nine percent uptime. Learned what breaks when infrastructure becomes code.",
+      "body": "Salesforce, AWS, architecture at enterprise scale: boundaries, data models and failure modes.",
       "tag": "cloud",
       "milestone": true
     },
     {
-      "id": "architect",
-      "year": "2023",
-      "title": "Application Architect",
+      "id": "agents",
+      "year": "now",
+      "title": "Agents",
       "place": "Pune, India",
-      "body": "The thirteenth certification, and the year the work stopped being features and became boundaries, data models and failure modes.",
-      "tag": "certification",
-      "milestone": false
-    },
-    {
-      "id": "agentforce",
-      "year": "2024",
-      "title": "First agents in production",
-      "place": "CloudSense",
-      "body": "Agents in Agentforce to automate a basket journey, plus the utility bridges that saved a sprint's worth of points every cycle. The first time a system decided something on its own.",
+      "body": "Agentic AI with memory, tools and tests: systems that decide something on their own and can be held to account.",
       "tag": "agents",
       "milestone": true
     },
     {
-      "id": "synechron",
-      "year": "2025",
-      "title": "Architecture at Synechron",
-      "place": "Pune, India",
-      "body": "Associate Specialist, leading CRM modernisation for a financial-services client: architecture strategy, Data Cloud, integrations, and the governance that keeps them honest.",
-      "tag": "career",
-      "milestone": true
-    },
-    {
-      "id": "own-agents",
-      "year": "2026",
-      "title": "Agents of my own",
-      "place": "Pune, India",
-      "body": "Jugaad live, two MCP servers shipped, a memory layer with retention and repair, and a small agent stack that runs my own desk. Then the pivot to soil: AgriTech prototypes on the bench.",
-      "tag": "agents",
+      "id": "farming",
+      "year": "next",
+      "title": "Modern farming",
+      "place": "the bench",
+      "body": "Soil, sensors, irrigation and drone passes, with an agent deciding what to do about it. The next turn, already started.",
+      "tag": "agritech",
       "milestone": true
     }
   ],
   "trails": [
-    {
-      "id": "photography",
-      "title": "Photography",
-      "body": "Street light, small details, twenty minutes standing still.",
-      "from": "2016"
-    },
-    {
-      "id": "games",
-      "title": "Video games",
-      "body": "Strategy and systems: the good ones are machines you can learn and break.",
-      "from": "2005"
-    },
-    {
-      "id": "trekking",
-      "title": "Trekking",
-      "body": "Sahyadri forts most weekends between June and February.",
-      "from": "2014"
-    }
+    { "id": "photography", "title": "Photography", "body": "Street light, small details, twenty minutes standing still.", "from": "—" },
+    { "id": "games", "title": "Video games", "body": "Strategy and systems: machines you can learn and break.", "from": "—" },
+    { "id": "trekking", "title": "Trekking", "body": "Sahyadri forts most weekends between June and February.", "from": "—" },
+    { "id": "farming", "title": "Modern farming", "body": "Terrace beds, a greenhouse, a probe in a tray of chillies.", "from": "—" }
   ]
 }

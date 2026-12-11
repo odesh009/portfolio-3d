@@ -33,6 +33,21 @@
       { "key": "OPEN TO", "value": "architecture roles, freelance agent work" }
     ]
   },
+  "arc": {
+    "title": "The arc",
+    "kicker": "SEVEN TURNS, NO SHORTCUTS",
+    "note": "The detailed version lives on its own page, in 3D.",
+    "stages": [
+      { "label": "School", "detail": "first computers" },
+      { "label": "College", "detail": "engineering" },
+      { "label": "Hardware", "detail": "networking, servers" },
+      { "label": "Coding", "detail": "Java, a decade of software" },
+      { "label": "Cloud", "detail": "Salesforce, AWS" },
+      { "label": "Agents", "detail": "agentic AI" },
+      { "label": "Modern farming", "detail": "the next one" }
+    ],
+    "cta": { "label": "Walk the journey in 3D", "href": "/journey" }
+  },
   "numbers": [
     { "value": "500+", "label": "engineering hours returned through reusable assets", "source": "Accenture, survey asset" },
     { "value": "3 wk → 1 wk", "label": "configuration turnaround after automation", "source": "enterprise CRM programme" },
