@@ -203,7 +203,7 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
 
               {gamesImage && (
                 <figure className="mt-6">
-                  <div className="relative h-[150px] sm:h-[200px] lg:h-[260px] w-full rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden">
+                  <div className="relative aspect-[16/9] w-full rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden">
                     <PictureFrame
                       src={gamesImage.src}
                       webp={gamesImage.src.replace(/\.(jpe?g|png)$/i, '.webp')}
@@ -256,7 +256,7 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
               </p>
 
               {trekFrame && (
-                <div className="relative mt-6 h-[150px] sm:h-[200px] lg:h-[260px] w-full rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden">
+                <div className="relative mt-6 aspect-[16/9] w-full rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden">
                   <PictureFrame
                     src={trekFrame.src}
                     webp={trekFrame.webp}
