@@ -114,6 +114,8 @@ export function JourneyExperience({ content, footerLabel }: JourneyExperiencePro
   const stageRef = useRef<HTMLElement>(null);
   const stickyRef = useRef<HTMLDivElement>(null);
   const mobileBarRef = useRef<HTMLDivElement>(null);
+  const desktopRailBarRef = useRef<HTMLDivElement>(null);
+  const nodeCardRef = useRef<HTMLDivElement>(null);
   const railButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const scrollProgressRef = useRef(0);
 
@@ -209,6 +211,17 @@ export function JourneyExperience({ content, footerLabel }: JourneyExperiencePro
         mobileBarRef.current.style.transform = `scaleX(${visualScale})`;
       }
 
+      if (desktopRailBarRef.current) {
+        desktopRailBarRef.current.style.transform = `scaleY(${raw})`;
+      }
+
+      if (nodeCardRef.current) {
+        // Fade node card out from 0.94 to 0.96 so it never overlaps the end card
+        const cardOpacity = raw <= 0.94 ? 1 : Math.max(0, 1 - (raw - 0.94) / 0.02);
+        nodeCardRef.current.style.opacity = String(cardOpacity);
+        nodeCardRef.current.style.pointerEvents = cardOpacity <= 0.02 ? 'none' : 'auto';
+      }
+
       const nextIndex = Math.min(events.length - 1, Math.max(0, Math.round(raw * 6)));
       setActiveIndex((current) => {
         if (current !== nextIndex) {
@@ -218,7 +231,7 @@ export function JourneyExperience({ content, footerLabel }: JourneyExperiencePro
         return current;
       });
 
-      const nextEnd = raw >= 0.88;
+      const nextEnd = raw > 0.96;
       setShowEndCard((prev) => (prev === nextEnd ? prev : nextEnd));
     };
 
@@ -372,17 +385,17 @@ export function JourneyExperience({ content, footerLabel }: JourneyExperiencePro
               {/* DOM Overlay */}
               <div className="pointer-events-none relative z-10 h-full w-full">
                 {/* Fixed top-left kicker + standfirst (max 44ch) */}
-                <header className="px-5 pt-4 md:px-8 md:pt-7 max-w-[44ch]">
+                <header data-journey-header className="px-4 pt-3.5 md:px-8 md:pt-7 max-w-[44ch]">
                   <p className="dossier-mono-label text-[#C97A46]">
                     THE JOURNEY / SEVEN TURNS
                   </p>
                   <h1 className="sr-only">{meta.title}</h1>
-                  <p className="mt-2 text-[14px] md:text-[15px] leading-[1.5] text-[#A8ACB3]">
+                  <p className="mt-1.5 md:mt-2 text-[13.5px] md:text-[15px] leading-[1.45] md:leading-[1.5] text-[#A8ACB3]">
                     {meta.standfirst}
                   </p>
 
                   {/* Mobile collapsed progress line + current stage label */}
-                  <div className="md:hidden mt-3.5 pointer-events-auto">
+                  <div className="md:hidden mt-3 pointer-events-auto">
                     <div className="flex items-center justify-between gap-3">
                       <span
                         className={`dossier-mono-label ${
@@ -395,7 +408,7 @@ export function JourneyExperience({ content, footerLabel }: JourneyExperiencePro
                         {activeEvent.year === '—' ? 'TURN' : activeEvent.year.toUpperCase()}
                       </span>
                     </div>
-                    <div className="mt-2 h-[2px] w-full bg-[#23262B] overflow-hidden">
+                    <div className="mt-1.5 h-[2px] w-full bg-[#23262B] overflow-hidden">
                       <div
                         ref={mobileBarRef}
                         className="h-full w-full origin-left transition-colors duration-300"
@@ -409,74 +422,97 @@ export function JourneyExperience({ content, footerLabel }: JourneyExperiencePro
                   </div>
                 </header>
 
-                {/* Desktop Left Rail: seven dots with labels */}
+                {/* Desktop Left Rail: seven dots with labels and thin progress hairline */}
                 <nav
                   aria-label="Journey stages"
-                  className="pointer-events-auto hidden md:flex flex-col gap-3 absolute left-6 lg:left-8 top-1/2 -translate-y-1/2"
+                  className="pointer-events-auto hidden md:block absolute left-6 lg:left-8 top-1/2 -translate-y-1/2"
                 >
-                  {events.map((event, idx) => {
-                    const isActive = idx === activeIndex;
-                    const isGreen = idx === events.length - 1;
-                    return (
-                      <button
-                        key={event.id}
-                        ref={(el) => {
-                          railButtonRefs.current[idx] = el;
-                        }}
-                        type="button"
-                        onClick={() => scrollToStage(idx)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
-                            e.preventDefault();
-                            const next = Math.min(events.length - 1, idx + 1);
-                            railButtonRefs.current[next]?.focus();
-                            scrollToStage(next);
-                          } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
-                            e.preventDefault();
-                            const prev = Math.max(0, idx - 1);
-                            railButtonRefs.current[prev]?.focus();
-                            scrollToStage(prev);
-                          }
-                        }}
-                        aria-current={isActive ? 'step' : undefined}
-                        aria-label={`Stage 0${idx + 1}: ${event.title}`}
-                        className="group flex items-center gap-3 py-0.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E]"
-                      >
-                        <span
-                          aria-hidden="true"
-                          className={`w-2.5 h-2.5 rounded-full transition-colors duration-200 ${
-                            isActive
-                              ? isGreen
-                                ? 'bg-[#43D98B] ring-2 ring-[#43D98B]/30'
-                                : 'bg-[#C97A46] ring-2 ring-[#C97A46]/30'
-                              : 'border border-[#71767E] bg-[#0B0C0E]/75 group-hover:border-[#ECEDEF]'
-                          }`}
-                        />
-                        <span
-                          className={`font-mono text-[10.5px] uppercase tracking-[0.14em] transition-colors duration-200 ${
-                            isActive
-                              ? 'text-[#ECEDEF]'
-                              : 'text-[#71767E] group-hover:text-[#A8ACB3]'
-                          }`}
+                  <div className="relative flex flex-col gap-3">
+                    {/* Vertical hairline progress fill connecting dots (grows with scroll, not a full line) */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-[4.5px] top-[11px] bottom-[11px] w-px"
+                    >
+                      <div
+                        ref={desktopRailBarRef}
+                        className="w-full h-full origin-top bg-[#C97A46]/75"
+                        style={{ transform: 'scaleY(0)' }}
+                      />
+                    </div>
+
+                    {events.map((event, idx) => {
+                      const isActive = idx === activeIndex;
+                      const isCompleted = idx < activeIndex;
+                      return (
+                        <button
+                          key={event.id}
+                          ref={(el) => {
+                            railButtonRefs.current[idx] = el;
+                          }}
+                          type="button"
+                          onClick={() => scrollToStage(idx)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'ArrowDown' || e.key === 'ArrowRight') {
+                              e.preventDefault();
+                              const next = Math.min(events.length - 1, idx + 1);
+                              railButtonRefs.current[next]?.focus();
+                              scrollToStage(next);
+                            } else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') {
+                              e.preventDefault();
+                              const prev = Math.max(0, idx - 1);
+                              railButtonRefs.current[prev]?.focus();
+                              scrollToStage(prev);
+                            }
+                          }}
+                          aria-current={isActive ? 'step' : undefined}
+                          aria-label={`Stage 0${idx + 1}: ${event.title}`}
+                          className="relative z-10 group flex items-center gap-3 py-0.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E]"
                         >
-                          {event.title}
-                        </span>
-                      </button>
-                    );
-                  })}
+                          <span
+                            aria-hidden="true"
+                            className={`w-2.5 h-2.5 rounded-full transition-colors duration-200 ${
+                              isActive
+                                ? 'bg-[#C97A46] ring-2 ring-[#C97A46]/30'
+                                : isCompleted
+                                  ? 'bg-[#71767E] border border-[#71767E]'
+                                  : 'border border-[#4B5058] bg-[#0B0C0E] group-hover:border-[#A8ACB3]'
+                            }`}
+                          />
+                          <span
+                            className={`font-mono text-[10.5px] uppercase tracking-[0.14em] transition-colors duration-200 ${
+                              isActive
+                                ? 'text-[#ECEDEF]'
+                                : isCompleted
+                                  ? 'text-[#71767E] group-hover:text-[#A8ACB3]'
+                                  : 'text-[#ECEDEF]/30 group-hover:text-[#A8ACB3]'
+                            }`}
+                          >
+                            {event.title}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </nav>
 
-                {/* Fixed Bottom-Left Card (Mobile: bottom sheet with 20px gutters) */}
+                {/* Fixed Bottom-Left Card (Mobile: bottom sheet with auto height, faded out from 0.94..0.96) */}
                 <div
+                  ref={nodeCardRef}
                   aria-live="polite"
-                  className="pointer-events-auto absolute bottom-5 left-5 right-5 md:right-auto md:bottom-7 md:left-8 md:w-[420px] md:max-w-[420px]"
+                  aria-hidden={showEndCard}
+                  data-journey-card
+                  className="pointer-events-auto absolute bottom-4 left-4 right-4 md:right-auto md:bottom-7 md:left-8 md:w-[420px] md:max-w-[420px]"
                 >
-                  <div className="relative border border-[#23262B] bg-[#0B0C0E]/84 backdrop-blur-md p-5 md:p-6">
+                  <div
+                    className="relative h-auto border border-[#23262B] bg-[#0B0C0E]/86 backdrop-blur-md px-4 pt-4 md:px-6 md:pt-6"
+                    style={{ paddingBottom: 'max(32px, env(safe-area-inset-bottom))' }}
+                  >
                     {/* Outgoing cross-fade layer (200ms opacity only, zero position change) */}
                     {prevEvent && (
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 p-5 md:p-6 animate-[journeyFadeOut_200ms_ease-out_forwards]"
+                        className="pointer-events-none absolute inset-0 px-4 pt-4 md:px-6 md:pt-6 animate-[journeyFadeOut_200ms_ease-out_forwards]"
+                        style={{ paddingBottom: 'max(32px, env(safe-area-inset-bottom))' }}
                       >
                         <div className="flex items-center justify-between gap-4">
                           <span className="dossier-mono-label text-[#C97A46]">
@@ -486,10 +522,10 @@ export function JourneyExperience({ content, footerLabel }: JourneyExperiencePro
                             {prevEvent.place}
                           </span>
                         </div>
-                        <h2 className="mt-2.5 text-[28px] md:text-[34px] leading-[1.12] font-medium tracking-[-0.02em] text-[#ECEDEF]">
+                        <h2 className="mt-2 md:mt-2.5 text-[24px] md:text-[34px] leading-[1.12] font-medium tracking-[-0.02em] text-[#ECEDEF]">
                           {prevEvent.title}
                         </h2>
-                        <p className="mt-2.5 text-[16px] md:text-[17px] leading-[1.6] text-[#A8ACB3]">
+                        <p className="mt-2 md:mt-2.5 text-[15px] md:text-[17px] leading-[1.55] md:leading-[1.6] text-[#A8ACB3]">
                           {prevEvent.body}
                         </p>
                       </div>
@@ -513,41 +549,32 @@ export function JourneyExperience({ content, footerLabel }: JourneyExperiencePro
                         </span>
                       </div>
 
-                      <h2 className="mt-2.5 text-[28px] md:text-[34px] leading-[1.12] font-medium tracking-[-0.02em] text-[#ECEDEF]">
+                      <h2 className="mt-2 md:mt-2.5 text-[24px] md:text-[34px] leading-[1.12] font-medium tracking-[-0.02em] text-[#ECEDEF]">
                         {activeEvent.title}
                       </h2>
 
-                      <p className="mt-2.5 text-[16px] md:text-[17px] leading-[1.6] text-[#A8ACB3]">
+                      <p
+                        data-journey-card-body
+                        className="mt-2 md:mt-2.5 text-[15px] md:text-[17px] leading-[1.55] md:leading-[1.6] text-[#A8ACB3]"
+                      >
                         {activeEvent.body}
                       </p>
-
-                      {/* Mobile inline End card link at 100% */}
-                      {showEndCard && (
-                        <div className="md:hidden mt-4 pt-3.5 border-t border-[#23262B] flex items-center justify-between gap-3">
-                          <span className="dossier-mono-label text-[#43D98B]">
-                            {meta.end.title} — Modern farming
-                          </span>
-                          <Link
-                            href={meta.end.href}
-                            className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-[#ECEDEF] border-b border-[#C97A46] pb-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46]"
-                          >
-                            <span>{meta.end.label}</span>
-                            <span aria-hidden="true">→</span>
-                          </Link>
-                        </div>
-                      )}
                     </div>
                   </div>
                 </div>
 
-                {/* Desktop End Card at 100% (bottom-right, clear of left card and upper-center node) */}
+                {/* End Card shown ONLY when progress > 0.96 (mobile bottom slot + desktop bottom-right) */}
                 <div
-                  className={`pointer-events-auto hidden md:block absolute bottom-7 right-6 lg:right-8 w-[340px] max-w-[360px] transition-opacity duration-200 ${
+                  data-journey-end-card
+                  className={`pointer-events-auto absolute bottom-4 left-4 right-4 md:left-auto md:bottom-7 md:right-6 lg:right-8 md:w-[340px] md:max-w-[360px] transition-opacity duration-200 ${
                     showEndCard ? 'opacity-100' : 'opacity-0 pointer-events-none'
                   }`}
                   aria-hidden={!showEndCard}
                 >
-                  <div className="border border-[#23262B] border-l-2 border-l-[#43D98B] bg-[#0B0C0E]/88 backdrop-blur-md p-5">
+                  <div
+                    className="border border-[#23262B] border-l-2 border-l-[#43D98B] bg-[#0B0C0E]/90 backdrop-blur-md px-4 pt-4 md:px-5 md:pt-5"
+                    style={{ paddingBottom: 'max(32px, env(safe-area-inset-bottom))' }}
+                  >
                     <p className="dossier-mono-label text-[#43D98B]">
                       {meta.end.title} — Modern farming
                     </p>

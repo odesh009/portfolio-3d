@@ -117,7 +117,7 @@ async function waitForJourneyScene(page) {
   await page.waitForTimeout(1100);
 }
 
-async function scrollJourneyToFraction(page, fraction) {
+async function scrollJourneyToFraction(page, fraction, isMobile = false) {
   await page.evaluate((frac) => {
     const stage = document.querySelector('[data-journey-calls]');
     if (!stage) return;
@@ -130,8 +130,30 @@ async function scrollJourneyToFraction(page, fraction) {
       behavior: 'instant',
     });
   }, fraction);
-  // Allow damped camera easing to settle smoothly onto the target node
-  await page.waitForTimeout(1300);
+
+  const expectedIdx = Math.round(fraction * 6);
+  const targetXPct = isMobile ? 50 : 62;
+  const targetYPct = isMobile ? 36 : 48;
+
+  // Wait for damped camera easing under SwiftShader to settle onto the target node
+  await page
+    .waitForFunction(
+      ({ idx, tx, ty }) => {
+        const f = window.__journeyFraming;
+        if (!f) return false;
+        return (
+          f.activeIndex === idx &&
+          Math.abs(f.nodeRect.centerXPct - tx) < 2.0 &&
+          Math.abs(f.nodeRect.centerYPct - ty) < 2.0
+        );
+      },
+      { idx: expectedIdx, tx: targetXPct, ty: targetYPct },
+      { timeout: 15_000 }
+    )
+    .catch(() => {
+      console.warn(`[shots] Camera did not fully settle for fraction=${fraction}`);
+    });
+  await page.waitForTimeout(300);
 }
 
 async function main() {
@@ -315,19 +337,63 @@ async function main() {
       timeout: 60_000,
     });
 
-    await scrollJourneyToFraction(journeyPage, 0.5);
-    await journeyPage.screenshot({
-      path: path.join(SHOTS_DIR, 'journey-mid.png'),
-      animations: 'disabled',
-      timeout: 60_000,
-    });
+    // Step through all 7 beats and log + assert node rects & ribbon bounding boxes
+    const beatFractions = [0, 1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6, 1.0];
+    const framingReport = [];
+    for (let b = 0; b < beatFractions.length; b++) {
+      await scrollJourneyToFraction(journeyPage, beatFractions[b], false);
+      const data = await journeyPage.evaluate(() => {
+        const f = window.__journeyFraming;
+        const card = document.querySelector('[data-journey-card]');
+        const endCard = document.querySelector('[data-journey-end-card]');
+        return {
+          framing: f,
+          cardOpacity: card ? Number(getComputedStyle(card).opacity) : null,
+          endCardOpacity: endCard ? Number(getComputedStyle(endCard).opacity) : null,
+        };
+      });
+      framingReport.push({ beat: b, ...data });
+      if (b === 3) {
+        await journeyPage.screenshot({
+          path: path.join(SHOTS_DIR, 'journey-mid.png'),
+          animations: 'disabled',
+          timeout: 60_000,
+        });
+      }
+      if (b === 6) {
+        await journeyPage.screenshot({
+          path: path.join(SHOTS_DIR, 'journey-farming.png'),
+          animations: 'disabled',
+          timeout: 60_000,
+        });
+      }
+    }
 
-    await scrollJourneyToFraction(journeyPage, 1.0);
-    await journeyPage.screenshot({
-      path: path.join(SHOTS_DIR, 'journey-farming.png'),
-      animations: 'disabled',
-      timeout: 60_000,
-    });
+    for (const entry of framingReport) {
+      const { framing, cardOpacity, endCardOpacity } = entry;
+      const nr = framing.nodeRect;
+      const rb = framing.ribbonBox;
+      console.log(
+        `[shots] Beat ${entry.beat} (idx=${framing.activeIndex}): center=(${nr.centerXPct}%, ${nr.centerYPct}%) rect=[L:${nr.left}, T:${nr.top}, R:${nr.right}, B:${nr.bottom}] ribbon=[minY:${rb.minY}, maxY:${rb.maxY}, minX:${rb.minX}, maxX:${rb.maxX}] cardOp=${cardOpacity} endOp=${endCardOpacity}`
+      );
+      if (
+        nr.left < 80 ||
+        nr.right > framing.canvasWidth - 80 ||
+        nr.top < 80 ||
+        nr.bottom > framing.canvasHeight - 80
+      ) {
+        throw new Error(`Beat ${entry.beat} node rect violated 80px margin: ${JSON.stringify(nr)}`);
+      }
+      if (rb.sampleCount > 0 && rb.minY < 120) {
+        throw new Error(`Beat ${entry.beat} ribbon exited within 120px of top: minY=${rb.minY}`);
+      }
+      if (entry.beat === 6 && (cardOpacity > 0.05 || endCardOpacity < 0.95)) {
+        throw new Error(`Beat 6 card overlap/visibility error: cardOp=${cardOpacity}, endOp=${endCardOpacity}`);
+      }
+      if (entry.beat < 6 && endCardOpacity > 0.05) {
+        throw new Error(`Beat ${entry.beat} end card visible early: endOp=${endCardOpacity}`);
+      }
+    }
 
     await scrollToSection(journeyPage, 'off-the-ribbon', 64);
     await journeyPage.screenshot({
@@ -342,37 +408,96 @@ async function main() {
     });
     await Promise.race([journeyCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
 
-    // 9. Journey Mobile (390x844)
-    const journeyMobileCtx = await browser.newContext({
-      viewport: { width: 390, height: 844 },
-      deviceScaleFactor: 1,
-    });
-    const journeyMobilePage = await journeyMobileCtx.newPage();
-    journeyMobilePage.on('console', (msg) => {
-      if (msg.type() === 'error') {
-        console.log(`[journey-mobile:error] ${msg.text()}`);
+    // 9. Journey Mobile (390x844 and 360x800)
+    for (const vp of [
+      { width: 390, height: 844, saveShot: true },
+      { width: 360, height: 800, saveShot: false },
+    ]) {
+      const journeyMobileCtx = await browser.newContext({
+        viewport: { width: vp.width, height: vp.height },
+        deviceScaleFactor: 1,
+      });
+      const journeyMobilePage = await journeyMobileCtx.newPage();
+      journeyMobilePage.on('console', (msg) => {
+        if (msg.type() === 'error') {
+          console.log(`[journey-mobile:${vp.width}x${vp.height}:error] ${msg.text()}`);
+        }
+      });
+
+      console.log(`[shots] Navigating to journey mobile (${journeyUrl}, ${vp.width}x${vp.height})...`);
+      await journeyMobilePage.goto(journeyUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+      await waitForJourneyScene(journeyMobilePage);
+      await scrollJourneyToFraction(journeyMobilePage, 0.833, true);
+
+      const journeyMobileMetrics = await journeyMobilePage.evaluate(() => {
+        const header = document.querySelector('[data-journey-header]');
+        const card = document.querySelector('[data-journey-card]');
+        const body = document.querySelector('[data-journey-card-body]');
+        const headerRect = header?.getBoundingClientRect();
+        const cardRect = card?.getBoundingClientRect();
+        const bodyRect = body?.getBoundingClientRect();
+        const cardInner = card?.firstElementChild;
+        const padBottom = cardInner ? parseFloat(getComputedStyle(cardInner).paddingBottom) : 0;
+        const framing = window.__journeyFraming;
+        return {
+          overflowX: document.documentElement.scrollWidth > window.innerWidth,
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+          headerBottom: headerRect ? Math.round(headerRect.bottom) : 0,
+          cardTop: cardRect ? Math.round(cardRect.top) : 0,
+          cardBottom: cardRect ? Math.round(cardRect.bottom) : 0,
+          bodyBottom: bodyRect ? Math.round(bodyRect.bottom) : 0,
+          padBottom: Math.round(padBottom),
+          bodyClipped: body ? body.scrollHeight > body.clientHeight + 1 : false,
+          framing,
+        };
+      });
+      console.log(`[shots] Journey mobile ${vp.width}x${vp.height} metrics:`, journeyMobileMetrics);
+
+      if (journeyMobileMetrics.cardTop <= journeyMobileMetrics.headerBottom + 16) {
+        throw new Error(
+          `Mobile ${vp.width}x${vp.height} card overlaps header: cardTop=${journeyMobileMetrics.cardTop}, headerBottom=${journeyMobileMetrics.headerBottom}`
+        );
       }
+      if (journeyMobileMetrics.bodyClipped) {
+        throw new Error(`Mobile ${vp.width}x${vp.height} card body text is clipped`);
+      }
+      if (journeyMobileMetrics.padBottom < 24) {
+        throw new Error(`Mobile ${vp.width}x${vp.height} padBottom < 24: ${journeyMobileMetrics.padBottom}`);
+      }
+      const nodeViewportBottom = 64 + journeyMobileMetrics.framing.nodeRect.bottom;
+      if (nodeViewportBottom > journeyMobileMetrics.cardTop + 8) {
+        throw new Error(
+          `Mobile ${vp.width}x${vp.height} node overlaps card: nodeBottom=${nodeViewportBottom}, cardTop=${journeyMobileMetrics.cardTop}`
+        );
+      }
+
+      if (vp.saveShot) {
+        await journeyMobilePage.screenshot({
+          path: path.join(SHOTS_DIR, 'journey-mobile.png'),
+          animations: 'disabled',
+          timeout: 60_000,
+        });
+      }
+
+      await Promise.race([journeyMobileCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
+    }
+
+    // 9b. Reduced motion check (should render timeline immediately without 3D stage)
+    const rmCtx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+      reducedMotion: 'reduce',
     });
-
-    console.log(`[shots] Navigating to journey mobile (${journeyUrl}, 390x844)...`);
-    await journeyMobilePage.goto(journeyUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-    await waitForJourneyScene(journeyMobilePage);
-    await scrollJourneyToFraction(journeyMobilePage, 0.833);
-
-    const journeyMobileMetrics = await journeyMobilePage.evaluate(() => ({
-      overflowX: document.documentElement.scrollWidth > window.innerWidth,
-      scrollWidth: document.documentElement.scrollWidth,
-      innerWidth: window.innerWidth,
-    }));
-    console.log('[shots] Journey mobile metrics:', journeyMobileMetrics);
-
-    await journeyMobilePage.screenshot({
-      path: path.join(SHOTS_DIR, 'journey-mobile.png'),
-      animations: 'disabled',
-      timeout: 60_000,
-    });
-
-    await Promise.race([journeyMobileCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
+    const rmPage = await rmCtx.newPage();
+    await rmPage.goto(journeyUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await rmPage.waitForSelector('h1', { state: 'visible', timeout: 30_000 });
+    const rmHasStage = await rmPage.evaluate(() => Boolean(document.querySelector('[data-journey-calls]')));
+    console.log('[shots] Reduced-motion 3D stage present (should be false):', rmHasStage);
+    if (rmHasStage) {
+      throw new Error('Reduced-motion user received 3D scroll stage instead of immediate timeline');
+    }
+    await Promise.race([rmCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
 
     // 10. Journey No-WebGL fallback timeline (1440x900)
     const noWebglCtx = await browser.newContext({

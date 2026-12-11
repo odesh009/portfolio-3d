@@ -23,39 +23,94 @@ const JOURNEY_TOKENS = {
   blue: '#6B8CFF',
 } as const;
 
-const DESKTOP_CONTROL_POINTS: [number, number, number][] = [
-  [-4.8, -1.6, -9.2], // 0: School (low and far)
-  [-2.6, -1.0, -7.2], // 1: College
-  [-1.6, -0.3, -5.0], // 2: Hardware and networking
-  [0.2, 0.35, -3.0],  // 3: Coding
-  [-0.7, 1.0, -1.0],  // 4: Cloud
-  [1.1, 1.65, 1.1],   // 5: Agents
-  [0.3, 2.35, 3.2],   // 6: Modern farming (higher and closer)
+// 9 control points: lead-in, 7 journey nodes, lead-out.
+// Primary progression along (+2.4, +0.55, -3.6) per beat (~4.36 units apart)
+// with gentle lateral S-undulations so nodes stay clearly separated in depth.
+const CURVE_CONTROL_POINTS: [number, number, number][] = [
+  [-14.4, -3.45, 21.6],   // lead-in (off-screen lower-left at Beat 0)
+  [-6.85, -1.8, 11.03],   // 0: School
+  [-5.12, -1.25, 6.99],   // 1: College
+  [-2.11, -0.7, 3.79],    // 2: Hardware and networking
+  [-0.33, -0.15, -0.22],  // 3: Coding
+  [2.7, 0.4, -3.4],       // 4: Cloud
+  [4.59, 0.95, -7.34],    // 5: Agents
+  [7.35, 1.5, -10.7],     // 6: Modern farming
+  [16.8, 3.65, -25.2],    // lead-out (exits right edge cleanly at Beat 6)
 ];
 
-const MOBILE_CONTROL_POINTS: [number, number, number][] = [
-  [-0.75, -2.1, -10.8], // 0: School
-  [0.65, -1.25, -9.0],  // 1: College
-  [-0.65, -0.4, -7.2],  // 2: Hardware
-  [0.7, 0.45, -5.4],    // 3: Coding
-  [-0.6, 1.3, -3.6],    // 4: Cloud
-  [0.7, 2.15, -1.8],    // 5: Agents
-  [0.0, 3.0, 0.0],      // 6: Modern farming
-];
+const CHORD_DIRECTION = new THREE.Vector3(2.4, 0.55, -3.6).normalize();
+const NODE_CENTER_Y = 0.26;
+const NODE_OBJECT_MAX_DIM = 0.55;
+const NODE_RING_RADIUS = 0.42;
+
+export interface JourneyNodeRect {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
+  centerX: number;
+  centerY: number;
+  centerXPct: number;
+  centerYPct: number;
+}
+
+export interface JourneyRibbonBBox {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+  sampleCount: number;
+}
+
+export interface JourneyFramingDebug {
+  activeIndex: number;
+  curveU: number;
+  canvasWidth: number;
+  canvasHeight: number;
+  nodeRect: JourneyNodeRect;
+  ribbonBox: JourneyRibbonBBox;
+}
+
+declare global {
+  interface Window {
+    __journeyFraming?: JourneyFramingDebug;
+  }
+}
+
+function findArcLengthUForT(
+  curve: THREE.CatmullRomCurve3,
+  totalLength: number,
+  targetT: number
+): number {
+  let lo = 0;
+  let hi = 1;
+  for (let iter = 0; iter < 24; iter++) {
+    const mid = (lo + hi) * 0.5;
+    const t = curve.getUtoTmapping(mid, mid * totalLength);
+    if (t < targetT) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  return (lo + hi) * 0.5;
+}
 
 /**
- * Maps linear scroll progress (0..1) through a smooth sinusoidal plateau at each
- * of the 7 nodes (t = i/6) so the camera lingers gently when passing each beat.
+ * Maps linear scroll progress (0..1) across the 7 node curve positions with a
+ * smooth sinusoidal dwell around each beat so the camera settles cleanly.
  */
-export function mapScrollToCurveProgress(raw: number): number {
+export function mapScrollToCurveProgress(raw: number, nodeUs: number[]): number {
   const clamped = Math.min(1, Math.max(0, raw));
-  const segments = 6;
+  const segments = Math.max(1, nodeUs.length - 1);
   const scaled = clamped * segments;
   const idx = Math.min(segments - 1, Math.floor(scaled));
   const u = scaled - idx;
   const dwell = 0.72;
   const mappedU = u - (dwell / (Math.PI * 2)) * Math.sin(Math.PI * 2 * u);
-  return (idx + mappedU) / segments;
+  return THREE.MathUtils.lerp(nodeUs[idx], nodeUs[idx + 1], mappedU);
 }
 
 function getEraColor(t: number, target: THREE.Color): THREE.Color {
@@ -64,67 +119,17 @@ function getEraColor(t: number, target: THREE.Color): THREE.Color {
   const green = new THREE.Color(JOURNEY_TOKENS.green);
 
   if (t <= 0.45) {
-    return target.copy(cool).lerp(copper, THREE.MathUtils.smoothstep(t, 0.25, 0.45) * 0.45);
+    return target.copy(cool).lerp(copper, THREE.MathUtils.smoothstep(t, 0.22, 0.45) * 0.45);
   }
-  if (t <= 0.84) {
-    return target.copy(cool).lerp(copper, 0.45 + THREE.MathUtils.smoothstep(t, 0.45, 0.78) * 0.55);
+  if (t <= 0.76) {
+    return target.copy(cool).lerp(copper, 0.45 + THREE.MathUtils.smoothstep(t, 0.45, 0.74) * 0.55);
   }
-  return target.copy(copper).lerp(green, THREE.MathUtils.smoothstep(t, 0.84, 0.98));
-}
-
-function createNodeLabelTexture(event: JourneyEvent, index: number): THREE.CanvasTexture {
-  const width = 512;
-  const height = 148;
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d');
-
-  if (ctx) {
-    const isPast = index <= 2;
-    const isFuture = index === 6;
-    const accent = isFuture ? '#43D98B' : isPast ? '#8A9BB8' : '#C97A46';
-
-    ctx.clearRect(0, 0, width, height);
-
-    // Translucent dark instrument plate
-    ctx.fillStyle = 'rgba(11, 12, 14, 0.86)';
-    ctx.beginPath();
-    ctx.roundRect(4, 4, width - 8, height - 8, 8);
-    ctx.fill();
-
-    // Subtle hairline border
-    ctx.strokeStyle = 'rgba(51, 56, 64, 0.95)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    // Left accent bar
-    ctx.fillStyle = accent;
-    ctx.fillRect(16, 22, 4, height - 44);
-
-    // Kicker row: index + year from content/journey.json
-    const yearLabel = event.year === '—' ? '—' : event.year.toUpperCase();
-    ctx.fillStyle = accent;
-    ctx.font = '600 22px ui-monospace, SFMono-Regular, Menlo, monospace';
-    ctx.fillText(`0${index + 1} · ${yearLabel}`, 36, 52);
-
-    // Primary label: title · place
-    ctx.fillStyle = '#ECEDEF';
-    ctx.font = '500 28px ui-monospace, SFMono-Regular, Menlo, monospace';
-    const line = `${event.title} · ${event.place}`;
-    ctx.fillText(line, 36, 104, width - 56);
-  }
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = 4;
-  texture.needsUpdate = true;
-  return texture;
+  return target.copy(copper).lerp(green, THREE.MathUtils.smoothstep(t, 0.76, 0.90));
 }
 
 /**
- * Builds each stage's procedural studio-kit sculpture (<= 6 source primitives merged
- * into 1 vertex-colored draw call).
+ * Builds each stage's procedural studio-kit sculpture (merged into 1 vertex-colored
+ * draw call) and normalises its longest bounding-box dimension to 0.55 units.
  */
 function buildNodeSculptureGeometry(id: string): THREE.BufferGeometry {
   const parts: ColoredGeometryPart[] = [];
@@ -134,39 +139,39 @@ function buildNodeSculptureGeometry(id: string): THREE.BufferGeometry {
       // Open book: angled left & right covers + page blocks + copper bookmark
       parts.push(
         {
-          geometry: new RoundedBoxGeometry(0.14, 0.016, 0.2, 1, 0.004),
+          geometry: new RoundedBoxGeometry(0.14, 0.018, 0.2, 1, 0.004),
           color: JOURNEY_TOKENS.graphite,
           position: [-0.072, 0.028, 0],
           rotation: [0, 0, 0.42],
         },
         {
-          geometry: new RoundedBoxGeometry(0.14, 0.016, 0.2, 1, 0.004),
+          geometry: new RoundedBoxGeometry(0.14, 0.018, 0.2, 1, 0.004),
           color: JOURNEY_TOKENS.graphite,
           position: [0.072, 0.028, 0],
           rotation: [0, 0, -0.42],
         },
         {
-          geometry: new RoundedBoxGeometry(0.128, 0.018, 0.184, 1, 0.003),
+          geometry: new RoundedBoxGeometry(0.128, 0.02, 0.184, 1, 0.003),
           color: JOURNEY_TOKENS.paper,
-          position: [-0.066, 0.042, 0],
+          position: [-0.066, 0.044, 0],
           rotation: [0, 0, 0.38],
         },
         {
-          geometry: new RoundedBoxGeometry(0.128, 0.018, 0.184, 1, 0.003),
+          geometry: new RoundedBoxGeometry(0.128, 0.02, 0.184, 1, 0.003),
           color: JOURNEY_TOKENS.paper,
-          position: [0.066, 0.042, 0],
+          position: [0.066, 0.044, 0],
           rotation: [0, 0, -0.38],
         },
         {
-          geometry: new THREE.CylinderGeometry(0.01, 0.01, 0.2, 10),
+          geometry: new THREE.CylinderGeometry(0.012, 0.012, 0.2, 10),
           color: JOURNEY_TOKENS.graphiteCool,
-          position: [0, 0.006, 0],
+          position: [0, 0.018, 0],
           rotation: [Math.PI / 2, 0, 0],
         },
         {
-          geometry: new THREE.BoxGeometry(0.016, 0.006, 0.21),
+          geometry: new THREE.BoxGeometry(0.018, 0.007, 0.21),
           color: JOURNEY_TOKENS.copper,
-          position: [0.03, 0.056, 0.01],
+          position: [0.03, 0.058, 0.01],
           rotation: [0, 0.08, -0.36],
         }
       );
@@ -176,12 +181,12 @@ function buildNodeSculptureGeometry(id: string): THREE.BufferGeometry {
       // Gear: outer ring + hub + 6 radial teeth
       parts.push(
         {
-          geometry: new THREE.TorusGeometry(0.095, 0.024, 10, 24),
+          geometry: new THREE.TorusGeometry(0.095, 0.026, 10, 24),
           color: JOURNEY_TOKENS.graphiteCool,
           position: [0, 0, 0],
         },
         {
-          geometry: new THREE.CylinderGeometry(0.045, 0.045, 0.044, 16),
+          geometry: new THREE.CylinderGeometry(0.046, 0.046, 0.05, 16),
           color: JOURNEY_TOKENS.copper,
           position: [0, 0, 0],
           rotation: [Math.PI / 2, 0, 0],
@@ -191,7 +196,7 @@ function buildNodeSculptureGeometry(id: string): THREE.BufferGeometry {
       for (let t = 0; t < teeth; t++) {
         const angle = (t / teeth) * Math.PI * 2;
         parts.push({
-          geometry: new RoundedBoxGeometry(0.036, 0.046, 0.042, 1, 0.006),
+          geometry: new RoundedBoxGeometry(0.038, 0.048, 0.046, 1, 0.006),
           color: JOURNEY_TOKENS.graphite,
           position: [Math.cos(angle) * 0.122, Math.sin(angle) * 0.122, 0],
           rotation: [0, 0, angle + Math.PI / 2],
@@ -215,44 +220,41 @@ function buildNodeSculptureGeometry(id: string): THREE.BufferGeometry {
         });
       }
       parts.push({
-        geometry: new THREE.BoxGeometry(0.012, 0.21, 0.008),
+        geometry: new THREE.BoxGeometry(0.014, 0.21, 0.01),
         color: JOURNEY_TOKENS.graphiteCool,
         position: [-0.065, 0, 0.078],
       });
       break;
     }
     case 'code': {
-      // Code bracket pair < / >
+      // Code bracket pair < / > with solid 3D depth
       parts.push(
-        // Left '<'
         {
-          geometry: new RoundedBoxGeometry(0.105, 0.022, 0.026, 1, 0.005),
+          geometry: new RoundedBoxGeometry(0.108, 0.026, 0.042, 1, 0.006),
           color: JOURNEY_TOKENS.paper,
           position: [-0.09, 0.036, 0],
           rotation: [0, 0, 0.62],
         },
         {
-          geometry: new RoundedBoxGeometry(0.105, 0.022, 0.026, 1, 0.005),
+          geometry: new RoundedBoxGeometry(0.108, 0.026, 0.042, 1, 0.006),
           color: JOURNEY_TOKENS.paper,
           position: [-0.09, -0.036, 0],
           rotation: [0, 0, -0.62],
         },
-        // Center '/'
         {
-          geometry: new RoundedBoxGeometry(0.02, 0.19, 0.024, 1, 0.005),
+          geometry: new RoundedBoxGeometry(0.024, 0.195, 0.038, 1, 0.006),
           color: JOURNEY_TOKENS.copper,
           position: [0, 0, 0],
           rotation: [0, 0, -0.3],
         },
-        // Right '>'
         {
-          geometry: new RoundedBoxGeometry(0.105, 0.022, 0.026, 1, 0.005),
+          geometry: new RoundedBoxGeometry(0.108, 0.026, 0.042, 1, 0.006),
           color: JOURNEY_TOKENS.paper,
           position: [0.09, 0.036, 0],
           rotation: [0, 0, -0.62],
         },
         {
-          geometry: new RoundedBoxGeometry(0.105, 0.022, 0.026, 1, 0.005),
+          geometry: new RoundedBoxGeometry(0.108, 0.026, 0.042, 1, 0.006),
           color: JOURNEY_TOKENS.paper,
           position: [0.09, -0.036, 0],
           rotation: [0, 0, 0.62],
@@ -280,78 +282,76 @@ function buildNodeSculptureGeometry(id: string): THREE.BufferGeometry {
       break;
     }
     case 'agents': {
-      // Microchip: dark package + raised copper die + 4 metallic pin rails
+      // Microchip: thicker substrate + raised copper die + 4 pin rails, tilted for clear silhouette
       parts.push(
         {
-          geometry: new RoundedBoxGeometry(0.17, 0.028, 0.17, 1, 0.008),
+          geometry: new RoundedBoxGeometry(0.17, 0.044, 0.17, 1, 0.01),
           color: JOURNEY_TOKENS.surface,
           position: [0, 0, 0],
         },
         {
-          geometry: new RoundedBoxGeometry(0.082, 0.022, 0.082, 1, 0.005),
+          geometry: new RoundedBoxGeometry(0.088, 0.034, 0.088, 1, 0.006),
           color: JOURNEY_TOKENS.copper,
-          position: [0, 0.022, 0],
-        },
-        // 4 pin rails (east, west, north, south)
-        {
-          geometry: new RoundedBoxGeometry(0.026, 0.01, 0.13, 1, 0.003),
-          color: JOURNEY_TOKENS.copperBright,
-          position: [0.096, -0.004, 0],
+          position: [0, 0.034, 0],
         },
         {
-          geometry: new RoundedBoxGeometry(0.026, 0.01, 0.13, 1, 0.003),
+          geometry: new RoundedBoxGeometry(0.028, 0.018, 0.14, 1, 0.004),
           color: JOURNEY_TOKENS.copperBright,
-          position: [-0.096, -0.004, 0],
+          position: [0.098, -0.006, 0],
         },
         {
-          geometry: new RoundedBoxGeometry(0.13, 0.01, 0.026, 1, 0.003),
+          geometry: new RoundedBoxGeometry(0.028, 0.018, 0.14, 1, 0.004),
           color: JOURNEY_TOKENS.copperBright,
-          position: [0, -0.004, 0.096],
+          position: [-0.098, -0.006, 0],
         },
         {
-          geometry: new RoundedBoxGeometry(0.13, 0.01, 0.026, 1, 0.003),
+          geometry: new RoundedBoxGeometry(0.14, 0.018, 0.028, 1, 0.004),
           color: JOURNEY_TOKENS.copperBright,
-          position: [0, -0.004, -0.096],
+          position: [0, -0.006, 0.098],
+        },
+        {
+          geometry: new RoundedBoxGeometry(0.14, 0.018, 0.028, 1, 0.004),
+          color: JOURNEY_TOKENS.copperBright,
+          position: [0, -0.006, -0.098],
         }
       );
       break;
     }
     case 'farming':
     default: {
-      // Sprout in soil: tray + soil disc + stem + two leaves + copper sensor probe
+      // Sprout in soil: tray + soil disc + strong stem + two leaves + copper sensor probe
       parts.push(
         {
-          geometry: new THREE.CylinderGeometry(0.105, 0.09, 0.045, 16),
+          geometry: new THREE.CylinderGeometry(0.095, 0.078, 0.056, 16),
           color: JOURNEY_TOKENS.surfaceLight,
-          position: [0, -0.06, 0],
+          position: [0, -0.068, 0],
         },
         {
-          geometry: new THREE.CylinderGeometry(0.096, 0.096, 0.016, 16),
+          geometry: new THREE.CylinderGeometry(0.086, 0.086, 0.018, 16),
           color: JOURNEY_TOKENS.soil,
-          position: [0, -0.036, 0],
+          position: [0, -0.038, 0],
         },
         {
-          geometry: new THREE.CylinderGeometry(0.011, 0.014, 0.125, 10),
+          geometry: new THREE.CylinderGeometry(0.015, 0.019, 0.14, 10),
           color: JOURNEY_TOKENS.greenDark,
-          position: [0, 0.025, 0],
+          position: [0, 0.032, 0],
         },
         {
-          geometry: new RoundedBoxGeometry(0.088, 0.014, 0.044, 1, 0.006),
+          geometry: new RoundedBoxGeometry(0.105, 0.018, 0.052, 1, 0.007),
           color: JOURNEY_TOKENS.green,
-          position: [0.045, 0.078, 0],
+          position: [0.054, 0.095, 0],
           rotation: [0.22, 0.15, 0.42],
         },
         {
-          geometry: new RoundedBoxGeometry(0.076, 0.014, 0.04, 1, 0.006),
+          geometry: new RoundedBoxGeometry(0.092, 0.018, 0.048, 1, 0.007),
           color: JOURNEY_TOKENS.green,
-          position: [-0.042, 0.062, 0.01],
+          position: [-0.048, 0.078, 0.012],
           rotation: [-0.18, -0.15, -0.46],
         },
-        // Copper soil probe pin
         {
-          geometry: new THREE.CylinderGeometry(0.007, 0.007, 0.085, 8),
+          geometry: new THREE.CylinderGeometry(0.009, 0.009, 0.095, 8),
           color: JOURNEY_TOKENS.copper,
-          position: [0.056, -0.008, 0.042],
+          position: [0.055, -0.005, 0.038],
           rotation: [0.08, 0, -0.12],
         }
       );
@@ -359,7 +359,43 @@ function buildNodeSculptureGeometry(id: string): THREE.BufferGeometry {
     }
   }
 
-  return mergeColoredParts(parts);
+  const merged = mergeColoredParts(parts);
+
+  // Give the flat chip a natural tilt so its die and pins read cleanly from the oblique camera
+  if (id === 'agents') {
+    merged.rotateX(0.32);
+  } else if (id === 'school') {
+    merged.rotateX(0.24);
+  }
+
+  // Normalise longest dimension to 0.55 units and seat object cleanly on the ring plane
+  merged.computeBoundingBox();
+  const box = merged.boundingBox;
+  if (box) {
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+
+    const maxDim = Math.max(size.x, size.y, size.z, 0.001);
+    const scaleFactor = NODE_OBJECT_MAX_DIM / maxDim;
+
+    merged.translate(-center.x, -center.y, -center.z);
+    merged.scale(scaleFactor, scaleFactor, scaleFactor);
+
+    // Seat object so its base sits neatly in/on the copper ring without floating above it
+    merged.computeBoundingBox();
+    if (merged.boundingBox) {
+      const scaledSize = new THREE.Vector3();
+      merged.boundingBox.getSize(scaledSize);
+      const yLift = Math.max(-0.04, scaledSize.y * 0.22);
+      merged.translate(0, yLift, 0);
+    }
+  }
+
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
+  return merged;
 }
 
 const RIBBON_CORE_VERTEX = /* glsl */ `
@@ -378,7 +414,6 @@ const RIBBON_CORE_VERTEX = /* glsl */ `
 
 const RIBBON_CORE_FRAGMENT = /* glsl */ `
   uniform float uTime;
-  uniform float uProgress;
 
   varying vec2 vUv;
   varying vec3 vViewNormal;
@@ -387,45 +422,41 @@ const RIBBON_CORE_FRAGMENT = /* glsl */ `
   void main() {
     float t = vUv.x;
 
-    vec3 coolGraphite = vec3(0.36, 0.44, 0.56);
-    vec3 copper = vec3(0.788, 0.455, 0.235);
-    vec3 green = vec3(0.20, 0.80, 0.48);
+    vec3 coolGraphite = vec3(0.45, 0.55, 0.70);
+    vec3 copper = vec3(0.84, 0.52, 0.30);
+    vec3 green = vec3(0.28, 0.86, 0.56);
 
-    // Colour migration: cool graphite -> warm copper -> green at the end segment
-    float toCopper = smoothstep(0.18, 0.54, t);
-    float toGreen = smoothstep(0.80, 0.95, t);
+    // Colour migration: cool graphite -> warm copper -> emerald green by final segment
+    float toCopper = smoothstep(0.22, 0.52, t);
+    float toGreen = smoothstep(0.68, 0.83, t);
 
     vec3 baseColor = mix(coolGraphite, copper, toCopper);
     baseColor = mix(baseColor, green, toGreen);
 
-    // Controlled brightness so copper stays rich copper and green stays emerald
-    float baseIntensity = mix(0.88, 1.14, toCopper);
+    // Core emissive ~0.85: crisp line of light without blowing out to white-green
+    float baseIntensity = mix(0.80, 0.86, toCopper);
 
-    // Travelling highlight driven by uTime
-    float pulseHead = fract(uTime * 0.13);
+    // Short travelling highlight band (~6% of the path)
+    float pulseHead = fract(uTime * 0.14);
     float distPulse = abs(t - pulseHead);
     distPulse = min(distPulse, 1.0 - distPulse);
-    float pulse = exp(-distPulse * distPulse * 140.0);
+    float pulse = pow(smoothstep(0.03, 0.0, distPulse), 1.5);
 
-    // Subtle focus boost near current scroll progress
-    float distFocus = abs(t - uProgress);
-    float focusGlow = exp(-distFocus * distFocus * 90.0);
-
-    // Rim sheen
     float ndotv = clamp(abs(dot(normalize(vViewNormal), normalize(vViewPos))), 0.0, 1.0);
     float rim = pow(1.0 - ndotv, 2.0);
 
-    vec3 finalColor = baseColor * (baseIntensity + 0.25 * rim + 0.55 * pulse + 0.22 * focusGlow);
-    vec3 sparkTint = mix(vec3(0.95, 0.68, 0.45), vec3(0.55, 0.96, 0.72), toGreen);
-    finalColor += sparkTint * (pulse * 0.35);
+    vec3 finalColor = baseColor * (baseIntensity + 0.08 * rim + 0.42 * pulse);
+    vec3 sparkTint = mix(vec3(0.95, 0.72, 0.50), vec3(0.55, 0.94, 0.74), toGreen);
+    finalColor += sparkTint * (pulse * 0.18);
 
-    gl_FragColor = vec4(finalColor, 1.0);
+    // Gentle fade only at far off-screen tips
+    float tipFade = smoothstep(0.0, 0.02, t) * (1.0 - smoothstep(0.98, 1.0, t));
+    gl_FragColor = vec4(finalColor * tipFade, 1.0);
   }
 `;
 
 const RIBBON_GLOW_FRAGMENT = /* glsl */ `
   uniform float uTime;
-  uniform float uProgress;
 
   varying vec2 vUv;
   varying vec3 vViewNormal;
@@ -434,28 +465,26 @@ const RIBBON_GLOW_FRAGMENT = /* glsl */ `
   void main() {
     float t = vUv.x;
 
-    vec3 coolGraphite = vec3(0.38, 0.47, 0.60);
-    vec3 copper = vec3(0.788, 0.478, 0.275);
-    vec3 green = vec3(0.263, 0.851, 0.545);
+    vec3 coolGraphite = vec3(0.45, 0.55, 0.70);
+    vec3 copper = vec3(0.84, 0.52, 0.30);
+    vec3 green = vec3(0.28, 0.86, 0.56);
 
-    float toCopper = smoothstep(0.18, 0.54, t);
-    float toGreen = smoothstep(0.80, 0.95, t);
+    float toCopper = smoothstep(0.22, 0.52, t);
+    float toGreen = smoothstep(0.68, 0.83, t);
 
     vec3 glowColor = mix(coolGraphite, copper, toCopper);
     glowColor = mix(glowColor, green, toGreen);
 
-    float pulseHead = fract(uTime * 0.13);
+    float pulseHead = fract(uTime * 0.14);
     float distPulse = abs(t - pulseHead);
     distPulse = min(distPulse, 1.0 - distPulse);
-    float pulse = exp(-distPulse * distPulse * 95.0);
-
-    float distFocus = abs(t - uProgress);
-    float focusGlow = exp(-distFocus * distFocus * 65.0);
+    float pulse = pow(smoothstep(0.032, 0.0, distPulse), 1.5);
 
     float ndotv = clamp(abs(dot(normalize(vViewNormal), normalize(vViewPos))), 0.0, 1.0);
-    float softRadial = pow(ndotv, 1.65);
+    float softRadial = pow(ndotv, 1.45);
+    float tipFade = smoothstep(0.0, 0.02, t) * (1.0 - smoothstep(0.98, 1.0, t));
 
-    float alpha = (0.13 + 0.10 * pulse + 0.06 * focusGlow) * softRadial;
+    float alpha = (0.06 + 0.06 * pulse) * softRadial * tipFade;
     gl_FragColor = vec4(glowColor, alpha);
   }
 `;
@@ -473,17 +502,13 @@ function RibbonWorld({
   isMobile,
   reducedMotion,
 }: RibbonWorldProps) {
-  const { camera } = useThree();
-
   const nodeGroupRefs = useRef<Array<THREE.Group | null>>([]);
   const sculptureRefs = useRef<Array<THREE.Mesh | null>>([]);
-  const labelRefs = useRef<Array<THREE.Mesh | null>>([]);
   const coreMeshRef = useRef<THREE.Mesh>(null);
   const glowMeshRef = useRef<THREE.Mesh>(null);
   const motesPointsRef = useRef<THREE.Points>(null);
   const eraLightRef = useRef<THREE.PointLight>(null);
 
-  // Smoothed camera & progress state (exponentially damped, no snap/bounce)
   const smoothState = useRef<{
     initialized: boolean;
     progress: number;
@@ -498,15 +523,50 @@ function RibbonWorld({
     lastMobile: isMobile,
   });
 
-  const { curve, coreGeo, glowGeo } = useMemo(() => {
-    const pts = (isMobile ? MOBILE_CONTROL_POINTS : DESKTOP_CONTROL_POINTS).map(
-      ([x, y, z]) => new THREE.Vector3(x, y, z)
-    );
-    const catmull = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.48);
-    const core = new THREE.TubeGeometry(catmull, 220, 0.035, 8, false);
-    const glow = new THREE.TubeGeometry(catmull, 220, 0.1, 8, false);
-    return { curve: catmull, coreGeo: core, glowGeo: glow };
-  }, [isMobile]);
+  const framingDebugRef = useRef<JourneyFramingDebug>({
+    activeIndex: 0,
+    curveU: 0,
+    canvasWidth: 0,
+    canvasHeight: 0,
+    nodeRect: {
+      left: 0,
+      top: 0,
+      right: 0,
+      bottom: 0,
+      width: 0,
+      height: 0,
+      centerX: 0,
+      centerY: 0,
+      centerXPct: 0,
+      centerYPct: 0,
+    },
+    ribbonBox: {
+      minX: 0,
+      maxX: 0,
+      minY: 0,
+      maxY: 0,
+      sampleCount: 0,
+    },
+  });
+
+  const { curve, coreGeo, glowGeo, nodeUs, ribbonSamples } = useMemo(() => {
+    const pts = CURVE_CONTROL_POINTS.map(([x, y, z]) => new THREE.Vector3(x, y, z));
+    const catmull = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.45);
+    const core = new THREE.TubeGeometry(catmull, 280, 0.018, 6, false);
+    const glow = new THREE.TubeGeometry(catmull, 280, 0.055, 6, false);
+
+    const totalLength = catmull.getLength();
+    const lastIdx = pts.length - 1;
+    const us = events.map((_, idx) => findArcLengthUForT(catmull, totalLength, (idx + 1) / lastIdx));
+
+    const samples: THREE.Vector3[] = [];
+    const sampleTotal = 140;
+    for (let i = 0; i <= sampleTotal; i++) {
+      samples.push(catmull.getPointAt(i / sampleTotal));
+    }
+
+    return { curve: catmull, coreGeo: core, glowGeo: glow, nodeUs: us, ribbonSamples: samples };
+  }, [events]);
 
   const coreMat = useMemo(
     () =>
@@ -515,9 +575,8 @@ function RibbonWorld({
         fragmentShader: RIBBON_CORE_FRAGMENT,
         uniforms: {
           uTime: { value: 0 },
-          uProgress: { value: 0 },
         },
-        toneMapped: false,
+        toneMapped: true,
       }),
     []
   );
@@ -529,23 +588,22 @@ function RibbonWorld({
         fragmentShader: RIBBON_GLOW_FRAGMENT,
         uniforms: {
           uTime: { value: 0 },
-          uProgress: { value: 0 },
         },
         transparent: true,
         depthWrite: false,
         blending: THREE.AdditiveBlending,
-        toneMapped: false,
+        toneMapped: true,
       }),
     []
   );
 
-  const ringGeo = useMemo(() => new THREE.TorusGeometry(0.28, 0.009, 10, 44), []);
+  const ringGeo = useMemo(() => new THREE.TorusGeometry(NODE_RING_RADIUS, 0.011, 10, 48), []);
   const copperRingMat = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
         color: JOURNEY_TOKENS.copper,
         emissive: JOURNEY_TOKENS.copper,
-        emissiveIntensity: 0.45,
+        emissiveIntensity: 0.42,
         roughness: 0.28,
         metalness: 0.78,
       }),
@@ -562,41 +620,36 @@ function RibbonWorld({
     []
   );
 
-  const labelPlaneGeo = useMemo(() => new THREE.PlaneGeometry(0.76, 0.22), []);
-
   const nodeData = useMemo(() => {
-    const count = Math.max(1, events.length - 1);
     return events.map((event, idx) => {
-      const t = idx / count;
-      const point = curve.getPointAt(t);
+      const u = nodeUs[idx] ?? idx / Math.max(1, events.length - 1);
+      const point = curve.getPointAt(u);
       const sculptureGeo = buildNodeSculptureGeometry(event.id);
-      const labelTex = createNodeLabelTexture(event, idx);
       return {
         event,
         idx,
-        t,
+        u,
         point,
         sculptureGeo,
-        labelTex,
       };
     });
-  }, [events, curve]);
+  }, [events, curve, nodeUs]);
 
-  // Subtle ambient dust motes in the dark field (1 draw call)
+  // Subtle ambient dust motes distributed along the ribbon corridor
   const motesGeo = useMemo(() => {
     const count = 160;
     const positions = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      // Deterministic pseudo-random distribution around the ribbon corridor
       const s1 = Math.sin(i * 12.9898) * 43758.5453;
       const s2 = Math.sin(i * 78.233) * 43758.5453;
       const s3 = Math.sin(i * 39.425) * 43758.5453;
       const rx = s1 - Math.floor(s1) - 0.5;
       const ry = s2 - Math.floor(s2) - 0.5;
       const rz = s3 - Math.floor(s3);
-      positions[i * 3] = rx * 14;
-      positions[i * 3 + 1] = ry * 7.5 + 0.4;
-      positions[i * 3 + 2] = -12 + rz * 17;
+      const along = -10 + rz * 20;
+      positions[i * 3] = along * 0.65 + rx * 7.5;
+      positions[i * 3 + 1] = along * 0.15 + ry * 5.0;
+      positions[i * 3 + 2] = -along + (rx * 4.0);
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
@@ -607,16 +660,15 @@ function RibbonWorld({
     () =>
       new THREE.PointsMaterial({
         color: '#8A9BB8',
-        size: 0.032,
+        size: 0.03,
         transparent: true,
-        opacity: 0.34,
+        opacity: 0.3,
         depthWrite: false,
         sizeAttenuation: true,
       }),
     []
   );
 
-  // Dispose geometries, materials, and textures cleanly on unmount or curve swap
   useEffect(() => {
     return () => {
       coreGeo.dispose();
@@ -628,7 +680,6 @@ function RibbonWorld({
     return () => {
       nodeData.forEach((n) => {
         n.sculptureGeo.dispose();
-        n.labelTex.dispose();
       });
     };
   }, [nodeData]);
@@ -640,107 +691,115 @@ function RibbonWorld({
       ringGeo.dispose();
       copperRingMat.dispose();
       sculptureMat.dispose();
-      labelPlaneGeo.dispose();
       motesGeo.dispose();
       motesMat.dispose();
     };
-  }, [
-    coreMat,
-    glowMat,
-    ringGeo,
-    copperRingMat,
-    sculptureMat,
-    labelPlaneGeo,
-    motesGeo,
-    motesMat,
-  ]);
+  }, [coreMat, glowMat, ringGeo, copperRingMat, sculptureMat, motesGeo, motesMat]);
 
-  // Pre-allocated scratch vectors for zero-GC useFrame
+  // Pre-allocated scratch structures for zero-GC useFrame
   const scratch = useMemo(
     () => ({
       up: new THREE.Vector3(0, 1, 0),
       pt: new THREE.Vector3(),
+      nodeCenter: new THREE.Vector3(),
       tangent: new THREE.Vector3(),
+      blendDir: new THREE.Vector3(),
+      forward: new THREE.Vector3(),
       right: new THREE.Vector3(),
+      camUp: new THREE.Vector3(),
       desiredCam: new THREE.Vector3(),
       desiredLook: new THREE.Vector3(),
       eraColor: new THREE.Color(),
       moteColor: new THREE.Color(),
       moteCool: new THREE.Color('#8A9BB8'),
+      box: new THREE.Box3(),
+      corner: new THREE.Vector3(),
+      proj: new THREE.Vector3(),
     }),
     []
   );
 
   useFrame((state, delta) => {
-    const dt = Math.min(delta, 0.05);
+    const { camera, size } = state;
+    const dt = Math.min(delta, 0.12);
     const elapsed = state.clock.getElapsedTime();
 
-    const targetCurveProgress = mapScrollToCurveProgress(scrollProgressRef.current);
+    const perspCam = camera as THREE.PerspectiveCamera;
+    const targetFov = isMobile ? 46 : 40;
+    if (perspCam.fov !== targetFov) {
+      perspCam.fov = targetFov;
+      perspCam.updateProjectionMatrix();
+    }
+
+    const targetCurveU = mapScrollToCurveProgress(scrollProgressRef.current, nodeUs);
 
     if (!smoothState.current.initialized || smoothState.current.lastMobile !== isMobile) {
-      smoothState.current.progress = targetCurveProgress;
+      smoothState.current.progress = targetCurveU;
       smoothState.current.lastMobile = isMobile;
     } else if (reducedMotion) {
-      smoothState.current.progress = targetCurveProgress;
+      smoothState.current.progress = targetCurveU;
     } else {
       const progressAlpha = 1 - Math.exp(-6.5 * dt);
       smoothState.current.progress = THREE.MathUtils.lerp(
         smoothState.current.progress,
-        targetCurveProgress,
+        targetCurveU,
         progressAlpha
       );
     }
 
-    const t = THREE.MathUtils.clamp(smoothState.current.progress, 0, 1);
+    const u = THREE.MathUtils.clamp(smoothState.current.progress, nodeUs[0] ?? 0, nodeUs[nodeUs.length - 1] ?? 1);
     const shaderTime = reducedMotion ? 0.25 : elapsed;
     const coreShader = coreMeshRef.current?.material as THREE.ShaderMaterial | undefined;
     if (coreShader) {
       coreShader.uniforms.uTime.value = shaderTime;
-      coreShader.uniforms.uProgress.value = t;
     }
     const glowShader = glowMeshRef.current?.material as THREE.ShaderMaterial | undefined;
     if (glowShader) {
       glowShader.uniforms.uTime.value = shaderTime;
-      glowShader.uniforms.uProgress.value = t;
     }
 
-    // Camera placement: ahead/alongside node, slightly above ribbon, lateral offset
-    // so ribbon leads into frame from the left third and looks at node + next stretch.
-    curve.getPointAt(t, scratch.pt);
-    curve.getTangentAt(t, scratch.tangent).normalize();
-    scratch.right.crossVectors(scratch.tangent, scratch.up);
-    if (scratch.right.lengthSq() < 0.0001) {
-      scratch.right.set(1, 0, 0);
-    } else {
-      scratch.right.normalize();
-    }
+    // Compute steady oblique camera basis so every node frames consistently:
+    // Desktop: node centre at 62% width, 48% height; ribbon enters lower-left and exits right below 120px top margin.
+    // Mobile: node centre at 50% width, 36% height (upper third above bottom card).
+    curve.getPointAt(u, scratch.pt);
+    curve.getTangentAt(u, scratch.tangent).normalize();
+    scratch.blendDir.copy(CHORD_DIRECTION).lerp(scratch.tangent, 0.22).normalize();
 
-    if (isMobile) {
-      scratch.desiredCam
-        .copy(scratch.pt)
-        .addScaledVector(scratch.tangent, -2.55)
-        .addScaledVector(scratch.right, 0.85)
-        .addScaledVector(scratch.up, 1.38);
+    const obliqueRad = THREE.MathUtils.degToRad(isMobile ? 20 : 37);
+    const cosA = Math.cos(obliqueRad);
+    const sinA = Math.sin(obliqueRad);
 
-      scratch.desiredLook
-        .copy(scratch.pt)
-        .addScaledVector(scratch.tangent, 0.48)
-        .addScaledVector(scratch.right, -0.2)
-        .addScaledVector(scratch.up, 0.16);
-    } else {
-      // Distance ~3.1 units, height ~1.4 above ribbon, lateral offset ~1.1
-      scratch.desiredCam
-        .copy(scratch.pt)
-        .addScaledVector(scratch.tangent, -2.42)
-        .addScaledVector(scratch.right, 1.05)
-        .addScaledVector(scratch.up, 1.38);
+    const bx = scratch.blendDir.x;
+    const bz = scratch.blendDir.z;
+    const hLen = Math.hypot(bx, bz) || 1;
+    const nx = bx / hLen;
+    const nz = bz / hLen;
 
-      scratch.desiredLook
-        .copy(scratch.pt)
-        .addScaledVector(scratch.tangent, 0.62)
-        .addScaledVector(scratch.right, -0.34)
-        .addScaledVector(scratch.up, 0.22);
-    }
+    // Rotate horizontal forward left of curve direction so ribbon moves left-to-right across screen
+    const fx = nx * cosA + nz * sinA;
+    const fz = -nx * sinA + nz * cosA;
+    const fy = isMobile ? -0.11 : -0.13;
+    scratch.forward.set(fx, fy, fz).normalize();
+
+    scratch.right.crossVectors(scratch.forward, scratch.up).normalize();
+    scratch.camUp.crossVectors(scratch.right, scratch.forward).normalize();
+
+    const halfTan = Math.tan(THREE.MathUtils.degToRad(perspCam.fov * 0.5));
+    const aspect = size.width > 0 && size.height > 0 ? size.width / size.height : perspCam.aspect || 1.72;
+
+    const dist = isMobile ? 3.25 : 2.85;
+    const targetNdcX = isMobile ? 0.0 : 0.24;  // 0.24 => 62% width
+    const targetNdcY = isMobile ? 0.28 : 0.04; // 0.04 => 48% canvas height, 0.28 => 36% mobile height
+
+    const offsetR = targetNdcX * dist * halfTan * aspect;
+    const offsetU = targetNdcY * dist * halfTan;
+
+    scratch.nodeCenter.copy(scratch.pt).setY(scratch.pt.y + NODE_CENTER_Y);
+    scratch.desiredLook
+      .copy(scratch.nodeCenter)
+      .addScaledVector(scratch.right, -offsetR)
+      .addScaledVector(scratch.camUp, -offsetU);
+    scratch.desiredCam.copy(scratch.desiredLook).addScaledVector(scratch.forward, -dist);
 
     if (!smoothState.current.initialized) {
       smoothState.current.camPos.copy(scratch.desiredCam);
@@ -755,14 +814,15 @@ function RibbonWorld({
 
     camera.position.copy(smoothState.current.camPos);
     camera.lookAt(smoothState.current.lookAt);
+    camera.updateMatrixWorld();
 
-    // Color migration for era light & subtle ambient motes
-    getEraColor(t, scratch.eraColor);
+    // Era light & dust motes color migration
+    getEraColor(u, scratch.eraColor);
     if (eraLightRef.current) {
       eraLightRef.current.position
         .copy(scratch.pt)
-        .addScaledVector(scratch.up, 1.15)
-        .addScaledVector(scratch.right, 0.65);
+        .addScaledVector(scratch.up, 1.25)
+        .addScaledVector(scratch.right, -0.45);
       eraLightRef.current.color.copy(scratch.eraColor);
     }
 
@@ -772,31 +832,108 @@ function RibbonWorld({
       pointsMat.color.copy(scratch.moteColor);
     }
 
-    // Subtle idle rotation on sculptures + camera-facing billboard on mono label plates
+    // Find closest node index and animate sculpture idle rotation
+    let activeIdx = 0;
+    let bestDist = Infinity;
     for (let i = 0; i < nodeData.length; i++) {
-      const sculpture = sculptureRefs.current[i];
-      if (sculpture && !reducedMotion) {
-        const isActive = Math.abs(t - nodeData[i].t) < 0.085;
-        const speed = isActive ? 0.52 : 0.22;
-        sculpture.rotation.y = elapsed * speed + i * 0.6;
-        sculpture.position.y = 0.28 + Math.sin(elapsed * 1.3 + i) * 0.015;
+      const d = Math.abs(u - nodeData[i].u);
+      if (d < bestDist) {
+        bestDist = d;
+        activeIdx = i;
       }
 
-      const labelMesh = labelRefs.current[i];
-      if (labelMesh) {
-        labelMesh.quaternion.copy(camera.quaternion);
-        const dtNode = nodeData[i].t - t;
-        // Fade out passed nodes (behind camera / near bottom-left card) and very distant future nodes
-        const passedAlpha = THREE.MathUtils.smoothstep(dtNode, -0.11, -0.02);
-        const futureLimit = isMobile ? 0.22 : 0.55;
-        const futureAlpha = 1 - THREE.MathUtils.smoothstep(dtNode, futureLimit - 0.12, futureLimit);
-        const labelAlpha = Math.max(0, Math.min(1, passedAlpha * futureAlpha));
-        const labelMat = labelMesh.material as THREE.MeshBasicMaterial | undefined;
-        if (labelMat) {
-          labelMat.opacity = labelAlpha;
-        }
-        labelMesh.visible = labelAlpha > 0.02;
+      const sculpture = sculptureRefs.current[i];
+      if (sculpture && !reducedMotion) {
+        const isActive = d < 0.06;
+        const speed = isActive ? 0.52 : 0.22;
+        sculpture.rotation.y = elapsed * speed + i * 0.6;
+        sculpture.position.y = NODE_CENTER_Y + Math.sin(elapsed * 1.3 + i) * 0.012;
       }
+    }
+
+    // Project active node bounding rect & visible ribbon bounding box for framing verification
+    if (typeof window !== 'undefined' && size.width > 0 && size.height > 0) {
+      const dbg = framingDebugRef.current;
+      dbg.activeIndex = activeIdx;
+      dbg.curveU = u;
+      dbg.canvasWidth = size.width;
+      dbg.canvasHeight = size.height;
+
+      const activeGroup = nodeGroupRefs.current[activeIdx];
+      if (activeGroup) {
+        scratch.box.setFromObject(activeGroup);
+        const min = scratch.box.min;
+        const max = scratch.box.max;
+
+        let left = Infinity;
+        let top = Infinity;
+        let right = -Infinity;
+        let bottom = -Infinity;
+
+        for (let ix = 0; ix < 2; ix++) {
+          for (let iy = 0; iy < 2; iy++) {
+            for (let iz = 0; iz < 2; iz++) {
+              scratch.corner.set(
+                ix === 0 ? min.x : max.x,
+                iy === 0 ? min.y : max.y,
+                iz === 0 ? min.z : max.z
+              );
+              scratch.corner.project(camera);
+              const sx = (scratch.corner.x * 0.5 + 0.5) * size.width;
+              const sy = (-scratch.corner.y * 0.5 + 0.5) * size.height;
+              if (sx < left) left = sx;
+              if (sx > right) right = sx;
+              if (sy < top) top = sy;
+              if (sy > bottom) bottom = sy;
+            }
+          }
+        }
+
+        const activePt = nodeData[activeIdx].point;
+        scratch.proj.set(activePt.x, activePt.y + NODE_CENTER_Y, activePt.z).project(camera);
+        const cx = (scratch.proj.x * 0.5 + 0.5) * size.width;
+        const cy = (-scratch.proj.y * 0.5 + 0.5) * size.height;
+
+        dbg.nodeRect.left = Math.round(left * 10) / 10;
+        dbg.nodeRect.top = Math.round(top * 10) / 10;
+        dbg.nodeRect.right = Math.round(right * 10) / 10;
+        dbg.nodeRect.bottom = Math.round(bottom * 10) / 10;
+        dbg.nodeRect.width = Math.round((right - left) * 10) / 10;
+        dbg.nodeRect.height = Math.round((bottom - top) * 10) / 10;
+        dbg.nodeRect.centerX = Math.round(cx * 10) / 10;
+        dbg.nodeRect.centerY = Math.round(cy * 10) / 10;
+        dbg.nodeRect.centerXPct = Math.round((cx / size.width) * 1000) / 10;
+        dbg.nodeRect.centerYPct = Math.round((cy / size.height) * 1000) / 10;
+      }
+
+      let rMinX = Infinity;
+      let rMaxX = -Infinity;
+      let rMinY = Infinity;
+      let rMaxY = -Infinity;
+      let visibleSamples = 0;
+
+      for (let i = 0; i < ribbonSamples.length; i++) {
+        scratch.proj.copy(ribbonSamples[i]).project(camera);
+        if (scratch.proj.z >= -1 && scratch.proj.z <= 1) {
+          const sx = (scratch.proj.x * 0.5 + 0.5) * size.width;
+          const sy = (-scratch.proj.y * 0.5 + 0.5) * size.height;
+          if (sx >= 0 && sx <= size.width && sy >= 0 && sy <= size.height) {
+            visibleSamples++;
+            if (sx < rMinX) rMinX = sx;
+            if (sx > rMaxX) rMaxX = sx;
+            if (sy < rMinY) rMinY = sy;
+            if (sy > rMaxY) rMaxY = sy;
+          }
+        }
+      }
+
+      dbg.ribbonBox.minX = visibleSamples > 0 ? Math.round(rMinX * 10) / 10 : 0;
+      dbg.ribbonBox.maxX = visibleSamples > 0 ? Math.round(rMaxX * 10) / 10 : 0;
+      dbg.ribbonBox.minY = visibleSamples > 0 ? Math.round(rMinY * 10) / 10 : 0;
+      dbg.ribbonBox.maxY = visibleSamples > 0 ? Math.round(rMaxY * 10) / 10 : 0;
+      dbg.ribbonBox.sampleCount = visibleSamples;
+
+      window.__journeyFraming = dbg;
     }
   });
 
@@ -829,27 +966,26 @@ function RibbonWorld({
         />
       </Environment>
 
-      {/* Base illumination: cooler graphite fill + warm copper key + migrating point light */}
       <ambientLight color="#B4BECB" intensity={0.62} />
-      <directionalLight position={[-3.5, 4.5, -2.5]} intensity={1.35} color="#B8C7E0" />
-      <directionalLight position={[3.0, 4.2, 4.5]} intensity={1.65} color="#FFE0C2" />
+      <directionalLight position={[-3.5, 4.5, 4.5]} intensity={1.35} color="#B8C7E0" />
+      <directionalLight position={[4.0, 4.2, -2.5]} intensity={1.65} color="#FFE0C2" />
       <pointLight
         ref={eraLightRef}
         position={[0, 1.5, 0]}
-        intensity={4.2}
+        intensity={4.0}
         distance={8.0}
         decay={1.7}
         color={JOURNEY_TOKENS.copper}
       />
 
-      {/* Continuous ribbon core & additive outer glow */}
+      {/* Thin continuous ribbon core & subtle additive halo */}
       <mesh ref={coreMeshRef} geometry={coreGeo} material={coreMat} />
       <mesh ref={glowMeshRef} geometry={glowGeo} material={glowMat} />
 
       {/* Subtle atmospheric dust motes */}
       <points ref={motesPointsRef} geometry={motesGeo} material={motesMat} />
 
-      {/* Seven event nodes along the curve */}
+      {/* Seven event nodes along the curve (copper ring + normalised sculpture only) */}
       {nodeData.map((node, i) => (
         <group
           key={node.event.id}
@@ -858,41 +994,21 @@ function RibbonWorld({
           }}
           position={[node.point.x, node.point.y, node.point.z]}
         >
-          {/* Thin copper ring encircling the stage object */}
           <mesh
             geometry={ringGeo}
             material={copperRingMat}
-            position={[0, 0.28, 0]}
-            rotation={[Math.PI / 2 - 0.34, 0, Math.sin(i * 1.1) * 0.16]}
+            position={[0, NODE_CENTER_Y, 0]}
+            rotation={[Math.PI / 2 - 0.3, 0, Math.sin(i * 1.1) * 0.12]}
           />
 
-          {/* Procedural stage sculpture (<= 6 primitives merged into 1 draw call) */}
           <mesh
             ref={(el) => {
               sculptureRefs.current[i] = el;
             }}
             geometry={node.sculptureGeo}
             material={sculptureMat}
-            position={[0, 0.28, 0]}
-            scale={1.32}
+            position={[0, NODE_CENTER_Y, 0]}
           />
-
-          {/* Camera-facing mono label plate */}
-          <mesh
-            ref={(el) => {
-              labelRefs.current[i] = el;
-            }}
-            geometry={labelPlaneGeo}
-            position={[isMobile ? 0.0 : 0.42, isMobile ? 0.68 : 0.72, 0]}
-            scale={isMobile ? 0.8 : 1}
-          >
-            <meshBasicMaterial
-              map={node.labelTex}
-              transparent
-              depthWrite={false}
-              toneMapped={false}
-            />
-          </mesh>
         </group>
       ))}
     </>
@@ -949,14 +1065,14 @@ export default function JourneyRibbonScene({
       frameloop={paused ? 'never' : 'always'}
       shadows={false}
       camera={{
-        position: [-3.5, 0.0, -11.5],
-        fov: isMobile ? 50 : 40,
+        position: [-8.5, 0.2, 13.5],
+        fov: isMobile ? 46 : 40,
         near: 0.1,
-        far: 45,
+        far: 55,
       }}
       onCreated={({ gl, scene }) => {
         gl.setClearColor(0x0b0c0e, 1);
-        scene.fog = new THREE.FogExp2('#0B0C0E', 0.042);
+        scene.fog = new THREE.FogExp2('#0B0C0E', 0.036);
         gl.domElement.addEventListener(
           'webglcontextlost',
           (e) => {
@@ -971,7 +1087,7 @@ export default function JourneyRibbonScene({
         alpha: false,
         powerPreference: 'high-performance',
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.15,
+        toneMappingExposure: 1.1,
       }}
     >
       <RibbonWorld
