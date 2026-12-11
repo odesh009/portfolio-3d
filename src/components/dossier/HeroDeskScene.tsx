@@ -1,6 +1,14 @@
 'use client';
 
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
@@ -220,8 +228,7 @@ function ProceduralCamera({
   );
 }
 
-function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
-  const clusterRef = useRef<THREE.Group>(null);
+function HeroDeskCluster() {
   const [keyboardFailed, setKeyboardFailed] = useState(false);
   const [cameraFailed, setCameraFailed] = useState(false);
 
@@ -754,14 +761,8 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
     };
   }, [agentLogTex, orgGraphTex, staticDeskGeo, copperAccentGeo, plantLeavesGeo, ledsGeo]);
 
-  useFrame((state) => {
-    if (!clusterRef.current || reducedMotion) return;
-    const t = state.clock.getElapsedTime();
-    clusterRef.current.rotation.y = -0.32 + Math.sin(t * 0.35) * 0.14;
-  });
-
   return (
-    <group ref={clusterRef} rotation={[0, -0.32, 0]} position={[0, -0.45, 0]}>
+    <group rotation={[0, -0.32, 0]} position={[0, -0.45, 0]}>
       {/* Desk + dual monitors + arm + cables + closed laptop + lamp + headphone stand + books */}
       <mesh geometry={staticDeskGeo}>
         <meshStandardMaterial vertexColors roughness={0.62} metalness={0.14} />
@@ -897,26 +898,188 @@ function FirstFrameProbe({
   return null;
 }
 
+const HERO_CAMERA_BASE_TUPLE: [number, number, number] = [2.32, 1.68, 2.75];
+const HERO_CAMERA_BASE_POSITION = new THREE.Vector3(...HERO_CAMERA_BASE_TUPLE);
+const HERO_CAMERA_TARGET = new THREE.Vector3(0, 0, 0);
+const HERO_CAMERA_BASE_SPHERICAL = new THREE.Spherical().setFromVector3(
+  HERO_CAMERA_BASE_POSITION
+);
+
+const ORBIT_MAX_YAW_RAD = THREE.MathUtils.degToRad(5);
+const ORBIT_MAX_PITCH_RAD = THREE.MathUtils.degToRad(2.5);
+const ORBIT_MAX_DOLLY_RATIO = 0.015;
+const ORBIT_DAMPING_LAMBDA = 3;
+const ORBIT_REST_EPSILON = 0.0005;
+
+function getViewportFramingFactor(): number {
+  if (typeof window === 'undefined') return 1;
+  return Math.min(1.25, Math.max(1, window.innerHeight / 900));
+}
+
+function useMediaQuery(query: string): boolean {
+  const subscribe = useCallback(
+    (onStoreChange: () => void) => {
+      if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+        return () => {};
+      }
+      const mql = window.matchMedia(query);
+      mql.addEventListener('change', onStoreChange);
+      return () => mql.removeEventListener('change', onStoreChange);
+    },
+    [query]
+  );
+
+  const getSnapshot = useCallback(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return false;
+    }
+    return window.matchMedia(query).matches;
+  }, [query]);
+
+  return useSyncExternalStore(subscribe, getSnapshot, () => false);
+}
+
 /*
- * Keep the dual-monitor desk framed across laptop heights. The composition is
- * tuned at a 900px viewport; taller windows grow the canvas vertically, which
- * narrows its horizontal field of view, so pull the camera back along its
- * existing view axis by that ratio (capped). No change below 900px.
+ * Keep the dual-monitor desk framed across laptop heights and orbit the camera
+ * gently around the hero target in response to pointer movement.
  */
-function ViewportCameraFraming() {
+function HeroCameraRig({ disabled }: { disabled: boolean }) {
   const camera = useThree((state) => state.camera);
+  const gl = useThree((state) => state.gl);
+  const events = useThree((state) => state.events);
+  const pointer = useThree((state) => state.pointer);
+
+  const factorRef = useRef<number>(getViewportFramingFactor());
+  const pointerActiveRef = useRef<boolean>(false);
+  const isAtRestRef = useRef<boolean>(true);
+  const targetOffsetRef = useRef<THREE.Vector3>(new THREE.Vector3());
+  const currentOffsetRef = useRef<THREE.Vector3>(new THREE.Vector3());
+  const scratchSphericalRef = useRef<THREE.Spherical>(new THREE.Spherical());
+  const scratchPositionRef = useRef<THREE.Vector3>(new THREE.Vector3());
 
   useEffect(() => {
-    const base = new THREE.Vector3(2.32, 1.68, 2.75);
     const applyFraming = () => {
-      const factor = Math.min(1.25, Math.max(1, window.innerHeight / 900));
-      camera.position.copy(base).multiplyScalar(factor);
+      const factor = getViewportFramingFactor();
+      factorRef.current = factor;
+      if (disabled || isAtRestRef.current) {
+        const offset = currentOffsetRef.current;
+        scratchSphericalRef.current.set(
+          HERO_CAMERA_BASE_SPHERICAL.radius * factor * (1 + offset.z),
+          HERO_CAMERA_BASE_SPHERICAL.phi + offset.x,
+          HERO_CAMERA_BASE_SPHERICAL.theta + offset.y
+        );
+        scratchPositionRef.current
+          .setFromSpherical(scratchSphericalRef.current)
+          .add(HERO_CAMERA_TARGET);
+        camera.position.copy(scratchPositionRef.current);
+        camera.lookAt(HERO_CAMERA_TARGET);
+      } else {
+        isAtRestRef.current = false;
+      }
     };
 
     applyFraming();
     window.addEventListener('resize', applyFraming);
     return () => window.removeEventListener('resize', applyFraming);
-  }, [camera]);
+  }, [camera, disabled]);
+
+  useEffect(() => {
+    if (!disabled) return;
+    pointerActiveRef.current = false;
+    targetOffsetRef.current.set(0, 0, 0);
+    currentOffsetRef.current.set(0, 0, 0);
+    isAtRestRef.current = true;
+    camera.position
+      .copy(HERO_CAMERA_BASE_POSITION)
+      .multiplyScalar(factorRef.current);
+    camera.lookAt(HERO_CAMERA_TARGET);
+  }, [camera, disabled]);
+
+  useEffect(() => {
+    if (disabled) return;
+
+    const pointerTarget =
+      (events.connected instanceof HTMLElement ? events.connected : null) ??
+      gl.domElement.parentElement ??
+      gl.domElement;
+
+    const handlePointerMove = (e: PointerEvent) => {
+      if (e.pointerType === 'touch') return;
+      pointerActiveRef.current = true;
+    };
+
+    const handleDeactivate = () => {
+      pointerActiveRef.current = false;
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        pointerActiveRef.current = false;
+      }
+    };
+
+    pointerTarget.addEventListener('pointermove', handlePointerMove as EventListener, {
+      passive: true,
+    });
+    pointerTarget.addEventListener('pointerleave', handleDeactivate);
+    window.addEventListener('blur', handleDeactivate);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      pointerTarget.removeEventListener('pointermove', handlePointerMove as EventListener);
+      pointerTarget.removeEventListener('pointerleave', handleDeactivate);
+      window.removeEventListener('blur', handleDeactivate);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [disabled, events.connected, gl.domElement]);
+
+  useFrame((_, delta) => {
+    if (disabled) return;
+
+    const target = targetOffsetRef.current;
+    const current = currentOffsetRef.current;
+
+    if (pointerActiveRef.current) {
+      const px = THREE.MathUtils.clamp(pointer.x, -1, 1);
+      const py = THREE.MathUtils.clamp(pointer.y, -1, 1);
+      target.set(
+        py * ORBIT_MAX_PITCH_RAD,
+        -px * ORBIT_MAX_YAW_RAD,
+        py * ORBIT_MAX_DOLLY_RATIO
+      );
+    } else {
+      target.set(0, 0, 0);
+    }
+
+    const dx = Math.abs(target.x - current.x);
+    const dy = Math.abs(target.y - current.y);
+    const dz = Math.abs(target.z - current.z);
+    const maxTargetDelta = Math.max(dx, dy, dz);
+
+    if (maxTargetDelta < ORBIT_REST_EPSILON && isAtRestRef.current) {
+      return;
+    }
+
+    if (maxTargetDelta < ORBIT_REST_EPSILON) {
+      current.copy(target);
+      isAtRestRef.current = true;
+    } else {
+      isAtRestRef.current = false;
+      const alpha = 1 - Math.exp(-ORBIT_DAMPING_LAMBDA * Math.min(delta, 0.1));
+      current.lerp(target, alpha);
+    }
+
+    scratchSphericalRef.current.set(
+      HERO_CAMERA_BASE_SPHERICAL.radius * factorRef.current * (1 + current.z),
+      HERO_CAMERA_BASE_SPHERICAL.phi + current.x,
+      HERO_CAMERA_BASE_SPHERICAL.theta + current.y
+    );
+    scratchPositionRef.current
+      .setFromSpherical(scratchSphericalRef.current)
+      .add(HERO_CAMERA_TARGET);
+    camera.position.copy(scratchPositionRef.current);
+    camera.lookAt(HERO_CAMERA_TARGET);
+  });
 
   return null;
 }
@@ -938,7 +1101,10 @@ export default function HeroDeskScene({
   onDrawCalls,
   onError,
 }: HeroDeskSceneProps) {
-  const motionSuppressed = reducedMotion || isStill;
+  const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
+  const isCoarsePointer = useMediaQuery('(pointer: coarse)');
+  const motionSuppressed = reducedMotion || isStill || prefersReducedMotion;
+  const orbitDisabled = motionSuppressed || isCoarsePointer;
   const frameloop = paused || motionSuppressed ? 'never' : 'always';
 
   return (
@@ -947,7 +1113,7 @@ export default function HeroDeskScene({
       frameloop={frameloop}
       shadows={false}
       camera={{
-        position: [2.32, 1.68, 2.75],
+        position: HERO_CAMERA_BASE_TUPLE,
         fov: 32,
         near: 0.1,
         far: 20,
@@ -997,8 +1163,8 @@ export default function HeroDeskScene({
       <directionalLight position={[3.6, 2.4, 1.6]} intensity={1.1} color="#C4D6FF" />
       <directionalLight position={[2.2, 2.4, -2.8]} intensity={1.4} color="#FFB375" />
 
-      <ViewportCameraFraming />
-      <HeroDeskCluster reducedMotion={motionSuppressed} />
+      <HeroCameraRig disabled={orbitDisabled} />
+      <HeroDeskCluster />
       <StillFrameTrigger active={motionSuppressed && !paused} />
       <FirstFrameProbe onFirstFrame={onFirstFrame} onDrawCalls={onDrawCalls} />
     </Canvas>

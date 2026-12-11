@@ -27,6 +27,19 @@ export function CredentialsSection({ credentials }: CredentialsSectionProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<DrawerTab>('certifications');
 
+  const totalCerts = credentials.certs.reduce(
+    (count, group) => count + group.items.length,
+    0
+  );
+  const salesforceCerts = credentials.certs.reduce(
+    (count, group) =>
+      group.group.trim().toLowerCase().startsWith('salesforce')
+        ? count + group.items.length
+        : count,
+    0
+  );
+  const yearsInProduction = credentials.tiles[1]?.value ?? '11.5';
+
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
@@ -145,7 +158,7 @@ export function CredentialsSection({ credentials }: CredentialsSectionProps) {
               onClick={(e) => openDrawer('certifications', e.currentTarget)}
               className="font-mono text-[12px] text-[var(--copper)] underline-offset-4 hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]"
             >
-              All 13 certifications <span aria-hidden="true">→</span>
+              All {totalCerts} certifications <span aria-hidden="true">→</span>
             </button>
             <button
               type="button"
@@ -216,7 +229,7 @@ export function CredentialsSection({ credentials }: CredentialsSectionProps) {
               THE RECORD, IN FULL
             </h3>
             <span className="dossier-mono-label text-[var(--ink-50)]">
-              13 certs · 11.5 yrs
+              {totalCerts} certs · {salesforceCerts} Salesforce · {yearsInProduction} yrs
             </span>
           </div>
 
