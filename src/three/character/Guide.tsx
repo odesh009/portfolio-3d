@@ -15,10 +15,11 @@ export const GUIDE_MOBILE_SCALE = 0.92;
 export const GUIDE_CORRIDOR_OFFSET_DESKTOP = 2.4;
 export const GUIDE_CORRIDOR_OFFSET_MOBILE = 2.0;
 export const GUIDE_APPROACH_LATERAL_OFFSET = 0.5;
-export const GUIDE_HOVER_BOB_METERS = 0.015;
-export const GUIDE_HOVER_FREQ_HZ = 1.2;
-export const GUIDE_FORWARD_PITCH_DEG = 3.0;
-export const GUIDE_YAW_SWAY_RAD_PER_SEC = 0.15;
+export const GUIDE_HOVER_BOB_METERS = 0.018;
+export const GUIDE_HOVER_FREQ_HZ = 1.7;
+export const GUIDE_FORWARD_PITCH_DEG = 1.8;
+export const GUIDE_YAW_SWAY_RAD_PER_SEC = 0.12;
+export const GUIDE_STRIDE_ROLL_DEG = 1.2;
 
 export interface GuidePoseState {
   activeBayIndex: number;
@@ -31,6 +32,7 @@ export interface GuideProps {
   poseRef: React.MutableRefObject<GuidePoseState>;
   isMobile: boolean;
   reducedMotion: boolean;
+  frozen?: boolean;
   onRegisterGroup?: (group: THREE.Group | null) => void;
   onSettledChange?: (settled: boolean) => void;
   onLoaded?: () => void;
@@ -82,6 +84,7 @@ function GuideInner({
   poseRef,
   isMobile,
   reducedMotion,
+  frozen = false,
   onRegisterGroup,
   onSettledChange,
   onLoaded,
@@ -205,10 +208,12 @@ function GuideInner({
     prevCamZ: 0,
     lastMobile: isMobile,
     settled: true,
+    animTime: 0,
+    frozenAnchor: null as { camZ: number; targetX: number; targetZ: number } | null,
     parkTarget: { x: 0, z: 0 },
   });
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     if (!prepared || !outerGroupRef.current || !hoverGroupRef.current) return;
 
     const dt = Math.min(Math.max(delta, 0.0001), 0.1);
@@ -228,6 +233,28 @@ function GuideInner({
 
     const targetX = THREE.MathUtils.lerp(travelX, m.parkTarget.x, bayWeight);
     const targetZ = THREE.MathUtils.lerp(travelZ, m.parkTarget.z, bayWeight);
+
+    // Freeze guide pose, bob, and animation when autoplay is paused unless the user scrolled manually
+    if (frozen && !reducedMotion && m.initialized && m.lastMobile === isMobile) {
+      if (!m.frozenAnchor) {
+        m.frozenAnchor = { camZ: camPos.z, targetX, targetZ };
+      }
+      const camMovedManually =
+        Math.abs(camPos.z - m.frozenAnchor.camZ) > 0.05 ||
+        Math.hypot(targetX - m.frozenAnchor.targetX, targetZ - m.frozenAnchor.targetZ) > 0.08;
+      if (!camMovedManually) {
+        if (!m.settled) {
+          m.settled = true;
+          onSettledChange?.(true);
+        }
+        return;
+      }
+      m.frozenAnchor.camZ = camPos.z;
+      m.frozenAnchor.targetX = targetX;
+      m.frozenAnchor.targetZ = targetZ;
+    } else if (!frozen) {
+      m.frozenAnchor = null;
+    }
 
     let speed = 0;
 
@@ -282,11 +309,14 @@ function GuideInner({
     }
 
     const isMoving = speed > 0.18 && bayWeight < 0.85;
-    const targetHoverMix = isMoving && !reducedMotion ? 1 : 0;
+    const targetHoverMix = isMoving && !reducedMotion && !frozen ? 1 : 0;
     m.hoverMix = THREE.MathUtils.damp(m.hoverMix, targetHoverMix, 7.0, dt);
 
-    const t = state.clock.elapsedTime;
-    const swayYaw = Math.sin(t * GUIDE_YAW_SWAY_RAD_PER_SEC) * 0.14 * m.hoverMix;
+    if (!frozen && !reducedMotion) {
+      m.animTime += dt;
+    }
+    const t = m.animTime;
+    const swayYaw = Math.sin(t * GUIDE_YAW_SWAY_RAD_PER_SEC) * 0.12 * m.hoverMix;
 
     const targetYaw =
       bayWeight > 0.35
@@ -305,10 +335,14 @@ function GuideInner({
       THREE.MathUtils.degToRad(GUIDE_FORWARD_PITCH_DEG) * m.hoverMix;
     m.pitch = THREE.MathUtils.damp(m.pitch, targetPitch, 8.0, dt);
 
-    // 1.5 cm vertical bob at 1.2 Hz while moving; grounded at y = 0 when parked
+    // 1.7 Hz walking step cadence with subtle stride roll; grounded at y = 0 when parked
     const bobOffset =
       (GUIDE_HOVER_BOB_METERS +
         GUIDE_HOVER_BOB_METERS * Math.sin(t * Math.PI * 2 * GUIDE_HOVER_FREQ_HZ)) *
+      m.hoverMix;
+    const strideRoll =
+      Math.sin(t * Math.PI * GUIDE_HOVER_FREQ_HZ) *
+      THREE.MathUtils.degToRad(GUIDE_STRIDE_ROLL_DEG) *
       m.hoverMix;
 
     outerGroupRef.current.position.set(m.x, 0, m.z);
@@ -316,14 +350,14 @@ function GuideInner({
     outerGroupRef.current.scale.setScalar(isMobile ? GUIDE_MOBILE_SCALE : 1);
 
     hoverGroupRef.current.position.set(0, bobOffset, 0);
-    hoverGroupRef.current.rotation.set(m.pitch, 0, 0);
+    hoverGroupRef.current.rotation.set(m.pitch, 0, strideRoll);
 
-    // Play lookingAround looping at 0.9x while parked at a bay; pause (timeScale 0) while travelling
+    // Play lookingAround looping at 0.9x while parked at a bay; pause (timeScale 0) while travelling or frozen
     const anim = animRef.current;
     if (anim?.action) {
       const isParked = bayWeight > 0.72 && speed < 0.45;
-      anim.action.timeScale = isParked && !reducedMotion ? 0.9 : 0;
-      if (!reducedMotion) {
+      anim.action.timeScale = isParked && !reducedMotion && !frozen ? 0.9 : 0;
+      if (!reducedMotion && !frozen) {
         anim.mixer.update(dt);
       }
     }

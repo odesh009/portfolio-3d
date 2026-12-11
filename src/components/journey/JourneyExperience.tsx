@@ -45,6 +45,27 @@ class JourneyErrorBoundary extends Component<ErrorBoundaryProps, { hasError: boo
   }
 }
 
+const AUTOPLAY_DURATION_MS = 90_000;
+const TYPING_CHARS_PER_SEC = 38;
+const TITLE_SETTLE_DELAY_MS = 400; // 200ms title fade-in + 200ms pause before typing
+const BODY_REVEAL_DELAY_MS = 300;
+
+interface LenisLike {
+  scrollTo: (target: number, options?: { immediate?: boolean }) => void;
+}
+
+function getReducedMotion(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
+
+function subscribeReducedMotion(cb: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+  mq.addEventListener('change', cb);
+  return () => mq.removeEventListener('change', cb);
+}
+
 function getDocHidden(): boolean {
   if (typeof document === 'undefined') return false;
   return document.hidden;
@@ -91,9 +112,36 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
   const roomCardRef = useRef<HTMLDivElement>(null);
   const railButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const scrollProgressRef = useRef(0);
+  const guideTextRef = useRef<HTMLSpanElement>(null);
+  const guideCaretRef = useRef<HTMLSpanElement>(null);
+  const bodyContainerRef = useRef<HTMLDivElement>(null);
+  const isPlayingRef = useRef(false);
+  const autoplayProgressRef = useRef(0);
+  const lastAutoplayScrollYRef = useRef<number | null>(null);
+  const manualArrivalRef = useRef(false);
+  const typingStateRef = useRef<{
+    roomId: string;
+    phase: 'waitTitle' | 'typing' | 'waitBody' | 'done';
+    waitTitleMs: number;
+    typedFloat: number;
+    lastChars: number;
+    waitBodyMs: number;
+  }>({
+    roomId: '',
+    phase: 'done',
+    waitTitleMs: 0,
+    typedFloat: 0,
+    lastChars: 0,
+    waitBodyMs: 0,
+  });
 
   const tier = useDeviceTier();
   const isHidden = useSyncExternalStore(subscribeDocHidden, getDocHidden, () => false);
+  const reducedMotion = useSyncExternalStore(
+    subscribeReducedMotion,
+    getReducedMotion,
+    () => false
+  );
   const isMobile = useSyncExternalStore(subscribeResize, getIsMobile, () => false);
   const isUnder1100 = useSyncExternalStore(subscribeResize, getIsUnder1100, () => false);
   const isUnder1400 = useSyncExternalStore(subscribeResize, getIsUnder1400, () => false);
@@ -103,6 +151,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
   const [hasError, setHasError] = useState(false);
   const [isInView, setIsInView] = useState(true);
   const [drawCalls, setDrawCalls] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(true);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [prevIndex, setPrevIndex] = useState<number | null>(null);
@@ -112,6 +161,11 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
   const use3D = tier !== 'none' && !hasError;
   // Desktop always renders full high-tier dioramas + photo walls (<= 55 draw calls); mobile uses low-tier (<= 35)
   const isHighTier = tier === 'high' || (tier === 'low' && !isMobile);
+  const effectivePlaying = isPlaying && use3D && hasFirstFrame && !reducedMotion && !isHidden;
+
+  useEffect(() => {
+    isPlayingRef.current = effectivePlaying;
+  }, [effectivePlaying]);
 
   // Pause rendering when the corridor stage is scrolled off-screen
   useEffect(() => {
@@ -209,6 +263,16 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
     };
 
     const onScrollOrResize = () => {
+      if (
+        isPlayingRef.current &&
+        lastAutoplayScrollYRef.current !== null &&
+        Math.abs(window.scrollY - lastAutoplayScrollYRef.current) > 8
+      ) {
+        manualArrivalRef.current = true;
+        isPlayingRef.current = false;
+        lastAutoplayScrollYRef.current = null;
+        setIsPlaying(false);
+      }
       if (!rafId) {
         rafId = window.requestAnimationFrame(updateProgress);
       }
@@ -225,8 +289,306 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
     };
   }, [use3D, rooms.length]);
 
+  // Prevent CSS scroll-behavior: smooth from fighting autoplay's per-frame scroll updates
+  useEffect(() => {
+    if (!use3D || reducedMotion) return;
+    const html = document.documentElement;
+    const prevScrollBehavior = html.style.scrollBehavior;
+    html.style.scrollBehavior = 'auto';
+    return () => {
+      html.style.scrollBehavior = prevScrollBehavior;
+    };
+  }, [use3D, reducedMotion]);
+
+  const driveScrollToProgress = useCallback((progress: number) => {
+    const stageEl = stageRef.current;
+    const stickyEl = stickyRef.current;
+    if (!stageEl || !stickyEl) return;
+
+    const headerHeight = 64;
+    const stageTopDoc = stageEl.getBoundingClientRect().top + window.scrollY - headerHeight;
+    const scrollable = Math.max(1, stageEl.offsetHeight - stickyEl.offsetHeight);
+    const targetY = Math.max(0, stageTopDoc + progress * scrollable);
+
+    lastAutoplayScrollYRef.current = targetY;
+
+    const lenis = (window as Window & { __lenis?: LenisLike }).__lenis;
+    if (lenis && typeof lenis.scrollTo === 'function') {
+      lenis.scrollTo(targetY, { immediate: true });
+    } else {
+      window.scrollTo({ top: targetY, behavior: 'instant' });
+    }
+  }, []);
+
+  // Autoplay rAF loop: 90s linear progress from Room 01 to the end card (~13s per room)
+  useEffect(() => {
+    if (!effectivePlaying) {
+      lastAutoplayScrollYRef.current = null;
+      return;
+    }
+
+    autoplayProgressRef.current = scrollProgressRef.current;
+    let lastTime = performance.now();
+    let rafId = 0;
+
+    const step = (now: number) => {
+      rafId = 0;
+      if (!isPlayingRef.current || document.hidden) return;
+
+      const dtMs = Math.min(Math.max(0, now - lastTime), 250);
+      lastTime = now;
+
+      const nextProgress = Math.min(
+        1,
+        autoplayProgressRef.current + dtMs / AUTOPLAY_DURATION_MS
+      );
+      autoplayProgressRef.current = nextProgress;
+      driveScrollToProgress(nextProgress);
+
+      if (nextProgress >= 1) {
+        isPlayingRef.current = false;
+        lastAutoplayScrollYRef.current = null;
+        setIsPlaying(false);
+        return;
+      }
+
+      rafId = window.requestAnimationFrame(step);
+    };
+
+    rafId = window.requestAnimationFrame(step);
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [effectivePlaying, driveScrollToProgress]);
+
+  // Pause automatically on wheel, touch, scroll-key interaction, or tab hidden
+  useEffect(() => {
+    if (!use3D || reducedMotion) return;
+
+    const pauseFromManual = () => {
+      if (!isPlayingRef.current) return;
+      manualArrivalRef.current = true;
+      isPlayingRef.current = false;
+      lastAutoplayScrollYRef.current = null;
+      setIsPlaying(false);
+    };
+
+    const onWheel = () => {
+      pauseFromManual();
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[data-journey-autoplay-toggle]')) return;
+      pauseFromManual();
+    };
+
+    const onKeyPause = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (
+        target?.closest(
+          'button, a, input, textarea, select, [contenteditable="true"], [data-journey-autoplay-toggle]'
+        )
+      ) {
+        return;
+      }
+      if (
+        e.key === 'ArrowUp' ||
+        e.key === 'ArrowDown' ||
+        e.key === 'ArrowLeft' ||
+        e.key === 'ArrowRight' ||
+        e.key === 'PageUp' ||
+        e.key === 'PageDown' ||
+        e.key === 'Home' ||
+        e.key === 'End' ||
+        e.key === ' '
+      ) {
+        pauseFromManual();
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden && isPlayingRef.current) {
+        isPlayingRef.current = false;
+        lastAutoplayScrollYRef.current = null;
+        setIsPlaying(false);
+      }
+    };
+
+    window.addEventListener('wheel', onWheel, { passive: true });
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('keydown', onKeyPause);
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      window.removeEventListener('wheel', onWheel);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('keydown', onKeyPause);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, [use3D, reducedMotion]);
+
+  const activeRoom = rooms[activeIndex] ?? rooms[0];
+  const prevRoom = prevIndex !== null ? rooms[prevIndex] : null;
+  const activeAccent = ROOM_ACCENT_HEX[activeRoom.accent] ?? '#C97A46';
+  const prevAccent = prevRoom ? ROOM_ACCENT_HEX[prevRoom.accent] ?? '#C97A46' : '#C97A46';
+
+  // Type guide line (~38 chars/sec) via ref textContent with zero per-char React re-renders
+  useEffect(() => {
+    if (!use3D || !hasFirstFrame) return;
+    const textEl = guideTextRef.current;
+    const caretEl = guideCaretRef.current;
+    const bodyEl = bodyContainerRef.current;
+    const fullQuote = activeRoom.guide ? `"${activeRoom.guide}"` : '';
+
+    const state = typingStateRef.current;
+    const isNewRoom = state.roomId !== activeRoom.id;
+
+    if (isNewRoom) {
+      state.roomId = activeRoom.id;
+      const reachedManually = manualArrivalRef.current || !effectivePlaying || reducedMotion;
+      manualArrivalRef.current = false;
+
+      if (reachedManually) {
+        state.phase = 'done';
+        state.waitTitleMs = TITLE_SETTLE_DELAY_MS;
+        state.typedFloat = fullQuote.length;
+        state.lastChars = fullQuote.length;
+        state.waitBodyMs = BODY_REVEAL_DELAY_MS;
+      } else {
+        state.phase = fullQuote ? 'waitTitle' : 'waitBody';
+        state.waitTitleMs = 0;
+        state.typedFloat = 0;
+        state.lastChars = 0;
+        state.waitBodyMs = 0;
+        if (textEl) textEl.textContent = '';
+        if (bodyEl) {
+          bodyEl.style.transition = 'none';
+          bodyEl.style.opacity = '0';
+        }
+      }
+    }
+
+    if (state.phase === 'done') {
+      if (textEl) textEl.textContent = fullQuote;
+      if (caretEl) {
+        caretEl.classList.remove('journey-caret-blink');
+        caretEl.style.display = 'none';
+      }
+      if (bodyEl) {
+        bodyEl.style.transition = isNewRoom ? 'none' : 'opacity 300ms ease-out';
+        bodyEl.style.opacity = '1';
+      }
+      return;
+    }
+
+    if (!effectivePlaying || reducedMotion) {
+      // Freeze typing and stop caret blink while paused
+      if (caretEl) {
+        if (state.phase === 'waitTitle' || state.phase === 'typing') {
+          caretEl.classList.remove('journey-caret-blink');
+          caretEl.style.opacity = '1';
+          caretEl.style.display = 'inline';
+        } else {
+          caretEl.classList.remove('journey-caret-blink');
+          caretEl.style.display = 'none';
+        }
+      }
+      return;
+    }
+
+    if (caretEl) {
+      if (state.phase === 'waitTitle' || state.phase === 'typing') {
+        caretEl.classList.add('journey-caret-blink');
+        caretEl.style.opacity = '';
+        caretEl.style.display = 'inline';
+      } else {
+        caretEl.classList.remove('journey-caret-blink');
+        caretEl.style.display = 'none';
+      }
+    }
+
+    let lastNow = performance.now();
+    let rafId = 0;
+
+    const tickTyping = (now: number) => {
+      rafId = 0;
+      if (!isPlayingRef.current || document.hidden) return;
+
+      const dtMs = Math.min(Math.max(0, now - lastNow), 250);
+      lastNow = now;
+
+      if (state.phase === 'waitTitle') {
+        state.waitTitleMs += dtMs;
+        if (state.waitTitleMs >= TITLE_SETTLE_DELAY_MS) {
+          state.phase = fullQuote ? 'typing' : 'waitBody';
+        }
+      } else if (state.phase === 'typing') {
+        state.typedFloat += (dtMs / 1000) * TYPING_CHARS_PER_SEC;
+        const chars = Math.min(fullQuote.length, Math.floor(state.typedFloat));
+        if (chars !== state.lastChars) {
+          state.lastChars = chars;
+          if (textEl) {
+            textEl.textContent = fullQuote.slice(0, chars);
+          }
+        }
+        if (chars >= fullQuote.length) {
+          state.phase = 'waitBody';
+          if (caretEl) {
+            caretEl.classList.remove('journey-caret-blink');
+            caretEl.style.display = 'none';
+          }
+        }
+      } else if (state.phase === 'waitBody') {
+        state.waitBodyMs += dtMs;
+        if (state.waitBodyMs >= BODY_REVEAL_DELAY_MS) {
+          state.phase = 'done';
+          if (bodyEl) {
+            bodyEl.style.transition = 'opacity 300ms ease-out';
+            bodyEl.style.opacity = '1';
+          }
+          return;
+        }
+      }
+
+      rafId = window.requestAnimationFrame(tickTyping);
+    };
+
+    rafId = window.requestAnimationFrame(tickTyping);
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+    };
+  }, [use3D, hasFirstFrame, reducedMotion, activeRoom.id, activeRoom.guide, effectivePlaying]);
+
+  const handleTogglePlay = useCallback(() => {
+    if (reducedMotion || !use3D) return;
+    if (isPlayingRef.current) {
+      isPlayingRef.current = false;
+      lastAutoplayScrollYRef.current = null;
+      setIsPlaying(false);
+    } else {
+      manualArrivalRef.current = false;
+      if (scrollProgressRef.current >= 0.965) {
+        scrollProgressRef.current = 0;
+        autoplayProgressRef.current = 0;
+        driveScrollToProgress(0);
+      } else {
+        autoplayProgressRef.current = scrollProgressRef.current;
+      }
+      setIsPlaying(true);
+    }
+  }, [reducedMotion, use3D, driveScrollToProgress]);
+
   const scrollToRoom = useCallback(
     (index: number) => {
+      manualArrivalRef.current = true;
+      isPlayingRef.current = false;
+      lastAutoplayScrollYRef.current = null;
+      setIsPlaying(false);
+
       const clamped = Math.min(rooms.length - 1, Math.max(0, index));
       const stageEl = stageRef.current;
       const stickyEl = stickyRef.current;
@@ -236,14 +598,29 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
       const stageTopDoc = stageEl.getBoundingClientRect().top + window.scrollY - headerHeight;
       const scrollable = Math.max(1, stageEl.offsetHeight - stickyEl.offsetHeight);
       const frac = BAY_SPECS[clamped]?.plateauCenter ?? clamped / Math.max(1, rooms.length - 1);
-      const targetY = stageTopDoc + frac * scrollable;
+      const targetY = Math.max(0, stageTopDoc + frac * scrollable);
+
+      if (clamped === activeIndex) {
+        const room = rooms[clamped];
+        const fullQuote = room?.guide ? `"${room.guide}"` : '';
+        typingStateRef.current.phase = 'done';
+        if (guideTextRef.current) guideTextRef.current.textContent = fullQuote;
+        if (guideCaretRef.current) {
+          guideCaretRef.current.classList.remove('journey-caret-blink');
+          guideCaretRef.current.style.display = 'none';
+        }
+        if (bodyContainerRef.current) {
+          bodyContainerRef.current.style.transition = 'none';
+          bodyContainerRef.current.style.opacity = '1';
+        }
+      }
 
       window.scrollTo({
-        top: Math.max(0, targetY),
+        top: targetY,
         behavior: 'smooth',
       });
     },
-    [rooms.length]
+    [rooms, activeIndex]
   );
 
   // Global keyboard navigation when corridor stage is in view
@@ -300,11 +677,6 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
     setHasError(true);
   }, []);
 
-  const activeRoom = rooms[activeIndex] ?? rooms[0];
-  const prevRoom = prevIndex !== null ? rooms[prevIndex] : null;
-  const activeAccent = ROOM_ACCENT_HEX[activeRoom.accent] ?? '#C97A46';
-  const prevAccent = prevRoom ? ROOM_ACCENT_HEX[prevRoom.accent] ?? '#C97A46' : '#C97A46';
-
   return (
     <div className="relative min-h-screen bg-[#0B0C0E] text-[#ECEDEF]">
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[1] dossier-grain" />
@@ -351,7 +723,8 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                       isUnder1100={isUnder1100}
                       isHighTier={isHighTier}
                       paused={!isInView || isHidden}
-                      reducedMotion={false}
+                      guideFrozen={!effectivePlaying}
+                      reducedMotion={reducedMotion}
                       onFirstFrame={handleFirstFrame}
                       onDrawCalls={setDrawCalls}
                       onError={handleError}
@@ -558,15 +931,32 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                       {activeRoom.guide && (
                         <p
                           data-journey-guide-line
-                          className="mt-2 border-l-2 border-[#C97A46] pl-3 font-serif italic text-[18px] leading-[1.32] text-[var(--ink-70)] opacity-0 animate-[journeyFadeIn_200ms_ease-out_200ms_forwards] motion-reduce:opacity-100 motion-reduce:animate-none"
+                          className="relative mt-2 border-l-2 border-[#C97A46] pl-3 font-serif italic text-[18px] leading-[1.32] text-[var(--ink-70)]"
                         >
-                          IN THIS ROOM — &quot;{activeRoom.guide}&quot;
+                          <span aria-hidden="true" className="invisible select-none">
+                            IN THIS ROOM — &quot;{activeRoom.guide}&quot;
+                          </span>
+                          <span className="sr-only">
+                            IN THIS ROOM — &quot;{activeRoom.guide}&quot;
+                          </span>
+                          <span aria-hidden="true" className="absolute inset-0 pl-3">
+                            <span>IN THIS ROOM — </span>
+                            <span ref={guideTextRef} data-journey-guide-typed />
+                            <span
+                              ref={guideCaretRef}
+                              data-journey-guide-caret
+                              className="journey-caret-blink inline-block ml-0.5 text-[#C97A46] not-italic"
+                            >
+                              ▍
+                            </span>
+                          </span>
                         </p>
                       )}
 
                       <div
+                        ref={bodyContainerRef}
                         data-journey-card-body
-                        className="journey-card-body mt-2 md:mt-2.5 min-[1400px]:mt-3 space-y-1.5 md:space-y-2 min-[1400px]:space-y-2.5 text-[#A8ACB3]"
+                        className="journey-card-body mt-2 md:mt-2.5 min-[1400px]:mt-3 space-y-1.5 md:space-y-2 min-[1400px]:space-y-2.5 text-[#A8ACB3] opacity-0"
                       >
                         {activeRoom.body.map((paragraph, pIdx) => {
                           const isSecondOnLaptop = !isMobile && isUnder1400 && pIdx === 1;
@@ -596,7 +986,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                         })}
                       </div>
 
-                      <div className="mt-2.5 md:mt-3 min-[1400px]:mt-3.5 pt-2.5 md:pt-3 border-t border-[#23262B] flex items-baseline gap-3">
+                      <div className="mt-2.5 md:mt-3 min-[1400px]:mt-3.5 pt-2.5 md:pt-3 border-t border-[#23262B] flex items-baseline gap-3 pr-24 md:pr-0">
                         <span
                           className="text-[22px] md:text-[24px] min-[1400px]:text-[28px] leading-none font-medium tabular-nums shrink-0"
                           style={{ color: activeAccent }}
@@ -608,7 +998,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                         </span>
                       </div>
 
-                      <p className="mt-2 md:mt-2.5 font-mono text-[10px] md:text-[10.5px] leading-[1.45] uppercase tracking-[0.1em] text-[#7D828B]">
+                      <p className="mt-2 md:mt-2.5 pr-24 md:pr-0 font-mono text-[10px] md:text-[10.5px] leading-[1.45] uppercase tracking-[0.1em] text-[#7D828B]">
                         IN THIS ROOM — {activeRoom.objects.join(' · ')}
                       </p>
                     </div>
@@ -619,7 +1009,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
               {/* End Card shown at 100% (raw >= 0.965) */}
               <div
                 data-journey-end-card
-                className={`pointer-events-auto absolute bottom-4 left-4 right-4 md:left-auto md:bottom-7 md:right-8 md:w-[360px] md:max-w-[360px] z-20 transition-opacity duration-200 ${
+                className={`pointer-events-auto absolute bottom-[72px] left-4 right-4 md:left-auto md:bottom-[84px] md:right-8 md:w-[360px] md:max-w-[360px] z-20 transition-opacity duration-200 ${
                   showEndCard ? 'opacity-100' : 'opacity-0 pointer-events-none'
                 }`}
                 aria-hidden={!showEndCard}
@@ -648,6 +1038,26 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                 </div>
               </div>
             </div>
+
+            {!reducedMotion && (
+              <button
+                type="button"
+                data-journey-autoplay-toggle
+                onClick={handleTogglePlay}
+                aria-pressed={!isPlaying}
+                aria-label={isPlaying ? 'Pause journey autoplay' : 'Play journey autoplay'}
+                title={isPlaying ? 'Pause autoplay' : 'Resume autoplay'}
+                className="fixed bottom-4 right-4 md:bottom-7 md:right-8 z-30 h-[44px] min-h-[44px] px-4 inline-flex items-center gap-2.5 bg-[var(--surface)] border border-[#23262B] hover:border-[#333840] font-mono text-[11px] uppercase tracking-[0.16em] text-[#ECEDEF] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#07080A]"
+              >
+                <span
+                  aria-hidden="true"
+                  className={`w-1.5 h-1.5 rounded-full transition-colors ${
+                    isPlaying ? 'bg-[#43D98B]' : 'bg-[#C97A46]'
+                  }`}
+                />
+                <span>{isPlaying ? 'PAUSE' : 'PLAY'}</span>
+              </button>
+            )}
           </section>
         ) : (
           <JourneyTimelineFallback content={content} />
