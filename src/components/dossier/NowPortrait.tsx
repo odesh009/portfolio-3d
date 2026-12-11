@@ -10,9 +10,9 @@ interface NowPortraitProps {
 
 const dissolveMaskStyle: CSSProperties = {
   maskImage:
-    'linear-gradient(to bottom, #000 0%, #000 58%, rgba(0,0,0,.55) 82%, transparent 90%), linear-gradient(to right, transparent 0%, #000 6%, #000 46%, rgba(0,0,0,.45) 60%, transparent 72%)',
+    'linear-gradient(to bottom, #000 0%, #000 58%, rgba(0,0,0,.55) 82%, transparent 90%), linear-gradient(to right, transparent 0%, #000 5%, #000 58%, rgba(0,0,0,.6) 76%, transparent 92%)',
   WebkitMaskImage:
-    'linear-gradient(to bottom, #000 0%, #000 58%, rgba(0,0,0,.55) 82%, transparent 90%), linear-gradient(to right, transparent 0%, #000 6%, #000 46%, rgba(0,0,0,.45) 60%, transparent 72%)',
+    'linear-gradient(to bottom, #000 0%, #000 58%, rgba(0,0,0,.55) 82%, transparent 90%), linear-gradient(to right, transparent 0%, #000 5%, #000 58%, rgba(0,0,0,.6) 76%, transparent 92%)',
   WebkitMaskComposite: 'source-in',
   maskComposite: 'intersect',
 };
@@ -23,7 +23,7 @@ export function NowPortrait({ cutoutSrc, caption }: NowPortraitProps) {
 
   return (
     <figure className="relative z-0 w-full lg:col-span-8 lg:col-start-1 lg:row-start-1 lg:ml-[calc(var(--grid-gutter)_*_-1)]">
-      <div className="relative w-full md:w-[600px] lg:w-[min(720px,100%)] max-h-[76vh] overflow-visible">
+      <div className="relative w-full md:w-[600px] lg:w-[min(720px,100%)] max-h-[72vh] overflow-visible">
         {/* Subtle copper rim behind the upper third of the figure, clipped to the left half */}
         <div
           aria-hidden="true"
@@ -39,12 +39,12 @@ export function NowPortrait({ cutoutSrc, caption }: NowPortraitProps) {
           <img
             src={cutoutSrc}
             alt="Om Deshmukh, solution architect"
-            width={1985}
-            height={1400}
+            width={1024}
+            height={1024}
             loading="eager"
             decoding="async"
             onError={() => setCutoutError(true)}
-            className="relative z-[1] block w-full h-auto"
+            className="relative z-[1] block w-full h-auto max-h-[72vh] object-contain"
             style={dissolveMaskStyle}
           />
         ) : (
@@ -67,7 +67,7 @@ export function NowPortrait({ cutoutSrc, caption }: NowPortraitProps) {
           className="pointer-events-none absolute inset-0 z-[2]"
           style={{
             background:
-              'linear-gradient(90deg, transparent 40%, var(--ground) 72%), linear-gradient(0deg, var(--ground) 0%, transparent 26%)',
+              'linear-gradient(90deg, transparent 68%, var(--ground) 88%), linear-gradient(0deg, var(--ground) 0%, transparent 26%)',
           }}
         />
       </div>
