@@ -23,7 +23,7 @@ export function SpineSection({
     >
       <div className="container mx-auto px-4 sm:px-6 md:px-8 lg:px-12">
         <motion.div
-          className={`w-full max-w-[520px] rounded-xl border border-[#EDEFEA]/12 bg-[#07090A]/86 p-6 sm:p-7 md:p-8 ${
+          className={`w-full max-w-[520px] rounded-xl border border-hairline bg-card-veil backdrop-blur-md p-6 sm:p-7 md:p-8 shadow-[0_2px_8px_rgba(20,22,26,0.06)] ${
             alignRight ? 'lg:ml-auto' : 'lg:mr-auto'
           }`}
           initial={{ opacity: 0, y: 24 }}
@@ -33,20 +33,20 @@ export function SpineSection({
         >
           {/* Mono index + label + kicker */}
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] sm:text-[12px] uppercase tracking-[0.18em] mb-3.5">
-            <span className="text-[#3DDC84]">{section.index}</span>
-            <span className="text-[#EDEFEA]/30">/</span>
-            <span className="text-[#EDEFEA]/85">{section.label}</span>
-            <span className="text-[#EDEFEA]/25">·</span>
-            <span className="text-[#E0A46A]/85">{section.kicker}</span>
+            <span className="text-copper font-semibold">{section.index}</span>
+            <span className="text-hairline">/</span>
+            <span className="text-ink">{section.label}</span>
+            <span className="text-hairline">·</span>
+            <span className="text-muted">{section.kicker}</span>
           </div>
 
-          <h2 className="text-2xl sm:text-3xl md:text-[2.15rem] font-semibold tracking-tight text-[#EDEFEA] leading-[1.14] mb-4">
+          <h2 className="text-2xl sm:text-3xl md:text-[2.15rem] font-semibold tracking-tight text-ink leading-[1.14] mb-4">
             {section.title}
           </h2>
 
-          <div className="h-px w-full bg-[#EDEFEA]/12 mb-4" />
+          <div className="h-px w-full bg-hairline mb-4" />
 
-          <p className="text-[16px] sm:text-[17px] text-[#EDEFEA]/78 leading-[1.65] mb-5">
+          <p className="text-[16px] sm:text-[17px] text-graphite leading-[1.65] mb-5">
             {section.body}
           </p>
 
@@ -56,16 +56,16 @@ export function SpineSection({
               {section.groups.map((group) => (
                 <div
                   key={group.name}
-                  className="rounded-lg border border-[#EDEFEA]/10 bg-[#0F1A16]/55 p-3"
+                  className="rounded-lg border border-hairline bg-card p-3"
                 >
-                  <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#E0A46A] mb-1.5">
+                  <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted mb-1.5">
                     {group.name}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {group.items.map((item) => (
                       <span
                         key={item}
-                        className="rounded border border-[#EDEFEA]/12 bg-[#07090A]/70 px-2 py-0.5 font-mono text-[11px] text-[#EDEFEA]/85"
+                        className="rounded border border-hairline bg-wall px-2 py-0.5 font-mono text-[11px] text-ink"
                       >
                         {item}
                       </span>
@@ -82,9 +82,9 @@ export function SpineSection({
               {section.points.map((point) => (
                 <li
                   key={point}
-                  className="flex items-start gap-3 text-[15px] sm:text-[16px] text-[#EDEFEA]/82 leading-[1.6]"
+                  className="flex items-start gap-3 text-[15px] sm:text-[16px] text-graphite leading-[1.6]"
                 >
-                  <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#3DDC84]" />
+                  <span className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-graphite" />
                   <span>{point}</span>
                 </li>
               ))}
@@ -94,7 +94,7 @@ export function SpineSection({
           {/* Key/value stats strip */}
           {section.stats && section.stats.length > 0 && (
             <div
-              className={`grid gap-4 pt-4 border-t border-[#EDEFEA]/12 ${
+              className={`grid gap-4 pt-4 border-t border-hairline ${
                 section.stats.length >= 4
                   ? 'grid-cols-2 sm:grid-cols-4'
                   : 'grid-cols-3'
@@ -102,10 +102,10 @@ export function SpineSection({
             >
               {section.stats.map((stat) => (
                 <div key={stat.label}>
-                  <div className="font-mono text-lg sm:text-xl font-semibold text-[#EDEFEA] tabular-nums">
+                  <div className="font-mono text-lg sm:text-xl font-semibold text-ink tabular-nums">
                     {stat.value}
                   </div>
-                  <div className="font-mono text-[11px] text-[#EDEFEA]/58 leading-snug mt-0.5">
+                  <div className="font-mono text-[11px] text-muted leading-snug mt-0.5">
                     {stat.label}
                   </div>
                 </div>
@@ -115,7 +115,7 @@ export function SpineSection({
 
           {/* External / project links (systems) */}
           {section.links && section.links.length > 0 && (
-            <div className="flex flex-wrap gap-2.5 mt-5 pt-4 border-t border-[#EDEFEA]/12">
+            <div className="flex flex-wrap gap-2.5 mt-5 pt-4 border-t border-hairline">
               {section.links.map((link) => {
                 const isExternal = link.href.startsWith('http');
                 if (isExternal) {
@@ -125,7 +125,7 @@ export function SpineSection({
                       href={link.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#3DDC84]/30 bg-[#0F1A16]/75 px-3.5 py-1.5 font-mono text-[11px] sm:text-xs text-[#EDEFEA]/90 hover:border-[#3DDC84] hover:text-[#3DDC84] transition-colors duration-300"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-card px-3.5 py-1.5 font-mono text-[11px] sm:text-xs text-ink hover:border-copper hover:text-copper transition-colors duration-300"
                     >
                       <span>{link.label}</span>
                       <span aria-hidden="true">↗</span>
@@ -136,7 +136,7 @@ export function SpineSection({
                   <Link
                     key={link.href}
                     href={link.href}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#3DDC84]/30 bg-[#0F1A16]/75 px-3.5 py-1.5 font-mono text-[11px] sm:text-xs text-[#EDEFEA]/90 hover:border-[#3DDC84] hover:text-[#3DDC84] transition-colors duration-300"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-hairline bg-card px-3.5 py-1.5 font-mono text-[11px] sm:text-xs text-ink hover:border-copper hover:text-copper transition-colors duration-300"
                   >
                     <span>{link.label}</span>
                     <span aria-hidden="true">→</span>

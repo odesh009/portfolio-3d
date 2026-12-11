@@ -49,7 +49,7 @@ export function HeroSection() {
             {/* Full-width on mobile; anchored to 96px left gutter on 1440 desktop, 400px max width, 24px padding */}
             <motion.div
               data-hero-card
-              className="pointer-events-auto mb-4 w-full md:max-w-[400px] rounded-xl border border-[#D8D2C7] bg-[#F2EFE9]/92 p-6 backdrop-blur-sm"
+              className="pointer-events-auto mb-4 w-full md:max-w-[400px] rounded-xl border border-hairline bg-card-veil p-6 backdrop-blur-sm"
               initial={{ opacity: 0.9, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.65, ease: EXPO_OUT }}
@@ -60,22 +60,22 @@ export function HeroSection() {
                   alt="Om Deshmukh"
                   width={32}
                   height={32}
-                  className="h-8 w-8 rounded-full object-cover border border-[#B87333]/60 shrink-0"
+                  className="h-8 w-8 rounded-full object-cover border border-hairline shrink-0"
                 />
                 <div className="min-w-0 font-mono uppercase leading-snug">
-                  <div className="flex items-center gap-2 whitespace-nowrap text-[10.5px] tracking-[0.16em] text-[#14161A]">
-                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#3DDC84] shrink-0" />
+                  <div className="flex items-center gap-2 whitespace-nowrap text-[10.5px] tracking-[0.16em] text-ink">
+                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-success shrink-0" />
                     <span>{rolePrimary}</span>
                   </div>
                   {roleSecondary && (
-                    <div className="mt-0.5 pl-3.5 whitespace-nowrap text-[10.5px] tracking-[0.16em] text-[#14161A]/60">
+                    <div className="mt-0.5 pl-3.5 whitespace-nowrap text-[10.5px] tracking-[0.16em] text-muted">
                       {roleSecondary}
                     </div>
                   )}
                 </div>
               </div>
 
-              <p className="text-[15px] text-[#14161A]/60 leading-[1.6] mb-4">
+              <p className="text-[15px] text-graphite leading-[1.6] mb-4">
                 {hero.sub}
               </p>
 
@@ -86,8 +86,8 @@ export function HeroSection() {
                     href={cta.href}
                     className={
                       idx === 0
-                        ? 'inline-flex items-center justify-center rounded-full bg-[#14161A] px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#F2EFE9] hover:bg-[#B87333] transition-colors whitespace-nowrap shrink-0'
-                        : 'inline-flex items-center justify-center rounded-full border border-[#D8D2C7] bg-[#F2EFE9] px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#14161A] hover:border-[#14161A] transition-colors whitespace-nowrap shrink-0'
+                        ? 'inline-flex items-center justify-center rounded-full bg-ink px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.16em] text-paper hover:bg-copper transition-colors whitespace-nowrap shrink-0'
+                        : 'inline-flex items-center justify-center rounded-full border border-hairline bg-card px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.16em] text-ink hover:border-graphite transition-colors whitespace-nowrap shrink-0'
                     }
                   >
                     {cta.label}
@@ -97,17 +97,17 @@ export function HeroSection() {
             </motion.div>
 
             {/* Mono stat strip along the bottom: 2x2 hairline grid on mobile, 1x4 on sm+ */}
-            <div className="pointer-events-auto w-full border-t border-b border-[#D8D2C7] bg-[#D8D2C7]">
+            <div className="pointer-events-auto w-full border-t border-b border-hairline bg-hairline">
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-px">
                 {hero.stats.map((stat) => (
                   <div
                     key={stat.label}
-                    className="bg-[#F2EFE9]/95 backdrop-blur-sm flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-2 px-4 py-2.5 font-mono"
+                    className="bg-card-veil backdrop-blur-sm flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-2 px-4 py-2.5 font-mono"
                   >
-                    <span className="text-[13px] sm:text-base font-semibold text-[#14161A] tabular-nums leading-none shrink-0">
+                    <span className="text-[13px] sm:text-base font-semibold text-ink tabular-nums leading-none shrink-0">
                       {stat.value}
                     </span>
-                    <span className="text-[10.5px] leading-[1.25] uppercase tracking-[0.16em] text-[#14161A]/60">
+                    <span className="text-[10.5px] leading-[1.25] uppercase tracking-[0.16em] text-muted">
                       {stat.label}
                     </span>
                   </div>

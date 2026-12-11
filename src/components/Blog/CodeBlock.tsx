@@ -23,17 +23,17 @@ const CodeBlock: React.FC<CodeBlockProps> = ({ language, value }) => {
   };
 
   return (
-    <div className="relative group my-8 rounded-xl p-[1px] bg-gradient-to-r from-tech-blue-500/30 via-emerald-500/30 to-tech-blue-500/30 shadow-2xl">
-      <div className="relative overflow-hidden rounded-xl bg-[#282c34] h-full">
+    <div className="relative group my-8 rounded-xl border border-hairline shadow-[0_2px_8px_rgba(20,22,26,0.08)]">
+      <div className="relative overflow-hidden rounded-xl bg-ink h-full">
         {/* Controls (Language + Copy) */}
         <div className="absolute top-3 right-3 z-10 flex items-center gap-4">
-          <span className="text-xs font-mono text-slate-500 uppercase tracking-widest select-none">
+          <span className="text-xs font-mono text-muted uppercase tracking-widest select-none">
             {language}
           </span>
-          
+
           <button
             onClick={handleCopy}
-            className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-700/50 transition-all duration-200 focus:outline-none"
+            className="p-1.5 rounded-md text-muted hover:text-paper hover:bg-graphite transition-colors duration-200"
             aria-label="Copy code"
           >
             {copied ? (
@@ -47,7 +47,7 @@ const CodeBlock: React.FC<CodeBlockProps> = ({ language, value }) => {
                 strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="text-emerald-400"
+                className="text-success"
               >
                 <polyline points="20 6 9 17 4 12" />
               </svg>
@@ -71,7 +71,7 @@ const CodeBlock: React.FC<CodeBlockProps> = ({ language, value }) => {
         </div>
 
         {/* Code Content */}
-        <div className="overflow-x-auto pt-10 pb-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:!bg-transparent [&::-webkit-scrollbar-thumb]:!bg-none [&::-webkit-scrollbar-thumb]:!bg-transparent [&::-webkit-scrollbar-thumb]:rounded-lg hover:[&::-webkit-scrollbar-thumb]:!bg-black/30 [&_*::-webkit-scrollbar]:h-2 [&_*::-webkit-scrollbar-track]:!bg-transparent [&_*::-webkit-scrollbar-thumb]:!bg-none [&_*::-webkit-scrollbar-thumb]:!bg-transparent [&_*::-webkit-scrollbar-thumb]:rounded-lg hover:[&_*::-webkit-scrollbar-thumb]:!bg-black/30">
+        <div className="overflow-x-auto pt-10 pb-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:!bg-transparent [&::-webkit-scrollbar-thumb]:!bg-none [&::-webkit-scrollbar-thumb]:!bg-transparent [&::-webkit-scrollbar-thumb]:rounded-lg hover:[&::-webkit-scrollbar-thumb]:!bg-graphite/50 [&_*::-webkit-scrollbar]:h-2 [&_*::-webkit-scrollbar-track]:!bg-transparent [&_*::-webkit-scrollbar-thumb]:!bg-none [&_*::-webkit-scrollbar-thumb]:!bg-transparent [&_*::-webkit-scrollbar-thumb]:rounded-lg hover:[&_*::-webkit-scrollbar-thumb]:!bg-graphite/50">
           <SyntaxHighlighter
             language={language}
             style={atomDark}

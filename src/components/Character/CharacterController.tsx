@@ -38,13 +38,13 @@ export function CharacterController({ className = '' }: CharacterControllerProps
 
       {/* Progress indicator */}
       <motion.div
-        className="absolute -top-4 left-1/2 -translate-x-1/2 w-24 h-1 bg-slate-800 rounded-full overflow-hidden"
+        className="absolute -top-4 left-1/2 -translate-x-1/2 w-24 h-1 bg-wall rounded-full overflow-hidden"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 2.5 }}
       >
         <motion.div
-          className="h-full bg-gradient-to-r from-tech-blue-500 to-emerald-500 rounded-full"
+          className="h-full bg-copper rounded-full"
           style={{ width: `${progress * 100}%` }}
         />
       </motion.div>

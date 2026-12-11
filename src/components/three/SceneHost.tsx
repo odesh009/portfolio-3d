@@ -26,55 +26,55 @@ function StaticFallbackPoster() {
         xmlns="http://www.w3.org/2000/svg"
       >
         {/* Floor oval shadow */}
-        <ellipse cx="460" cy="378" rx="370" ry="28" fill="#DED8CC" fillOpacity="0.65" />
+        <ellipse cx="460" cy="378" rx="370" ry="28" fill="var(--hairline)" fillOpacity="0.65" />
 
         {/* Low back wall */}
-        <rect x="130" y="76" width="620" height="236" rx="10" fill="#E6E1D7" stroke="#D8D2C7" strokeWidth="1.5" />
+        <rect x="130" y="76" width="620" height="236" rx="10" fill="var(--wall)" stroke="var(--hairline)" strokeWidth="1.5" />
 
         {/* Wall portrait frame */}
-        <rect x="350" y="102" width="132" height="104" rx="4" fill="#DCD5C7" />
-        <rect x="386" y="114" width="60" height="60" rx="3" fill="#B87333" />
-        <rect x="392" y="120" width="48" height="48" fill="#2A2D32" />
+        <rect x="350" y="102" width="132" height="104" rx="4" fill="var(--hairline)" />
+        <rect x="386" y="114" width="60" height="60" rx="3" fill="var(--copper)" />
+        <rect x="392" y="120" width="48" height="48" fill="var(--graphite)" />
 
         {/* Low shelf left */}
-        <rect x="150" y="218" width="142" height="92" rx="6" fill="#272A30" />
-        <rect x="146" y="212" width="150" height="10" rx="4" fill="#EAE5DB" />
-        <rect x="236" y="196" width="42" height="16" rx="3" fill="#2C3036" />
-        <circle cx="250" cy="192" r="5" fill="#3DDC84" />
-        <circle cx="264" cy="190" r="5" fill="#2E8B57" />
+        <rect x="150" y="218" width="142" height="92" rx="6" fill="var(--graphite)" />
+        <rect x="146" y="212" width="150" height="10" rx="4" fill="var(--wall)" />
+        <rect x="236" y="196" width="42" height="16" rx="3" fill="var(--graphite)" />
+        <circle cx="250" cy="192" r="5" fill="var(--success)" />
+        <circle cx="264" cy="190" r="5" fill="var(--success)" />
 
         {/* Desk pedestals & slab */}
-        <rect x="322" y="228" width="46" height="98" rx="4" fill="#26292E" />
-        <rect x="528" y="228" width="46" height="98" rx="4" fill="#26292E" />
-        <rect x="304" y="218" width="288" height="12" rx="5" fill="#EDE9E0" stroke="#D8D2C7" strokeWidth="1" />
+        <rect x="322" y="228" width="46" height="98" rx="4" fill="var(--graphite)" />
+        <rect x="528" y="228" width="46" height="98" rx="4" fill="var(--graphite)" />
+        <rect x="304" y="218" width="288" height="12" rx="5" fill="var(--card)" stroke="var(--hairline)" strokeWidth="1" />
 
         {/* Monitors */}
-        <rect x="366" y="152" width="84" height="52" rx="4" fill="#1C1F24" />
-        <rect x="371" y="157" width="74" height="42" fill="#0D1014" />
-        <line x1="380" y1="170" x2="432" y2="170" stroke="#3DDC84" strokeWidth="2" />
-        <line x1="380" y1="180" x2="424" y2="180" stroke="#E0A46A" strokeWidth="2" />
+        <rect x="366" y="152" width="84" height="52" rx="4" fill="var(--ink)" />
+        <rect x="371" y="157" width="74" height="42" fill="var(--graphite)" />
+        <line x1="380" y1="170" x2="432" y2="170" stroke="var(--success)" strokeWidth="2" />
+        <line x1="380" y1="180" x2="424" y2="180" stroke="var(--copper)" strokeWidth="2" />
 
-        <rect x="462" y="152" width="84" height="52" rx="4" fill="#1C1F24" />
-        <rect x="467" y="157" width="74" height="42" fill="#0D1014" />
-        <circle cx="486" cy="178" r="7" stroke="#2F5BFF" strokeWidth="2" />
-        <circle cx="522" cy="178" r="7" stroke="#3DDC84" strokeWidth="2" />
-        <line x1="493" y1="178" x2="515" y2="178" stroke="#3DDC84" strokeWidth="2" />
+        <rect x="462" y="152" width="84" height="52" rx="4" fill="var(--ink)" />
+        <rect x="467" y="157" width="74" height="42" fill="var(--graphite)" />
+        <circle cx="486" cy="178" r="7" stroke="var(--muted)" strokeWidth="2" />
+        <circle cx="522" cy="178" r="7" stroke="var(--success)" strokeWidth="2" />
+        <line x1="493" y1="178" x2="515" y2="178" stroke="var(--success)" strokeWidth="2" />
 
         {/* Copper chair */}
-        <rect x="412" y="246" width="52" height="54" rx="10" fill="#C66B35" />
-        <rect x="404" y="286" width="68" height="14" rx="6" fill="#C66B35" />
-        <rect x="434" y="300" width="8" height="28" fill="#22252A" />
+        <rect x="412" y="246" width="52" height="54" rx="10" fill="var(--copper)" />
+        <rect x="404" y="286" width="68" height="14" rx="6" fill="var(--copper)" />
+        <rect x="434" y="300" width="8" height="28" fill="var(--ink)" />
 
         {/* Server rack right */}
-        <rect x="658" y="108" width="94" height="218" rx="6" fill="#17191D" />
-        <rect x="668" y="124" width="74" height="16" rx="2" fill="#242830" />
-        <rect x="668" y="148" width="74" height="16" rx="2" fill="#242830" />
-        <rect x="668" y="172" width="74" height="16" rx="2" fill="#242830" />
-        <circle cx="678" cy="132" r="2.5" fill="#3DDC84" />
-        <circle cx="688" cy="132" r="2.5" fill="#E0A46A" />
-        <circle cx="678" cy="156" r="2.5" fill="#3DDC84" />
-        <circle cx="688" cy="156" r="2.5" fill="#2F5BFF" />
-        <circle cx="678" cy="180" r="2.5" fill="#3DDC84" />
+        <rect x="658" y="108" width="94" height="218" rx="6" fill="var(--ink)" />
+        <rect x="668" y="124" width="74" height="16" rx="2" fill="var(--graphite)" />
+        <rect x="668" y="148" width="74" height="16" rx="2" fill="var(--graphite)" />
+        <rect x="668" y="172" width="74" height="16" rx="2" fill="var(--graphite)" />
+        <circle cx="678" cy="132" r="2.5" fill="var(--success)" />
+        <circle cx="688" cy="132" r="2.5" fill="var(--copper)" />
+        <circle cx="678" cy="156" r="2.5" fill="var(--success)" />
+        <circle cx="688" cy="156" r="2.5" fill="var(--muted)" />
+        <circle cx="678" cy="180" r="2.5" fill="var(--success)" />
       </svg>
     </div>
   );

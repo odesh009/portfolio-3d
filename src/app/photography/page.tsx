@@ -16,22 +16,22 @@ const photos = [
 
 export default function PhotographyPage() {
   return (
-    <div className="min-h-screen pt-24 pb-16 bg-emerald-50/30 relative overflow-hidden">
+    <div className="min-h-screen pt-24 pb-16 bg-stone-50 relative overflow-hidden">
       {/* Custom SVG Artwork Background - Nature/Organic Theme */}
       <div className="fixed inset-0 pointer-events-none">
         <svg className="w-full h-full" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
           {/* Organic dot pattern */}
           <defs>
             <pattern id="photo-organic" x="0" y="0" width="100" height="100" patternUnits="userSpaceOnUse">
-              <circle cx="25" cy="25" r="1.5" fill="#16a34a" opacity="0.15" />
-              <circle cx="75" cy="60" r="1" fill="#22c55e" opacity="0.12" />
-              <circle cx="50" cy="85" r="0.8" fill="#15803d" opacity="0.1" />
+              <circle cx="25" cy="25" r="1.5" fill="var(--muted)" opacity="0.15" />
+              <circle cx="75" cy="60" r="1" fill="var(--muted)" opacity="0.12" />
+              <circle cx="50" cy="85" r="0.8" fill="var(--muted)" opacity="0.1" />
             </pattern>
           </defs>
           <rect width="100%" height="100%" fill="url(#photo-organic)" />
           
           {/* Decorative leaves - top left */}
-          <g fill="none" stroke="#16a34a" strokeWidth="1.5" opacity="0.2">
+          <g fill="none" stroke="var(--hairline)" strokeWidth="1.5" opacity="0.2">
             <path d="M50 200 Q120 140 160 200 Q120 260 50 200" />
             <path d="M50 200 L105 200" strokeWidth="1" />
             <path d="M30 280 Q100 230 140 280 Q100 330 30 280" />
@@ -41,7 +41,7 @@ export default function PhotographyPage() {
           </g>
           
           {/* Decorative leaves - top right */}
-          <g fill="none" stroke="#22c55e" strokeWidth="1.5" opacity="0.18">
+          <g fill="none" stroke="var(--hairline)" strokeWidth="1.5" opacity="0.18">
             <path d="M1800 180 Q1860 130 1890 180 Q1860 230 1800 180" />
             <path d="M1800 180 L1845 180" strokeWidth="1" />
             <path d="M1750 100 Q1810 50 1850 100 Q1810 150 1750 100" />
@@ -49,7 +49,7 @@ export default function PhotographyPage() {
           </g>
           
           {/* Wheat stalks - bottom left */}
-          <g stroke="#65a30d" strokeWidth="1.5" fill="none" opacity="0.2">
+          <g stroke="var(--muted)" strokeWidth="1.5" fill="none" opacity="0.2">
             <path d="M100 1080 V950" strokeWidth="2" />
             <ellipse cx="100" cy="940" rx="6" ry="15" />
             <ellipse cx="92" cy="960" rx="5" ry="12" />
@@ -67,7 +67,7 @@ export default function PhotographyPage() {
           </g>
           
           {/* Wheat stalks - bottom right */}
-          <g stroke="#22c55e" strokeWidth="1.5" fill="none" opacity="0.18">
+          <g stroke="var(--muted)" strokeWidth="1.5" fill="none" opacity="0.18">
             <path d="M1720 1080 V960" strokeWidth="2" />
             <ellipse cx="1720" cy="950" rx="6" ry="15" />
             <ellipse cx="1712" cy="968" rx="5" ry="12" />
@@ -81,12 +81,12 @@ export default function PhotographyPage() {
           
           {/* Flowing vine decorations */}
           <path d="M0 500 Q100 470 150 510 Q200 550 300 520 Q400 490 500 530" 
-                fill="none" stroke="#22c55e" strokeWidth="1.5" opacity="0.12" />
+                fill="none" stroke="var(--hairline)" strokeWidth="1.5" opacity="0.12" />
           <path d="M1920 650 Q1820 620 1770 660 Q1720 700 1620 670 Q1520 640 1420 680" 
-                fill="none" stroke="#16a34a" strokeWidth="1.5" opacity="0.12" />
+                fill="none" stroke="var(--hairline)" strokeWidth="1.5" opacity="0.12" />
           
           {/* Camera aperture icon */}
-          <g transform="translate(960, 100)" stroke="#16a34a" strokeWidth="1.5" fill="none" opacity="0.1">
+          <g transform="translate(960, 100)" stroke="var(--copper)" strokeWidth="1.5" fill="none" opacity="0.1">
             <circle cx="0" cy="0" r="30" />
             <circle cx="0" cy="0" r="20" />
             <path d="M0 -30 L10 -10 L-10 -10 Z" />
@@ -95,7 +95,7 @@ export default function PhotographyPage() {
           </g>
           
           {/* Floating particles */}
-          <g fill="#22c55e" opacity="0.25">
+          <g fill="var(--muted)" opacity="0.25">
             <circle cx="400" cy="300" r="3" />
             <circle cx="1500" cy="400" r="2.5" />
             <circle cx="600" cy="700" r="2" />
@@ -114,10 +114,10 @@ export default function PhotographyPage() {
           transition={{ duration: 0.6 }}
         >
           <h1 className="text-4xl lg:text-5xl font-bold mb-4">
-            <span className="text-slate-800">My </span>
-            <span className="bg-gradient-to-r from-emerald-600 to-green-600 bg-clip-text text-transparent">Photography</span>
+            <span className="text-stone-800">My </span>
+            <span className="text-[var(--copper)]">Photography</span>
           </h1>
-          <p className="text-xl text-slate-600 max-w-2xl mx-auto">
+          <p className="text-xl text-stone-600 max-w-2xl mx-auto">
             Capturing moments in nature, technology, and life
           </p>
         </motion.div>
@@ -132,7 +132,7 @@ export default function PhotographyPage() {
           {['All', 'Nature', 'Farming', 'Tech', 'Travel'].map((cat) => (
             <button
               key={cat}
-              className="px-6 py-2 rounded-full bg-white/80 backdrop-blur-sm text-slate-600 hover:text-emerald-600 hover:bg-emerald-50 transition-all border border-slate-200 hover:border-emerald-300 shadow-sm"
+              className="px-6 py-2 rounded-full bg-white/80 backdrop-blur-sm text-stone-600 hover:text-[var(--copper)] hover:bg-[var(--copper-soft)] transition-all border border-stone-200 hover:border-[var(--copper)] shadow-sm"
             >
               {cat}
             </button>
@@ -144,19 +144,19 @@ export default function PhotographyPage() {
           {photos.map((photo, index) => (
             <motion.div
               key={photo.id}
-              className="group relative aspect-square rounded-2xl overflow-hidden bg-white/90 backdrop-blur-sm border border-slate-200 hover:border-emerald-300 hover:shadow-xl cursor-pointer"
+              className="group relative aspect-square rounded-2xl overflow-hidden bg-white/90 backdrop-blur-sm border border-stone-200 hover:border-[var(--copper)] hover:shadow-xl cursor-pointer"
               initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ delay: index * 0.05 }}
               whileHover={{ scale: 1.02 }}
             >
               {/* Placeholder */}
-              <div className="absolute inset-0 flex items-center justify-center text-6xl bg-gradient-to-br from-emerald-50 to-green-100">
+              <div className="absolute inset-0 flex items-center justify-center text-6xl bg-gradient-to-br from-stone-100 to-[var(--copper-soft)]/30">
                 {photo.placeholder}
               </div>
 
               {/* Overlay */}
-              <div className="absolute inset-0 bg-gradient-to-t from-emerald-900/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">
+              <div className="absolute inset-0 bg-gradient-to-t from-stone-900/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">
                 <span className="text-sm text-white capitalize font-medium">{photo.category}</span>
               </div>
             </motion.div>
@@ -165,12 +165,12 @@ export default function PhotographyPage() {
 
         {/* Firebase Note */}
         <motion.div
-          className="max-w-4xl mx-auto mt-12 p-6 rounded-2xl bg-white/70 backdrop-blur-sm border border-emerald-200"
+          className="max-w-4xl mx-auto mt-12 p-6 rounded-2xl bg-white/70 backdrop-blur-sm border border-[var(--hairline)]"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.5 }}
         >
-          <p className="text-center text-slate-600">
+          <p className="text-center text-stone-600">
             📷 Photos are stored in Firebase Storage. Connect your Firebase project to upload and manage images.
           </p>
         </motion.div>

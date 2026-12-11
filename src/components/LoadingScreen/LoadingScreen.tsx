@@ -100,7 +100,7 @@ export default function LoadingScreen() {
     <AnimatePresence>
       {shouldShow && isLoading && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-paper"
           initial={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.5 }}
@@ -110,10 +110,10 @@ export default function LoadingScreen() {
             <svg className="absolute inset-0 w-full h-full" viewBox="0 0 1920 1080">
               {/* Circuit lines - animated */}
               <motion.g
-                stroke="#0ea5e9"
+                stroke="var(--hairline)"
                 strokeWidth="2"
                 fill="none"
-                opacity="0.3"
+                opacity="0.7"
                 initial={{ pathLength: 0 }}
                 animate={{ pathLength: 1 }}
                 transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
@@ -124,12 +124,12 @@ export default function LoadingScreen() {
 
               {/* Growing plant - animated */}
               <motion.g
-                stroke="#22c55e"
+                stroke="var(--muted)"
                 strokeWidth="2"
                 fill="none"
-                opacity="0.4"
+                opacity="0.3"
                 initial={{ pathLength: 0, opacity: 0 }}
-                animate={{ pathLength: 1, opacity: 0.4 }}
+                animate={{ pathLength: 1, opacity: 0.3 }}
                 transition={{ duration: 1.5, delay: 0.5 }}
               >
                 <path d="M960 1080 V700" />
@@ -144,7 +144,7 @@ export default function LoadingScreen() {
                 cx="960"
                 cy="200"
                 r="8"
-                fill="#0ea5e9"
+                fill="var(--copper)"
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: [0, 1.2, 1], opacity: [0, 1, 0.8] }}
                 transition={{ duration: 1, repeat: Infinity }}
@@ -153,7 +153,7 @@ export default function LoadingScreen() {
                 cx="960"
                 cy="700"
                 r="8"
-                fill="#22c55e"
+                fill="var(--graphite)"
                 initial={{ scale: 0, opacity: 0 }}
                 animate={{ scale: [0, 1.2, 1], opacity: [0, 1, 0.8] }}
                 transition={{ duration: 1, delay: 0.3, repeat: Infinity }}
@@ -170,8 +170,8 @@ export default function LoadingScreen() {
               animate={{ scale: 1, rotate: 0 }}
               transition={{ duration: 0.8, type: "spring" }}
             >
-              <div className="w-24 h-24 mx-auto rounded-full bg-gradient-to-br from-tech-blue-500 to-emerald-500 flex items-center justify-center shadow-2xl shadow-emerald-500/50">
-                <svg className="w-12 h-12 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <div className="w-24 h-24 mx-auto rounded-full bg-ink border border-hairline flex items-center justify-center shadow-[0_2px_8px_rgba(20,22,26,0.08)]">
+                <svg className="w-12 h-12 text-paper" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
                 </svg>
               </div>
@@ -179,19 +179,17 @@ export default function LoadingScreen() {
 
             {/* Title */}
             <motion.h1
-              className="text-3xl font-bold mb-4"
+              className="text-3xl font-bold mb-4 text-ink"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3 }}
             >
-              <span className="bg-gradient-to-r from-tech-blue-400 to-emerald-400 bg-clip-text text-transparent">
-                From Circuits to Soil
-              </span>
+              From Circuits to Soil
             </motion.h1>
 
             {/* Loading text */}
             <motion.p
-              className="text-slate-400 mb-8"
+              className="text-muted mb-8"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.5 }}
@@ -200,9 +198,9 @@ export default function LoadingScreen() {
             </motion.p>
 
             {/* Animated progress bar */}
-            <div className="w-64 h-1 mx-auto bg-slate-800 rounded-full overflow-hidden">
+            <div className="w-64 h-1 mx-auto bg-wall rounded-full overflow-hidden">
               <motion.div
-                className="h-full bg-gradient-to-r from-tech-blue-500 to-emerald-500"
+                className="h-full bg-copper"
                 style={{ width: `${loadingProgress}%` }}
                 transition={{ duration: 0.3 }}
               />
@@ -210,7 +208,7 @@ export default function LoadingScreen() {
 
             {/* Progress percentage */}
             <motion.p
-              className="text-slate-500 text-sm mt-2"
+              className="text-muted text-sm mt-2"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.7 }}
@@ -228,7 +226,7 @@ export default function LoadingScreen() {
               {[0, 1, 2].map((i) => (
                 <motion.div
                   key={i}
-                  className="w-2 h-2 rounded-full bg-emerald-400"
+                  className="w-2 h-2 rounded-full bg-graphite"
                   animate={{
                     scale: [1, 1.5, 1],
                     opacity: [0.5, 1, 0.5],

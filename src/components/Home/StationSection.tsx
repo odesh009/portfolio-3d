@@ -23,7 +23,7 @@ export function StationBeatSection({ station }: { station: WorldStation }) {
     >
       <div className="container mx-auto px-4 sm:px-6 md:px-8 lg:px-12">
         <motion.div
-          className={`pointer-events-auto w-full max-w-[400px] rounded-xl border border-[#D8D2C7] bg-[#F2EFE9]/92 p-6 backdrop-blur-md shadow-[0_14px_40px_rgba(20,22,26,0.06)] ${
+          className={`pointer-events-auto w-full max-w-[400px] rounded-xl border border-hairline bg-card-veil p-6 backdrop-blur-md shadow-[0_14px_40px_rgba(20,22,26,0.06)] ${
             alignRight ? 'lg:ml-auto' : 'lg:mr-auto'
           }`}
           initial={{ opacity: 0, y: 20 }}
@@ -32,20 +32,20 @@ export function StationBeatSection({ station }: { station: WorldStation }) {
           transition={{ duration: 0.65, ease: EXPO_OUT }}
         >
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[10.5px] uppercase tracking-[0.16em] mb-4">
-            <span className="text-[#B87333] font-semibold">{station.index}</span>
-            <span className="text-[#D8D2C7]">/</span>
-            <span className="text-[#14161A]">{station.label}</span>
-            <span className="text-[#D8D2C7]">·</span>
-            <span className="text-[#14161A]/60">{station.kicker}</span>
+            <span className="text-copper font-semibold">{station.index}</span>
+            <span className="text-hairline">/</span>
+            <span className="text-ink">{station.label}</span>
+            <span className="text-hairline">·</span>
+            <span className="text-muted">{station.kicker}</span>
           </div>
 
-          <h2 className="text-2xl sm:text-[1.85rem] font-semibold tracking-tight text-[#14161A] leading-[1.15] mb-4">
+          <h2 className="text-2xl sm:text-[1.85rem] font-semibold tracking-tight text-ink leading-[1.15] mb-4">
             {station.title}
           </h2>
 
-          <div className="h-px w-full bg-[#D8D2C7] mb-4" />
+          <div className="h-px w-full bg-hairline mb-4" />
 
-          <p className="text-[15px] text-[#14161A]/60 leading-[1.6] mb-6">
+          <p className="text-[15px] text-graphite leading-[1.6] mb-6">
             {station.body}
           </p>
 
@@ -54,13 +54,13 @@ export function StationBeatSection({ station }: { station: WorldStation }) {
               {station.items.map((item) => (
                 <div
                   key={item.name}
-                  className="rounded-lg border border-[#D8D2C7] bg-[#F2EFE9] px-3 py-2"
+                  className="rounded-lg border border-hairline bg-card px-3 py-2"
                 >
-                  <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#14161A] font-semibold mb-1 flex items-center gap-1.5">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#3DDC84]" />
+                  <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-ink font-semibold mb-1 flex items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 rounded-full bg-graphite" />
                     <span>{item.name}</span>
                   </div>
-                  <div className="text-[12px] text-[#14161A]/60 leading-snug">
+                  <div className="text-[12px] text-muted leading-snug">
                     {item.detail}
                   </div>
                 </div>
@@ -69,13 +69,13 @@ export function StationBeatSection({ station }: { station: WorldStation }) {
           )}
 
           {station.stats && station.stats.length > 0 && (
-            <div className="grid grid-cols-2 gap-4 pt-4 border-t border-[#D8D2C7]">
+            <div className="grid grid-cols-2 gap-4 pt-4 border-t border-hairline">
               {station.stats.map((stat) => (
                 <div key={stat.label}>
-                  <div className="font-mono text-lg font-semibold text-[#14161A] tabular-nums">
+                  <div className="font-mono text-lg font-semibold text-ink tabular-nums">
                     {stat.value}
                   </div>
-                  <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#14161A]/60 leading-snug mt-1">
+                  <div className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-muted leading-snug mt-1">
                     {stat.label}
                   </div>
                 </div>
@@ -84,7 +84,7 @@ export function StationBeatSection({ station }: { station: WorldStation }) {
           )}
 
           {station.originLine && (
-            <p className="mt-4 pt-4 border-t border-[#D8D2C7] font-mono text-[10.5px] tracking-[0.16em] leading-relaxed text-[#14161A]/60">
+            <p className="mt-4 pt-4 border-t border-hairline font-mono text-[10.5px] tracking-[0.16em] leading-relaxed text-muted">
               {station.originLine}
             </p>
           )}
@@ -103,41 +103,41 @@ export function StationFlowSection({ station }: { station: WorldStation }) {
     <section
       id={station.anchor}
       data-nav-section={station.id}
-      className="relative border-t border-[#d8d2c7] bg-[#F2EFE9] py-20 sm:py-24 scroll-mt-[72px]"
+      className="relative border-t border-hairline bg-paper py-20 sm:py-24 scroll-mt-[72px]"
     >
       <div className="container mx-auto px-4 sm:px-6 md:px-8 lg:px-12">
         <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] uppercase tracking-[0.18em] mb-3">
-          <span className="text-[#B87333] font-semibold">{station.index}</span>
-          <span className="text-[#d8d2c7]">/</span>
-          <span className="text-[#101214]">{station.label}</span>
-          <span className="text-[#d8d2c7]">·</span>
-          <span className="text-[#6f6a63]">{station.kicker}</span>
+          <span className="text-copper font-semibold">{station.index}</span>
+          <span className="text-hairline">/</span>
+          <span className="text-ink">{station.label}</span>
+          <span className="text-hairline">·</span>
+          <span className="text-muted">{station.kicker}</span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-5">
-            <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-[#101214] leading-[1.12] mb-4">
+            <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink leading-[1.12] mb-4">
               {station.title}
             </h2>
-            <p className="text-base sm:text-[17px] text-[#6f6a63] leading-[1.65]">
+            <p className="text-base sm:text-[17px] text-graphite leading-[1.65]">
               {station.body}
             </p>
 
             {(station.id === 'wall' || station.id === 'door') && (
-              <div className="mt-6 flex items-center gap-4 rounded-xl border border-[#d8d2c7] bg-[#F8F6F2] p-3.5 max-w-sm">
+              <div className="mt-6 flex items-center gap-4 rounded-xl border border-hairline bg-card p-3.5 max-w-sm">
                 <Image
                   src="/images/portrait/om-portrait-512.jpg"
                   alt="Om Deshmukh"
                   width={64}
                   height={64}
-                  className="h-16 w-16 rounded-lg object-cover border border-[#B87333]/60 shrink-0"
+                  className="h-16 w-16 rounded-lg object-cover border border-hairline shrink-0"
                 />
-                <div className="font-mono text-[11px] leading-relaxed text-[#6f6a63]">
-                  <div className="text-[#101214] font-semibold uppercase tracking-[0.14em]">
+                <div className="font-mono text-[11px] leading-relaxed text-muted">
+                  <div className="text-ink font-semibold uppercase tracking-[0.14em]">
                     Om Deshmukh
                   </div>
                   <div>AI · Salesforce · Cloud</div>
-                  <div className="text-[#B87333]">Pune, India</div>
+                  <div className="text-graphite">Pune, India</div>
                 </div>
               </div>
             )}
@@ -147,14 +147,14 @@ export function StationFlowSection({ station }: { station: WorldStation }) {
             {/* Wall: certs + testimonials */}
             {station.certs && station.certs.length > 0 && (
               <div className="mb-8">
-                <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#6f6a63] mb-3">
+                <div className="font-mono text-[11px] uppercase tracking-[0.16em] text-muted mb-3">
                   Salesforce Certifications ({station.certs.length})
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {station.certs.map((cert) => (
                     <span
                       key={cert}
-                      className="rounded-md border border-[#d8d2c7] bg-[#F8F6F2] px-3 py-1.5 font-mono text-[11px] text-[#101214]"
+                      className="rounded-md border border-hairline bg-card px-3 py-1.5 font-mono text-[11px] text-ink"
                     >
                       {cert}
                     </span>
@@ -168,12 +168,12 @@ export function StationFlowSection({ station }: { station: WorldStation }) {
                 {station.testimonials.map((t) => (
                   <blockquote
                     key={t.name}
-                    className="rounded-xl border border-[#d8d2c7] bg-[#F8F6F2] p-4"
+                    className="rounded-xl border border-hairline bg-card p-4"
                   >
-                    <p className="text-sm text-[#101214] leading-relaxed mb-3">
+                    <p className="text-sm text-ink leading-relaxed mb-3">
                       &ldquo;{t.text}&rdquo;
                     </p>
-                    <footer className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#B87333]">
+                    <footer className="font-mono text-[11px] uppercase tracking-[0.14em] text-muted">
                       {t.name}
                     </footer>
                   </blockquote>
@@ -183,7 +183,7 @@ export function StationFlowSection({ station }: { station: WorldStation }) {
 
             {/* Library / Door links */}
             {station.links && station.links.length > 0 && (
-              <div className="divide-y divide-[#d8d2c7] border-t border-b border-[#d8d2c7]">
+              <div className="divide-y divide-hairline border-t border-b border-hairline">
                 {station.links.map((link) => {
                   const isExternal = link.href.startsWith('http') || link.href.startsWith('mailto:');
                   if (isExternal) {
@@ -193,10 +193,10 @@ export function StationFlowSection({ station }: { station: WorldStation }) {
                         href={link.href}
                         target={link.href.startsWith('http') ? '_blank' : undefined}
                         rel={link.href.startsWith('http') ? 'noopener noreferrer' : undefined}
-                        className="flex items-center justify-between py-3.5 text-sm sm:text-base font-medium text-[#101214] hover:text-[#2F5BFF] transition-colors group"
+                        className="flex items-center justify-between py-3.5 text-sm sm:text-base font-medium text-ink hover:text-copper transition-colors group"
                       >
                         <span>{link.label}</span>
-                        <span className="font-mono text-xs text-[#6f6a63] group-hover:text-[#2F5BFF]">
+                        <span className="font-mono text-xs text-muted group-hover:text-copper">
                           ↗
                         </span>
                       </a>
@@ -206,10 +206,10 @@ export function StationFlowSection({ station }: { station: WorldStation }) {
                     <Link
                       key={link.href}
                       href={link.href}
-                      className="flex items-center justify-between py-3.5 text-sm sm:text-base font-medium text-[#101214] hover:text-[#B87333] transition-colors group"
+                      className="flex items-center justify-between py-3.5 text-sm sm:text-base font-medium text-ink hover:text-copper transition-colors group"
                     >
                       <span>{link.label}</span>
-                      <span className="font-mono text-xs text-[#6f6a63] group-hover:text-[#B87333]">
+                      <span className="font-mono text-xs text-muted group-hover:text-copper">
                         →
                       </span>
                     </Link>

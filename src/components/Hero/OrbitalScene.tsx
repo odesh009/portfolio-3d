@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react';
 // Icon data - 6 icons across 3 orbits (2 per orbit)
 const orbitData = [
   {
-    color: 'rgba(52, 211, 153, 0.7)', // emerald
+    color: 'rgba(183, 116, 59, 0.6)', // copper
     rotateZ: -40, // Diagonal: top-right to bottom-left
     speed: 0.6, // Fastest orbit
     icons: [
@@ -16,7 +16,7 @@ const orbitData = [
     ],
   },
   {
-    color: 'rgba(16, 185, 129, 0.7)', // green
+    color: 'rgba(35, 38, 41, 0.45)', // graphite
     rotateZ: 0, // Horizontal
     speed: 0.45, // Medium orbit
     icons: [
@@ -25,7 +25,7 @@ const orbitData = [
     ],
   },
   {
-    color: 'rgba(52, 211, 153, 0.7)', // emerald
+    color: 'rgba(183, 116, 59, 0.6)', // copper
     rotateZ: 40, // Diagonal: bottom-right to top-left
     speed: 0.35, // Slower orbit
     icons: [
@@ -58,17 +58,11 @@ export default function OrbitalScene() {
         viewBox={`0 0 ${ORBIT_SIZE} ${ORBIT_SIZE}`}
         style={{ 
           overflow: 'visible',
-          filter: 'drop-shadow(0 0 10px rgba(52, 211, 153, 0.3))',
+          filter: 'drop-shadow(0 0 6px rgba(20, 22, 26, 0.12))',
           zIndex: 5, // Behind character
         }}
       >
         <defs>
-          {/* Gradient for glowing effect */}
-          <radialGradient id="orbitGlow">
-            <stop offset="0%" stopColor="rgba(52, 211, 153, 0.8)" />
-            <stop offset="100%" stopColor="rgba(52, 211, 153, 0.3)" />
-          </radialGradient>
-          
           {/* Clip paths for back half of orbits */}
           {orbitData.map((orbit, index) => (
             <clipPath key={`clip-back-${index}`} id={`clip-back-${index}`}>
@@ -158,7 +152,7 @@ export default function OrbitalScene() {
                   className="object-contain"
                   sizes="80px"
                   style={{
-                    filter: 'drop-shadow(0 0 8px rgba(52, 211, 153, 0.5))',
+                    filter: 'drop-shadow(0 2px 6px rgba(20, 22, 26, 0.16))',
                   }}
                 />
               </div>
@@ -179,7 +173,7 @@ export default function OrbitalScene() {
             src="/images/hero-character.png"
             alt="Om Deshmukh"
             fill
-            className="object-contain drop-shadow-2xl"
+            className="object-contain drop-shadow-[0_4px_8px_rgba(20,22,26,0.12)]"
             priority
             sizes="(max-width: 640px) 128px, (max-width: 768px) 160px, (max-width: 1024px) 208px, (max-width: 1280px) 256px, 320px"
           />
@@ -194,7 +188,7 @@ export default function OrbitalScene() {
         viewBox={`0 0 ${ORBIT_SIZE} ${ORBIT_SIZE}`}
         style={{ 
           overflow: 'visible',
-          filter: 'drop-shadow(0 0 10px rgba(52, 211, 153, 0.3))',
+          filter: 'drop-shadow(0 0 6px rgba(20, 22, 26, 0.12))',
           zIndex: 30, // In front of character
           pointerEvents: 'none',
         }}
@@ -289,7 +283,7 @@ export default function OrbitalScene() {
                   className="object-contain"
                   sizes="80px"
                   style={{
-                    filter: 'drop-shadow(0 0 12px rgba(52, 211, 153, 0.6))',
+                    filter: 'drop-shadow(0 2px 6px rgba(20, 22, 26, 0.18))',
                   }}
                 />
               </div>

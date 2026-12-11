@@ -21,7 +21,7 @@ export default function RecommendationsPage() {
   }));
 
   return (
-    <main className="min-h-screen bg-slate-950">
+    <main className="min-h-screen bg-paper">
       <TestimonialsSection 
         title="The Network Echoes"
         description="Trusted by Peers, Leaders & Mentors"

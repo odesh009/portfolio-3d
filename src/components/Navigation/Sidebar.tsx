@@ -22,18 +22,18 @@ export function Sidebar() {
     <>
       {/* Desktop Sidebar */}
       <motion.aside
-        className="hidden lg:flex fixed left-0 top-0 h-screen bg-slate-900/95 backdrop-blur-lg border-r border-slate-800 z-50 flex-col"
+        className="hidden lg:flex fixed left-0 top-0 h-screen bg-card-veil backdrop-blur-lg border-r border-hairline z-50 flex-col"
         animate={{ width: isExpanded ? 240 : 80 }}
         transition={{ duration: 0.3 }}
       >
         {/* Logo */}
-        <div className="p-4 border-b border-slate-800">
+        <div className="p-4 border-b border-hairline">
           <Link href="/" className="flex items-center gap-3">
             <motion.div
-              className="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-tech-blue-500 flex items-center justify-center"
+              className="w-10 h-10 rounded-xl bg-ink flex items-center justify-center"
               whileHover={{ scale: 1.1, rotate: 5 }}
             >
-              <span className="text-white font-bold text-lg">🌱</span>
+              <span className="text-paper font-bold text-lg">🌱</span>
             </motion.div>
             <AnimatePresence>
               {isExpanded && (
@@ -43,7 +43,7 @@ export function Sidebar() {
                   exit={{ opacity: 0, x: -10 }}
                   className="overflow-hidden"
                 >
-                  <span className="font-bold text-white whitespace-nowrap">Silicon Valley Tech</span>
+                  <span className="font-bold text-ink whitespace-nowrap">Silicon Valley Tech</span>
                 </motion.div>
               )}
             </AnimatePresence>
@@ -58,10 +58,10 @@ export function Sidebar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-3 px-4 py-3 mx-2 rounded-lg transition-all ${
+                className={`flex items-center gap-3 px-4 py-3 mx-2 rounded-lg transition-colors ${
                   isActive
-                    ? 'bg-gradient-to-r from-emerald-500/20 to-tech-blue-500/20 text-emerald-400 border-l-2 border-emerald-500'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-800/50'
+                    ? 'bg-wall text-copper border border-hairline'
+                    : 'text-muted hover:text-ink hover:bg-wall/60'
                 }`}
               >
                 <span className="text-xl">{item.icon}</span>
@@ -85,7 +85,7 @@ export function Sidebar() {
         {/* Toggle Button */}
         <button
           onClick={() => setIsExpanded(!isExpanded)}
-          className="p-4 border-t border-slate-800 text-slate-400 hover:text-white transition-colors"
+          className="p-4 border-t border-hairline text-muted hover:text-ink transition-colors"
         >
           <motion.div
             animate={{ rotate: isExpanded ? 0 : 180 }}
@@ -111,16 +111,16 @@ export function Sidebar() {
       </motion.aside>
 
       {/* Mobile Header */}
-      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-slate-900/95 backdrop-blur-lg border-b border-slate-800 z-50 flex items-center justify-between px-4">
+      <div className="lg:hidden fixed top-0 left-0 right-0 h-16 bg-card-veil backdrop-blur-lg border-b border-hairline z-50 flex items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-tech-blue-500 flex items-center justify-center">
-            <span className="text-white text-sm">🌱</span>
+          <div className="w-8 h-8 rounded-lg bg-ink flex items-center justify-center">
+            <span className="text-paper text-sm">🌱</span>
           </div>
-          <span className="font-bold text-white">Silicon Valley Tech</span>
+          <span className="font-bold text-ink">Silicon Valley Tech</span>
         </Link>
         <button
           onClick={() => setIsMobileOpen(!isMobileOpen)}
-          className="p-2 text-slate-400"
+          className="p-2 text-ink"
         >
           <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={isMobileOpen ? "M6 18L18 6M6 6l12 12" : "M4 6h16M4 12h16M4 18h16"} />
@@ -133,21 +133,21 @@ export function Sidebar() {
         {isMobileOpen && (
           <>
             <motion.div
-              className="lg:hidden fixed inset-0 bg-black/50 z-40"
+              className="lg:hidden fixed inset-0 bg-ink/50 z-40"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               onClick={() => setIsMobileOpen(false)}
             />
             <motion.div
-              className="lg:hidden fixed left-0 top-0 h-screen w-64 bg-slate-900 z-50"
+              className="lg:hidden fixed left-0 top-0 h-screen w-64 bg-paper border-r border-hairline z-50"
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ type: 'spring', damping: 25 }}
             >
-              <div className="p-4 border-b border-slate-800">
-                <span className="font-bold text-white">Menu</span>
+              <div className="p-4 border-b border-hairline">
+                <span className="font-bold text-ink">Menu</span>
               </div>
               <nav className="py-4">
                 {navItems.map((item) => (
@@ -155,7 +155,7 @@ export function Sidebar() {
                     key={item.href}
                     href={item.href}
                     onClick={() => setIsMobileOpen(false)}
-                    className="flex items-center gap-3 px-4 py-3 text-slate-400 hover:text-white hover:bg-slate-800/50 transition-colors"
+                    className="flex items-center gap-3 px-4 py-3 text-muted hover:text-ink hover:bg-wall transition-colors"
                   >
                     <span className="text-xl">{item.icon}</span>
                     <span className="text-sm font-medium">{item.label}</span>

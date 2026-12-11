@@ -29,33 +29,33 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
   );
 
   return (
-    <div className="min-h-screen pt-24 pb-16 relative overflow-hidden" style={{ backgroundColor: '#f5f0e6' }}>
+    <div className="min-h-screen pt-24 pb-16 relative overflow-hidden bg-stone-50">
       {/* Old Paper Book Background */}
       <div className="fixed inset-0 pointer-events-none">
         <div 
           className="absolute inset-0"
           style={{
-            background: 'linear-gradient(135deg, #f5f0e6 0%, #ebe4d4 25%, #f2ead8 50%, #e8dfc8 75%, #f0e8d8 100%)',
+            background: 'linear-gradient(135deg, color-mix(in srgb, var(--copper-soft) 20%, transparent) 0%, transparent 50%, color-mix(in srgb, var(--copper-soft) 15%, transparent) 100%)',
           }}
         />
         
         <svg className="absolute inset-0 w-full h-full" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-          <ellipse cx="150" cy="200" rx="80" ry="60" fill="#d4c4a8" opacity="0.15" />
-          <ellipse cx="1750" cy="850" rx="100" ry="70" fill="#c9b896" opacity="0.12" />
+          <ellipse cx="150" cy="200" rx="80" ry="60" fill="var(--copper-soft)" opacity="0.15" />
+          <ellipse cx="1750" cy="850" rx="100" ry="70" fill="var(--muted)" opacity="0.12" />
           
-          <g stroke="#c9b896" strokeWidth="0.5" opacity="0.4">
+          <g stroke="var(--hairline)" strokeWidth="0.5" opacity="0.4">
             {[...Array(30)].map((_, i) => (
               <line key={i} x1="100" y1={150 + i * 32} x2="1820" y2={150 + i * 32} />
             ))}
           </g>
           
-          <line x1="150" y1="0" x2="150" y2="1080" stroke="#d4a373" strokeWidth="1" opacity="0.3" />
+          <line x1="150" y1="0" x2="150" y2="1080" stroke="var(--copper)" strokeWidth="1" opacity="0.3" />
         </svg>
 
         <div 
           className="absolute inset-0"
           style={{
-            background: 'radial-gradient(ellipse at center, transparent 40%, rgba(139, 115, 85, 0.08) 100%)',
+            background: 'radial-gradient(ellipse at center, transparent 40%, color-mix(in srgb, var(--copper-soft) 20%, transparent) 100%)',
           }}
         />
       </div>
@@ -74,13 +74,13 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
             animate={{ opacity: 1 }}
             transition={{ delay: 0.2 }}
           >
-            <div className="w-16 h-px bg-gradient-to-r from-transparent via-amber-700/50 to-transparent" />
-            <span className="text-amber-800/60 text-sm tracking-widest uppercase">Chronicles</span>
-            <div className="w-16 h-px bg-gradient-to-r from-transparent via-amber-700/50 to-transparent" />
+            <div className="w-16 h-px bg-gradient-to-r from-transparent via-[var(--copper)]/50 to-transparent" />
+            <span className="text-[var(--copper)]/60 text-sm tracking-widest uppercase">Chronicles</span>
+            <div className="w-16 h-px bg-gradient-to-r from-transparent via-[var(--copper)]/50 to-transparent" />
           </motion.div>
 
           <h1 className="text-4xl lg:text-5xl font-bold mb-4" style={{ fontFamily: 'Georgia, serif' }}>
-            <span className="text-amber-800">Insights</span>
+            <span className="text-[var(--copper)]">Insights</span>
           </h1>
           <p className="text-xl text-stone-600 max-w-2xl mx-auto italic mb-10" style={{ fontFamily: 'Georgia, serif' }}>
             Thoughts on technology, cloud architecture, and the future of farming
@@ -98,8 +98,8 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
                 onClick={() => setFilter(category.id as any)}
                 className={`px-6 py-2 rounded-full text-sm font-medium transition-all duration-300 transform ${
                   filter === category.id 
-                    ? 'bg-amber-800 text-white shadow-lg scale-105' 
-                    : 'bg-white/80 text-stone-600 hover:bg-white hover:text-amber-800 border border-stone-200'
+                    ? 'bg-[var(--copper)] text-white shadow-lg scale-105' 
+                    : 'bg-white/80 text-stone-600 hover:bg-white hover:text-[var(--copper)] border border-stone-200'
                 }`}
               >
                 {category.label}
@@ -116,8 +116,8 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
                 layout
                 className={`group relative rounded-lg p-8 cursor-pointer overflow-hidden ${
                   post.category === 'tech' 
-                    ? 'border-l-4 border-tech-blue-500/50 hover:border-tech-blue-500' 
-                    : 'border-l-4 border-emerald-500/50 hover:border-emerald-500'
+                    ? 'border-l-4 border-[var(--hairline)] hover:border-[var(--copper)]' 
+                    : 'border-l-4 border-[var(--copper)]/50 hover:border-[var(--copper)]'
                 }`}
                 style={{
                   backgroundColor: 'rgba(255, 253, 248, 0.95)',
@@ -134,28 +134,28 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
                 // Circuit pattern for tech posts
                 <div className="absolute top-0 right-0 w-32 h-32 opacity-[0.06] pointer-events-none">
                   <svg viewBox="0 0 100 100" className="w-full h-full">
-                    <g stroke="#0ea5e9" strokeWidth="1" fill="none">
+                    <g stroke="var(--hairline)" strokeWidth="1" fill="none">
                       <path d="M80 10 H60 V30 H40 V10" />
                       <path d="M90 40 H70 V60" />
-                      <circle cx="60" cy="10" r="3" fill="#0ea5e9" />
-                      <circle cx="40" cy="30" r="3" fill="#0ea5e9" />
-                      <circle cx="70" cy="60" r="3" fill="#0ea5e9" />
+                      <circle cx="60" cy="10" r="3" fill="var(--copper)" />
+                      <circle cx="40" cy="30" r="3" fill="var(--copper)" />
+                      <circle cx="70" cy="60" r="3" fill="var(--copper)" />
                       <rect x="75" y="25" width="15" height="10" rx="2" />
                     </g>
-                    <text x="85" y="80" fontSize="20" fill="#0ea5e9" fontFamily="monospace" opacity="0.5">{'{ }'}</text>
+                    <text x="85" y="80" fontSize="20" fill="var(--muted)" fontFamily="monospace" opacity="0.5">{'{ }'}</text>
                   </svg>
                 </div>
               ) : (
                 // Leaf/organic pattern for farming posts
                 <div className="absolute top-0 right-0 w-32 h-32 opacity-[0.08] pointer-events-none">
                   <svg viewBox="0 0 100 100" className="w-full h-full">
-                    <g stroke="#16a34a" strokeWidth="1.5" fill="none">
+                    <g stroke="var(--copper)" strokeWidth="1.5" fill="none">
                       <path d="M70 20 Q85 35 70 50 Q55 35 70 20" />
                       <path d="M70 20 L70 50" strokeWidth="1" />
                       <path d="M85 50 Q95 65 85 80 Q75 65 85 50" />
                       <path d="M85 50 L85 80" strokeWidth="1" />
                     </g>
-                    <g stroke="#22c55e" strokeWidth="1" fill="none" opacity="0.6">
+                    <g stroke="var(--muted)" strokeWidth="1" fill="none" opacity="0.6">
                       <ellipse cx="50" cy="85" rx="4" ry="10" />
                       <ellipse cx="45" cy="90" rx="3" ry="8" />
                       <ellipse cx="55" cy="90" rx="3" ry="8" />
@@ -172,8 +172,8 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
                     <span
                       className={`px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 ${
                         post.category === 'tech'
-                          ? 'bg-tech-blue-50 text-tech-blue-700 border border-tech-blue-200'
-                          : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                          ? 'bg-stone-100 text-stone-700 border border-[var(--hairline)]'
+                          : 'bg-[var(--copper-soft)] text-[var(--copper)] border border-[var(--copper)]/30'
                       }`}
                     >
                       {post.category === 'tech' ? (
@@ -198,23 +198,23 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
                   <h2 
                     className={`text-xl font-semibold mb-2 transition-colors ${
                       post.category === 'tech'
-                        ? 'text-slate-800 group-hover:text-tech-blue-600'
-                        : 'text-slate-800 group-hover:text-emerald-600'
+                        ? 'text-stone-800 group-hover:text-[var(--copper)]'
+                        : 'text-stone-800 group-hover:text-[var(--copper)]'
                     }`}
                   >
                     {post.title}
                   </h2>
 
-                  <p className="text-slate-600">{post.excerpt}</p>
+                  <p className="text-stone-600">{post.excerpt}</p>
                 </div>
 
                 <div className={`flex items-center gap-2 ${
-                  post.category === 'tech' ? 'text-tech-blue-400' : 'text-emerald-400'
+                  post.category === 'tech' ? 'text-stone-400' : 'text-[var(--copper)]/70'
                 }`}>
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
-                  <span className="text-sm text-slate-500">{post.readTime}</span>
+                  <span className="text-sm text-stone-500">{post.readTime}</span>
                 </div>
               </div>
             </motion.article>
@@ -229,9 +229,9 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
           animate={{ opacity: 1 }}
           transition={{ delay: 0.6 }}
         >
-          <div className="w-24 h-px bg-gradient-to-r from-transparent via-amber-700/40 to-transparent" />
-          <span className="text-amber-800/50 text-lg">❦</span>
-          <div className="w-24 h-px bg-gradient-to-r from-transparent via-amber-700/40 to-transparent" />
+          <div className="w-24 h-px bg-gradient-to-r from-transparent via-[var(--copper)]/40 to-transparent" />
+          <span className="text-[var(--copper)]/50 text-lg">❦</span>
+          <div className="w-24 h-px bg-gradient-to-r from-transparent via-[var(--copper)]/40 to-transparent" />
         </motion.div>
       </div>
     </div>

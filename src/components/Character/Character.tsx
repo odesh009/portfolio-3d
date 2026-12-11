@@ -2,6 +2,7 @@
 
 import { motion, AnimatePresence } from 'framer-motion';
 import { CharacterOutfit } from '@/types';
+import { STUDIO_PALETTE } from '@/three/Studio/palette';
 
 interface CharacterProps {
   outfit: CharacterOutfit;
@@ -15,25 +16,25 @@ export function Character({ outfit, isWalking = false, className = '' }: Charact
     hardware: {
       tool: '🔧',
       accessory: '🔌',
-      bgColor: '#3b82f6',
+      bgColor: STUDIO_PALETTE.graphite,
       label: 'Hardware Engineer',
     },
     java: {
       tool: '☕',
       accessory: '💻',
-      bgColor: '#1e40af',
+      bgColor: STUDIO_PALETTE.ink,
       label: 'Java Developer',
     },
     cloud: {
       tool: '☁️',
       accessory: '🤖',
-      bgColor: '#2563eb',
+      bgColor: STUDIO_PALETTE.metal,
       label: 'Cloud Architect',
     },
     farmer: {
       tool: '🌾',
       accessory: '🚁',
-      bgColor: '#10b981',
+      bgColor: STUDIO_PALETTE.copper,
       label: 'Smart Farmer',
     },
   };
@@ -60,51 +61,51 @@ export function Character({ outfit, isWalking = false, className = '' }: Charact
             width="120"
             height="180"
             viewBox="0 0 120 180"
-            className="drop-shadow-lg"
+            className="drop-shadow-[0_2px_6px_rgba(20,22,26,0.12)]"
           >
             {/* Head */}
             <circle
               cx="60"
               cy="35"
               r="28"
-              fill="#fcd5b7"
-              stroke="#e5b49a"
+              fill={STUDIO_PALETTE.copperSoft}
+              stroke={STUDIO_PALETTE.wood}
               strokeWidth="2"
             />
-            
+
             {/* Hair */}
             <path
               d="M32 30 Q35 10 60 8 Q85 10 88 30 Q85 20 60 18 Q35 20 32 30"
-              fill="#2d1b0d"
+              fill={STUDIO_PALETTE.shadow}
             />
-            
+
             {/* Eyes */}
-            <ellipse cx="48" cy="35" rx="4" ry="5" fill="#1a1a1a" />
-            <ellipse cx="72" cy="35" rx="4" ry="5" fill="#1a1a1a" />
-            <circle cx="49" cy="33" r="1.5" fill="white" />
-            <circle cx="73" cy="33" r="1.5" fill="white" />
-            
+            <ellipse cx="48" cy="35" rx="4" ry="5" fill={STUDIO_PALETTE.ink} />
+            <ellipse cx="72" cy="35" rx="4" ry="5" fill={STUDIO_PALETTE.ink} />
+            <circle cx="49" cy="33" r="1.5" fill={STUDIO_PALETTE.card} />
+            <circle cx="73" cy="33" r="1.5" fill={STUDIO_PALETTE.card} />
+
             {/* Eyebrows */}
-            <path d="M42 26 Q48 24 54 26" stroke="#2d1b0d" strokeWidth="2" fill="none" />
-            <path d="M66 26 Q72 24 78 26" stroke="#2d1b0d" strokeWidth="2" fill="none" />
-            
+            <path d="M42 26 Q48 24 54 26" stroke={STUDIO_PALETTE.shadow} strokeWidth="2" fill="none" />
+            <path d="M66 26 Q72 24 78 26" stroke={STUDIO_PALETTE.shadow} strokeWidth="2" fill="none" />
+
             {/* Smile */}
             <path
               d="M50 48 Q60 56 70 48"
-              stroke="#d4a890"
+              stroke={STUDIO_PALETTE.wood}
               strokeWidth="2"
               fill="none"
             />
-            
+
             {/* Glasses (for tech outfits) */}
             {(outfit === 'java' || outfit === 'cloud') && (
               <>
-                <rect x="40" y="29" width="16" height="12" rx="2" fill="none" stroke="#333" strokeWidth="2" />
-                <rect x="64" y="29" width="16" height="12" rx="2" fill="none" stroke="#333" strokeWidth="2" />
-                <path d="M56 35 L64 35" stroke="#333" strokeWidth="2" />
+                <rect x="40" y="29" width="16" height="12" rx="2" fill="none" stroke={STUDIO_PALETTE.graphite} strokeWidth="2" />
+                <rect x="64" y="29" width="16" height="12" rx="2" fill="none" stroke={STUDIO_PALETTE.graphite} strokeWidth="2" />
+                <path d="M56 35 L64 35" stroke={STUDIO_PALETTE.graphite} strokeWidth="2" />
               </>
             )}
-            
+
             {/* Body/Shirt */}
             <motion.path
               d="M35 65 Q30 90 32 120 L88 120 Q90 90 85 65 Q60 55 35 65"
@@ -113,50 +114,50 @@ export function Character({ outfit, isWalking = false, className = '' }: Charact
               animate={{ fill: config.bgColor }}
               transition={{ duration: 0.3 }}
             />
-            
+
             {/* Collar */}
-            <path d="M50 65 L60 80 L70 65" fill="white" opacity="0.9" />
-            
+            <path d="M50 65 L60 80 L70 65" fill={STUDIO_PALETTE.card} opacity="0.9" />
+
             {/* Arms */}
             <path
               d="M32 70 Q15 90 25 115"
-              stroke="#fcd5b7"
+              stroke={STUDIO_PALETTE.copperSoft}
               strokeWidth="12"
               fill="none"
               strokeLinecap="round"
             />
             <path
               d="M88 70 Q105 90 95 115"
-              stroke="#fcd5b7"
+              stroke={STUDIO_PALETTE.copperSoft}
               strokeWidth="12"
               fill="none"
               strokeLinecap="round"
             />
-            
+
             {/* Pants */}
             <path
               d="M32 120 L35 170 L50 170 L60 135 L70 170 L85 170 L88 120 Z"
-              fill={outfit === 'farmer' ? '#4b5563' : '#1e293b'}
+              fill={outfit === 'farmer' ? STUDIO_PALETTE.muted : STUDIO_PALETTE.graphite}
             />
-            
+
             {/* Shoes */}
-            <ellipse cx="42" cy="172" rx="12" ry="6" fill="#1a1a1a" />
-            <ellipse cx="78" cy="172" rx="12" ry="6" fill="#1a1a1a" />
-            
+            <ellipse cx="42" cy="172" rx="12" ry="6" fill={STUDIO_PALETTE.ink} />
+            <ellipse cx="78" cy="172" rx="12" ry="6" fill={STUDIO_PALETTE.ink} />
+
             {/* Hat for farmer */}
             {outfit === 'farmer' && (
               <g>
-                <ellipse cx="60" cy="10" rx="35" ry="8" fill="#a1683a" />
+                <ellipse cx="60" cy="10" rx="35" ry="8" fill={STUDIO_PALETTE.copper} />
                 <path
                   d="M40 10 Q40 -5 60 -5 Q80 -5 80 10"
-                  fill="#c4a46b"
-                  stroke="#a1683a"
+                  fill={STUDIO_PALETTE.wood}
+                  stroke={STUDIO_PALETTE.copper}
                   strokeWidth="2"
                 />
               </g>
             )}
           </svg>
-          
+
           {/* Tool in hand */}
           <motion.div
             className="absolute bottom-20 right-0 text-3xl"
@@ -165,7 +166,7 @@ export function Character({ outfit, isWalking = false, className = '' }: Charact
           >
             {config.tool}
           </motion.div>
-          
+
           {/* Accessory floating */}
           <motion.div
             className="absolute -top-2 -right-4 text-2xl"
@@ -174,10 +175,10 @@ export function Character({ outfit, isWalking = false, className = '' }: Charact
           >
             {config.accessory}
           </motion.div>
-          
+
           {/* Label */}
           <motion.div
-            className="mt-4 px-4 py-2 rounded-full text-sm font-medium text-white"
+            className="mt-4 px-4 py-2 rounded-full text-sm font-medium text-paper"
             style={{ backgroundColor: config.bgColor }}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}

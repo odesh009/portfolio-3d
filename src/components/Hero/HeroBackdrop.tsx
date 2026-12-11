@@ -4,7 +4,7 @@ import { motion, useScroll, useTransform } from 'framer-motion';
 import { worldContent } from '@/lib/worldContent';
 
 /**
- * Fixed z-index: 0 backdrop holding the #F2EFE9 page ground and the giant
+ * Fixed z-index: 0 backdrop holding the --paper ground and the giant
  * OM / DESHMUKH typography behind the transparent 3D canvas (digitalpanda trick).
  */
 export function HeroBackdrop() {
@@ -17,7 +17,7 @@ export function HeroBackdrop() {
 
   return (
     <div
-      className="fixed inset-0 z-0 pointer-events-none select-none overflow-hidden bg-[#F2EFE9]"
+      className="fixed inset-0 z-0 pointer-events-none select-none overflow-hidden bg-paper"
       aria-hidden="true"
     >
       <motion.div
@@ -25,14 +25,14 @@ export function HeroBackdrop() {
         style={{ opacity, y: translateY }}
       >
         <div
-          className="font-sans font-bold uppercase text-[#14161A] leading-[0.88] md:leading-[0.86] tracking-[-0.045em] text-[clamp(2.6rem,15vw,4.4rem)] md:text-[clamp(3.2rem,min(8.2vw,11.2vh),6.8rem)]"
+          className="font-sans font-bold uppercase text-ink leading-[0.88] md:leading-[0.86] tracking-[-0.045em] text-[clamp(2.6rem,15vw,4.4rem)] md:text-[clamp(3.2rem,min(8.2vw,11.2vh),6.8rem)]"
         >
           <span className="block">{hero.line1}</span>
           <span className="block">{hero.line2}</span>
         </div>
 
         <p
-          className="mt-2 text-[#14161A]/85 font-normal italic tracking-[-0.01em] text-[clamp(1.05rem,4.5vw,1.35rem)] md:text-[clamp(1.1rem,1.7vw,1.55rem)]"
+          className="mt-2 text-ink/85 font-normal italic tracking-[-0.01em] text-[clamp(1.05rem,4.5vw,1.35rem)] md:text-[clamp(1.1rem,1.7vw,1.55rem)]"
           style={{ fontFamily: 'var(--font-instrument-serif), Georgia, serif' }}
         >
           {hero.headline}

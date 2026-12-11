@@ -77,16 +77,16 @@ export function PerfOverlay({
     <div
       ref={overlayRef}
       style={{ right: 16, bottom: 16, fontSize: 10 }}
-      className="fixed z-50 pointer-events-none select-none whitespace-nowrap rounded border border-[#d8d2c7] bg-[#F2EFE9]/92 px-2.5 py-1 font-mono text-[10px] leading-none text-[#101214] backdrop-blur-sm"
+      className="fixed z-50 pointer-events-none select-none whitespace-nowrap rounded border border-hairline bg-card-veil px-2.5 py-1 font-mono text-[10px] leading-none text-ink backdrop-blur-sm"
       aria-hidden="true"
     >
       <div className="flex items-center gap-1.5">
         <span>
-          FPS <strong data-perf="fps" className="text-[#101214]">0</strong>
+          FPS <strong data-perf="fps" className="text-ink">0</strong>
         </span>
         <span aria-hidden="true">·</span>
         <span>
-          CALLS <strong data-perf="calls" className="text-[#B87333]">0</strong>
+          CALLS <strong data-perf="calls" className="text-copper">0</strong>
         </span>
         <span aria-hidden="true">·</span>
         <span>
@@ -94,7 +94,7 @@ export function PerfOverlay({
         </span>
         <span aria-hidden="true">·</span>
         <span>
-          TIER <strong className="uppercase text-[#2F5BFF]">{tier}</strong>
+          TIER <strong className="uppercase text-graphite">{tier}</strong>
         </span>
       </div>
     </div>

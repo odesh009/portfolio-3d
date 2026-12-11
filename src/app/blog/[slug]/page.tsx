@@ -73,11 +73,11 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
 
   if (!post) {
     return (
-      <div className="min-h-screen pt-24 pb-16 flex items-center justify-center bg-slate-50">
+      <div className="min-h-screen pt-24 pb-16 flex items-center justify-center bg-paper">
         <div className="text-center">
-          <h1 className="text-4xl font-bold text-slate-800 mb-4">Post Not Found</h1>
-          <p className="text-slate-600 mb-4">Could not find blog post with slug: {slug}</p>
-          <Link href="/blog" className="text-tech-blue-600 hover:underline">
+          <h1 className="text-4xl font-bold text-ink mb-4">Post Not Found</h1>
+          <p className="text-muted mb-4">Could not find blog post with slug: {slug}</p>
+          <Link href="/blog" className="text-copper hover:underline">
             ← Back to Blog
           </Link>
         </div>

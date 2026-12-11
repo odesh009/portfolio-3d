@@ -16,7 +16,7 @@ export default function Home() {
 
   return (
     <SceneProvider>
-      <div className="relative min-h-screen bg-[#F2EFE9] text-[#14161A]">
+      <div className="relative min-h-screen bg-paper text-ink">
         {/* z-index: 0 — Light ground + giant OM DESHMUKH typography behind the 3D canvas */}
         <HeroBackdrop />
 
@@ -35,8 +35,8 @@ export default function Home() {
             <StationFlowSection key={station.id} station={station} />
           ))}
 
-          <footer className="border-t border-[#D8D2C7] bg-[#F2EFE9] py-8">
-            <div className="container mx-auto px-4 sm:px-6 md:px-8 lg:px-12 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#14161A]/60">
+          <footer className="border-t border-hairline bg-paper py-8">
+            <div className="container mx-auto px-4 sm:px-6 md:px-8 lg:px-12 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 font-mono text-[10.5px] uppercase tracking-[0.16em] text-muted">
               <span>© {new Date().getFullYear()} {worldContent.meta.name}</span>
               <span>{worldContent.meta.location} · {worldContent.meta.tagline}</span>
             </div>
