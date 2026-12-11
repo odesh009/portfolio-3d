@@ -1,13 +1,68 @@
-"use client";
+'use client';
 
-import React, { useState } from "react";
-import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
-import { atomDark } from "react-syntax-highlighter/dist/esm/styles/prism";
+import React, { useState } from 'react';
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter';
 
 interface CodeBlockProps {
   language: string;
   value: string;
 }
+
+const dossierPrismTheme: Record<string, React.CSSProperties> = {
+  'code[class*="language-"]': {
+    color: 'var(--ink)',
+    background: 'transparent',
+    fontFamily: 'var(--font-geist-mono), ui-monospace, monospace',
+    fontSize: '13px',
+    lineHeight: '1.65',
+    textAlign: 'left',
+    whiteSpace: 'pre',
+    wordSpacing: 'normal',
+    wordBreak: 'normal',
+    tabSize: 2,
+  },
+  'pre[class*="language-"]': {
+    color: 'var(--ink)',
+    background: 'transparent',
+    fontFamily: 'var(--font-geist-mono), ui-monospace, monospace',
+    fontSize: '13px',
+    lineHeight: '1.65',
+    margin: 0,
+    padding: 0,
+    overflow: 'auto',
+  },
+  comment: { color: 'var(--ink-50)', fontStyle: 'italic' },
+  prolog: { color: 'var(--ink-50)' },
+  doctype: { color: 'var(--ink-50)' },
+  cdata: { color: 'var(--ink-50)' },
+  punctuation: { color: 'var(--ink-70)' },
+  property: { color: 'var(--copper)' },
+  tag: { color: 'var(--copper)' },
+  boolean: { color: 'var(--blue)' },
+  number: { color: 'var(--copper)' },
+  constant: { color: 'var(--blue)' },
+  symbol: { color: 'var(--blue)' },
+  deleted: { color: 'var(--ink-50)' },
+  selector: { color: 'var(--green)' },
+  'attr-name': { color: 'var(--copper)' },
+  string: { color: 'var(--green)' },
+  char: { color: 'var(--green)' },
+  builtin: { color: 'var(--blue)' },
+  inserted: { color: 'var(--green)' },
+  operator: { color: 'var(--ink-70)' },
+  entity: { color: 'var(--copper)', cursor: 'help' },
+  url: { color: 'var(--blue)' },
+  variable: { color: 'var(--ink)' },
+  atrule: { color: 'var(--copper)' },
+  'attr-value': { color: 'var(--green)' },
+  function: { color: 'var(--blue)' },
+  'class-name': { color: 'var(--ink)' },
+  keyword: { color: 'var(--copper)' },
+  regex: { color: 'var(--green)' },
+  important: { color: 'var(--copper)', fontWeight: '600' },
+  bold: { fontWeight: '600' },
+  italic: { fontStyle: 'italic' },
+};
 
 const CodeBlock: React.FC<CodeBlockProps> = ({ language, value }) => {
   const [copied, setCopied] = useState(false);
@@ -18,78 +73,48 @@ const CodeBlock: React.FC<CodeBlockProps> = ({ language, value }) => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      console.error("Failed to copy text: ", err);
+      console.error('Failed to copy text: ', err);
     }
   };
 
   return (
-    <div className="relative group my-8 rounded-xl p-[1px] bg-gradient-to-r from-tech-blue-500/30 via-emerald-500/30 to-tech-blue-500/30 shadow-2xl">
-      <div className="relative overflow-hidden rounded-xl bg-[#282c34] h-full">
-        {/* Controls (Language + Copy) */}
-        <div className="absolute top-3 right-3 z-10 flex items-center gap-4">
-          <span className="text-xs font-mono text-slate-500 uppercase tracking-widest select-none">
-            {language}
-          </span>
-          
-          <button
-            onClick={handleCopy}
-            className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-700/50 transition-all duration-200 focus:outline-none"
-            aria-label="Copy code"
-          >
-            {copied ? (
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="text-emerald-400"
-              >
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
-            ) : (
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-              </svg>
-            )}
-          </button>
-        </div>
+    <div className="not-prose my-7 rounded-[var(--radius-card)] bg-[var(--surface)] border border-[var(--line)] overflow-hidden">
+      <div className="flex items-center justify-between px-4 py-2 border-b border-[var(--line)] bg-[var(--surface-2)]">
+        <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink-50)] select-none">
+          {language || 'text'}
+        </span>
 
-        {/* Code Content */}
-        <div className="overflow-x-auto pt-10 pb-2 [&::-webkit-scrollbar]:h-2 [&::-webkit-scrollbar-track]:!bg-transparent [&::-webkit-scrollbar-thumb]:!bg-none [&::-webkit-scrollbar-thumb]:!bg-transparent [&::-webkit-scrollbar-thumb]:rounded-lg hover:[&::-webkit-scrollbar-thumb]:!bg-black/30 [&_*::-webkit-scrollbar]:h-2 [&_*::-webkit-scrollbar-track]:!bg-transparent [&_*::-webkit-scrollbar-thumb]:!bg-none [&_*::-webkit-scrollbar-thumb]:!bg-transparent [&_*::-webkit-scrollbar-thumb]:rounded-lg hover:[&_*::-webkit-scrollbar-thumb]:!bg-black/30">
-          <SyntaxHighlighter
-            language={language}
-            style={atomDark}
-            customStyle={{
-              margin: 0,
-              padding: "1.5rem",
-              paddingTop: "0.5rem",
-              background: "transparent",
-              fontSize: "0.9rem",
-              lineHeight: "1.6",
-              fontFamily: '"JetBrains Mono", "Fira Code", monospace',
-            }}
-            wrapLines={true}
-            showLineNumbers={false}
-          >
-            {value}
-          </SyntaxHighlighter>
-        </div>
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-70)] hover:text-[var(--copper)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)]"
+          aria-label="Copy code"
+        >
+          {copied ? (
+            <span className="text-[var(--green)]">Copied</span>
+          ) : (
+            <span>Copy</span>
+          )}
+        </button>
+      </div>
+
+      <div className="overflow-x-auto p-4">
+        <SyntaxHighlighter
+          language={language}
+          style={dossierPrismTheme}
+          customStyle={{
+            margin: 0,
+            padding: 0,
+            background: 'transparent',
+            fontSize: '13px',
+            lineHeight: '1.65',
+            fontFamily: 'var(--font-geist-mono), ui-monospace, monospace',
+          }}
+          wrapLines
+          showLineNumbers={false}
+        >
+          {value}
+        </SyntaxHighlighter>
       </div>
     </div>
   );

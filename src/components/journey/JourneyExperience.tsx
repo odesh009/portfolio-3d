@@ -105,10 +105,9 @@ const subscribeNoop = () => () => {};
 
 interface JourneyExperienceProps {
   content: JourneyContent;
-  footerLabel: string;
 }
 
-export function JourneyExperience({ content, footerLabel }: JourneyExperienceProps) {
+export function JourneyExperience({ content }: JourneyExperienceProps) {
   const { meta, events, trails } = content;
 
   const stageRef = useRef<HTMLElement>(null);
@@ -607,13 +606,6 @@ export function JourneyExperience({ content, footerLabel }: JourneyExperiencePro
 
         {/* Section 4: The four trails */}
         <OffRibbonTrails trails={trails} />
-
-        {/* Footer matching dossier home */}
-        <footer className="bg-[#0B0C0E] border-t border-[#23262B] py-6">
-          <div className="dossier-container flex flex-col sm:flex-row sm:items-center justify-between gap-2 dossier-mono-label text-[#71767E]">
-            <span>{footerLabel}</span>
-          </div>
-        </footer>
       </div>
     </div>
   );

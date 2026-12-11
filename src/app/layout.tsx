@@ -3,8 +3,8 @@ import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import "./syntax-highlighting.css";
 import { Navigation } from "@/components/Navigation/Navigation";
+import { Footer } from "@/components/Navigation/Footer";
 import Analytics from "@/components/Analytics/Analytics";
-import LoadingScreen from "@/components/LoadingScreen/LoadingScreen";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -54,11 +54,11 @@ export default function RootLayout({
   return (
     <html lang="en" className="scroll-smooth">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} antialiased bg-[#0B0C0E] text-[#ECEDEF]`}
+        className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} antialiased bg-[var(--ground)] text-[var(--ink)] min-h-screen flex flex-col`}
       >
-        <LoadingScreen />
         <Navigation />
-        <main>{children}</main>
+        <main className="flex-1">{children}</main>
+        <Footer />
         <Analytics />
       </body>
     </html>

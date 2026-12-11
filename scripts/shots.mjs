@@ -43,7 +43,8 @@ async function ensureDevServer() {
   }
 
   console.log(`[shots] Starting Next.js dev server on port ${PORT}...`);
-  const child = spawn('npx', ['next', 'dev', '-p', String(PORT)], {
+  const nextBin = path.resolve(process.cwd(), 'node_modules/.bin/next');
+  const child = spawn(nextBin, ['dev', '-p', String(PORT)], {
     stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env },
   });
@@ -527,6 +528,184 @@ async function main() {
     });
 
     await Promise.race([noWebglCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
+
+    // 11. Four restyled routes (1440x900 + 390x844)
+    const routesCtx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+    });
+    const routesPage = await routesCtx.newPage();
+    routesPage.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        console.log(`[routes:error] ${msg.text()}`);
+      }
+    });
+    routesPage.on('pageerror', (err) => {
+      console.error('[routes:pageerror]', err.message);
+    });
+
+    const assertPageMetrics = async (pageObj, label) => {
+      const m = await pageObj.evaluate(() => {
+        const header = document.querySelector('header');
+        const h1 = document.querySelector('h1');
+        const headerRect = header?.getBoundingClientRect();
+        const h1Rect = h1?.getBoundingClientRect();
+        return {
+          overflowX: document.documentElement.scrollWidth > window.innerWidth,
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+          headerBottom: headerRect ? Math.round(headerRect.bottom) : 0,
+          h1Top: h1Rect ? Math.round(h1Rect.top) : 0,
+          h1ClearsHeader: headerRect && h1Rect ? h1Rect.top >= headerRect.bottom + 16 : false,
+        };
+      });
+      console.log(`[shots] ${label} metrics:`, m);
+      if (m.overflowX) {
+        throw new Error(`${label} has horizontal overflow: ${m.scrollWidth} > ${m.innerWidth}`);
+      }
+      if (!m.h1ClearsHeader) {
+        throw new Error(`${label} h1 overlaps header: h1Top=${m.h1Top}, headerBottom=${m.headerBottom}`);
+      }
+    };
+
+    // 11a. /projects
+    console.log(`[shots] Navigating to /projects (1440x900)...`);
+    await routesPage.goto(`${targetUrl}/projects`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await routesPage.waitForSelector('h1', { state: 'visible', timeout: 30_000 });
+    await routesPage.waitForTimeout(400);
+    await assertPageMetrics(routesPage, 'projects-desktop');
+    const allCount = await routesPage.locator('article').count();
+    console.log(`[shots] /projects all count: ${allCount}`);
+    await routesPage.screenshot({
+      path: path.join(SHOTS_DIR, 'page-projects.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    // 11b. /projects filtered (?f=ai)
+    await routesPage.getByRole('button', { name: 'AI', exact: true }).click();
+    await routesPage.waitForTimeout(250);
+    const filteredCount = await routesPage.locator('article').count();
+    const filteredUrl = routesPage.url();
+    console.log(`[shots] /projects filtered (AI): count=${filteredCount}, url=${filteredUrl}`);
+    if (!filteredUrl.includes('?f=ai') || filteredCount >= allCount) {
+      throw new Error(`/projects filter failed: url=${filteredUrl}, count=${filteredCount}/${allCount}`);
+    }
+    await routesPage.screenshot({
+      path: path.join(SHOTS_DIR, 'page-projects-filtered.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    // 11c. /blog
+    console.log(`[shots] Navigating to /blog (1440x900)...`);
+    await routesPage.goto(`${targetUrl}/blog`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await routesPage.waitForSelector('h1', { state: 'visible', timeout: 30_000 });
+    await routesPage.waitForTimeout(400);
+    await assertPageMetrics(routesPage, 'blog-desktop');
+    await routesPage.screenshot({
+      path: path.join(SHOTS_DIR, 'page-blog.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    // 11d. /blog/personal-ai-agent-stack (and verify code block + progress bar on scroll)
+    console.log(`[shots] Navigating to /blog/personal-ai-agent-stack (1440x900)...`);
+    await routesPage.goto(`${targetUrl}/blog/personal-ai-agent-stack`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await routesPage.waitForSelector('h1', { state: 'visible', timeout: 30_000 });
+    await routesPage.waitForTimeout(400);
+    await assertPageMetrics(routesPage, 'post-desktop');
+    const postLayout = await routesPage.evaluate(() => {
+      const prose = document.querySelector('.prose');
+      const proseWidth = prose ? prose.getBoundingClientRect().width : 0;
+      const bodyStyle = prose ? getComputedStyle(prose) : null;
+      return {
+        proseWidth: Math.round(proseWidth),
+        fontSize: bodyStyle?.fontSize,
+        lineHeight: bodyStyle?.lineHeight,
+      };
+    });
+    console.log('[shots] post-desktop prose:', postLayout);
+    await routesPage.screenshot({
+      path: path.join(SHOTS_DIR, 'page-post.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    // Quick verify of code highlighting palette (no purple) on bitbucket-mcp-server
+    await routesPage.goto(`${targetUrl}/blog/bitbucket-mcp-server`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await routesPage.waitForSelector('pre', { state: 'visible', timeout: 30_000 });
+    const codeCheck = await routesPage.evaluate(() => {
+      const spans = Array.from(document.querySelectorAll('pre span'));
+      const hasPurple = spans.some((s) => getComputedStyle(s).color === 'rgb(198, 120, 221)');
+      return { spanCount: spans.length, hasPurple };
+    });
+    console.log('[shots] bitbucket-mcp-server code check:', codeCheck);
+    if (codeCheck.hasPurple) {
+      throw new Error('Detected forbidden purple syntax color in CodeBlock');
+    }
+
+    // 11e. /photography
+    console.log(`[shots] Navigating to /photography (1440x900)...`);
+    await routesPage.goto(`${targetUrl}/photography`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await routesPage.waitForSelector('h1', { state: 'visible', timeout: 30_000 });
+    await routesPage.waitForTimeout(400);
+    await assertPageMetrics(routesPage, 'photography-desktop');
+    await routesPage.screenshot({
+      path: path.join(SHOTS_DIR, 'page-photography.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    // 11f. /contact
+    console.log(`[shots] Navigating to /contact (1440x900)...`);
+    await routesPage.goto(`${targetUrl}/contact`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await routesPage.waitForSelector('h1', { state: 'visible', timeout: 30_000 });
+    await routesPage.waitForTimeout(400);
+    await assertPageMetrics(routesPage, 'contact-desktop');
+    await routesPage.screenshot({
+      path: path.join(SHOTS_DIR, 'page-contact.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    await Promise.race([routesCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
+
+    // 11g. Mobile (390x844) for /projects and /blog/personal-ai-agent-stack
+    const routesMobileCtx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 1,
+    });
+    const routesMobilePage = await routesMobileCtx.newPage();
+    routesMobilePage.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        console.log(`[routes-mobile:error] ${msg.text()}`);
+      }
+    });
+
+    console.log(`[shots] Navigating to /projects mobile (390x844)...`);
+    await routesMobilePage.goto(`${targetUrl}/projects`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await routesMobilePage.waitForSelector('h1', { state: 'visible', timeout: 30_000 });
+    await routesMobilePage.waitForTimeout(400);
+    await assertPageMetrics(routesMobilePage, 'projects-mobile');
+    await routesMobilePage.screenshot({
+      path: path.join(SHOTS_DIR, 'page-projects-mobile.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    console.log(`[shots] Navigating to /blog/personal-ai-agent-stack mobile (390x844)...`);
+    await routesMobilePage.goto(`${targetUrl}/blog/personal-ai-agent-stack`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await routesMobilePage.waitForSelector('h1', { state: 'visible', timeout: 30_000 });
+    await routesMobilePage.waitForTimeout(400);
+    await assertPageMetrics(routesMobilePage, 'post-mobile');
+    await routesMobilePage.screenshot({
+      path: path.join(SHOTS_DIR, 'page-post-mobile.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    await Promise.race([routesMobileCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
     console.log('[shots] Saved all screenshots to .shots/');
   } finally {
     if (browser) await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 2000))]);
@@ -534,7 +713,11 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error('[shots] Fatal error:', err);
-  process.exit(1);
-});
+main()
+  .then(() => {
+    process.exit(0);
+  })
+  .catch((err) => {
+    console.error('[shots] Fatal error:', err);
+    process.exit(1);
+  });

@@ -1,179 +1,201 @@
-'use client';
+interface PhotoFrame {
+  id: string;
+  index: string;
+  ratioClass: string;
+  ratioLabel: string;
+  caption: string;
+  location: string;
+}
 
-import { motion } from 'framer-motion';
-
-const photos = [
-  { id: '1', category: 'nature', placeholder: '🌄' },
-  { id: '2', category: 'farming', placeholder: '🌾' },
-  { id: '3', category: 'tech', placeholder: '💻' },
-  { id: '4', category: 'travel', placeholder: '✈️' },
-  { id: '5', category: 'nature', placeholder: '🌅' },
-  { id: '6', category: 'farming', placeholder: '🚜' },
-  { id: '7', category: 'nature', placeholder: '🏔️' },
-  { id: '8', category: 'tech', placeholder: '🔧' },
-  { id: '9', category: 'travel', placeholder: '🗼' },
+const FRAMES: PhotoFrame[] = [
+  {
+    id: 'p1',
+    index: '01',
+    ratioClass: 'aspect-[4/5]',
+    ratioLabel: '4:5',
+    caption: 'early morning, Pune — 35mm',
+    location: 'Kothrud',
+  },
+  {
+    id: 'p2',
+    index: '02',
+    ratioClass: 'aspect-[3/2]',
+    ratioLabel: '3:2',
+    caption: 'light on a limewashed wall',
+    location: 'Deccan',
+  },
+  {
+    id: 'p3',
+    index: '03',
+    ratioClass: 'aspect-square',
+    ratioLabel: '1:1',
+    caption: 'street after the first rain',
+    location: 'FC Road',
+  },
+  {
+    id: 'p4',
+    index: '04',
+    ratioClass: 'aspect-[3/2]',
+    ratioLabel: '3:2',
+    caption: 'ridge fog, before seven',
+    location: 'Sinhagad',
+  },
+  {
+    id: 'p5',
+    index: '05',
+    ratioClass: 'aspect-[4/5]',
+    ratioLabel: '4:5',
+    caption: 'bench, soldering iron, morning sun',
+    location: 'Studio',
+  },
+  {
+    id: 'p6',
+    index: '06',
+    ratioClass: 'aspect-[4/5]',
+    ratioLabel: '4:5',
+    caption: 'soil tray, seventh day',
+    location: 'Terrace',
+  },
+  {
+    id: 'p7',
+    index: '07',
+    ratioClass: 'aspect-square',
+    ratioLabel: '1:1',
+    caption: 'monsoon descent through the trees',
+    location: 'Andharban',
+  },
+  {
+    id: 'p8',
+    index: '08',
+    ratioClass: 'aspect-[3/2]',
+    ratioLabel: '3:2',
+    caption: 'last tea stall before the ridge',
+    location: 'Rajmachi',
+  },
+  {
+    id: 'p9',
+    index: '09',
+    ratioClass: 'aspect-square',
+    ratioLabel: '1:1',
+    caption: 'concrete shadow at noon',
+    location: 'Baner',
+  },
 ];
+
+function CameraMark() {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden="true"
+    >
+      <rect
+        x="3"
+        y="7"
+        width="18"
+        height="13"
+        stroke="var(--ink-50)"
+        strokeWidth="1.25"
+      />
+      <path
+        d="M8 7L9.5 4.5H14.5L16 7"
+        stroke="var(--ink-50)"
+        strokeWidth="1.25"
+      />
+      <circle
+        cx="12"
+        cy="13.5"
+        r="3.5"
+        stroke="var(--copper)"
+        strokeWidth="1.25"
+      />
+      <circle cx="17.5" cy="10" r="0.8" fill="var(--green)" />
+    </svg>
+  );
+}
 
 export default function PhotographyPage() {
   return (
-    <div className="min-h-screen pt-24 pb-16 bg-emerald-50/30 relative overflow-hidden">
-      {/* Custom SVG Artwork Background - Nature/Organic Theme */}
-      <div className="fixed inset-0 pointer-events-none">
-        <svg className="w-full h-full" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-          {/* Organic dot pattern */}
-          <defs>
-            <pattern id="photo-organic" x="0" y="0" width="100" height="100" patternUnits="userSpaceOnUse">
-              <circle cx="25" cy="25" r="1.5" fill="#16a34a" opacity="0.15" />
-              <circle cx="75" cy="60" r="1" fill="#22c55e" opacity="0.12" />
-              <circle cx="50" cy="85" r="0.8" fill="#15803d" opacity="0.1" />
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#photo-organic)" />
-          
-          {/* Decorative leaves - top left */}
-          <g fill="none" stroke="#16a34a" strokeWidth="1.5" opacity="0.2">
-            <path d="M50 200 Q120 140 160 200 Q120 260 50 200" />
-            <path d="M50 200 L105 200" strokeWidth="1" />
-            <path d="M30 280 Q100 230 140 280 Q100 330 30 280" />
-            <path d="M30 280 L85 280" strokeWidth="1" />
-            <path d="M80 120 Q140 70 170 120 Q140 170 80 120" />
-            <path d="M80 120 L125 120" strokeWidth="1" />
-          </g>
-          
-          {/* Decorative leaves - top right */}
-          <g fill="none" stroke="#22c55e" strokeWidth="1.5" opacity="0.18">
-            <path d="M1800 180 Q1860 130 1890 180 Q1860 230 1800 180" />
-            <path d="M1800 180 L1845 180" strokeWidth="1" />
-            <path d="M1750 100 Q1810 50 1850 100 Q1810 150 1750 100" />
-            <path d="M1750 100 L1800 100" strokeWidth="1" />
-          </g>
-          
-          {/* Wheat stalks - bottom left */}
-          <g stroke="#65a30d" strokeWidth="1.5" fill="none" opacity="0.2">
-            <path d="M100 1080 V950" strokeWidth="2" />
-            <ellipse cx="100" cy="940" rx="6" ry="15" />
-            <ellipse cx="92" cy="960" rx="5" ry="12" />
-            <ellipse cx="108" cy="960" rx="5" ry="12" />
-            
-            <path d="M160 1080 V970" strokeWidth="2" />
-            <ellipse cx="160" cy="960" rx="6" ry="15" />
-            <ellipse cx="152" cy="978" rx="5" ry="12" />
-            <ellipse cx="168" cy="978" rx="5" ry="12" />
-            
-            <path d="M220 1080 V930" strokeWidth="2" />
-            <ellipse cx="220" cy="920" rx="6" ry="15" />
-            <ellipse cx="212" cy="940" rx="5" ry="12" />
-            <ellipse cx="228" cy="940" rx="5" ry="12" />
-          </g>
-          
-          {/* Wheat stalks - bottom right */}
-          <g stroke="#22c55e" strokeWidth="1.5" fill="none" opacity="0.18">
-            <path d="M1720 1080 V960" strokeWidth="2" />
-            <ellipse cx="1720" cy="950" rx="6" ry="15" />
-            <ellipse cx="1712" cy="968" rx="5" ry="12" />
-            <ellipse cx="1728" cy="968" rx="5" ry="12" />
-            
-            <path d="M1800 1080 V920" strokeWidth="2" />
-            <ellipse cx="1800" cy="910" rx="6" ry="15" />
-            <ellipse cx="1792" cy="930" rx="5" ry="12" />
-            <ellipse cx="1808" cy="930" rx="5" ry="12" />
-          </g>
-          
-          {/* Flowing vine decorations */}
-          <path d="M0 500 Q100 470 150 510 Q200 550 300 520 Q400 490 500 530" 
-                fill="none" stroke="#22c55e" strokeWidth="1.5" opacity="0.12" />
-          <path d="M1920 650 Q1820 620 1770 660 Q1720 700 1620 670 Q1520 640 1420 680" 
-                fill="none" stroke="#16a34a" strokeWidth="1.5" opacity="0.12" />
-          
-          {/* Camera aperture icon */}
-          <g transform="translate(960, 100)" stroke="#16a34a" strokeWidth="1.5" fill="none" opacity="0.1">
-            <circle cx="0" cy="0" r="30" />
-            <circle cx="0" cy="0" r="20" />
-            <path d="M0 -30 L10 -10 L-10 -10 Z" />
-            <path d="M26 15 L10 10 L20 -5 Z" />
-            <path d="M-26 15 L-10 10 L-20 -5 Z" />
-          </g>
-          
-          {/* Floating particles */}
-          <g fill="#22c55e" opacity="0.25">
-            <circle cx="400" cy="300" r="3" />
-            <circle cx="1500" cy="400" r="2.5" />
-            <circle cx="600" cy="700" r="2" />
-            <circle cx="1300" cy="250" r="3" />
-            <circle cx="800" cy="850" r="2.5" />
-          </g>
-        </svg>
-      </div>
+    <div className="min-h-screen bg-[var(--ground)] text-[var(--ink)] pt-[88px] pb-20">
+      <div className="dossier-container">
+        {/* Header band */}
+        <header className="pb-10 border-b border-[var(--line)] flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="max-w-[62ch]">
+            <p className="dossier-mono-label text-[var(--copper)]">PHOTOGRAPHY</p>
+            <h1 className="dossier-display mt-4 text-[40px] sm:text-[54px] lg:text-[68px] leading-[1.03] font-semibold text-[var(--ink)]">
+              Standing still, mostly mornings.
+            </h1>
+            <p className="mt-5 text-[17px] leading-[1.65] text-[var(--ink-70)] max-w-[54ch]">
+              Street light, small details, twenty minutes standing still. A camera
+              is a good excuse to stop somewhere and look.
+            </p>
+          </div>
 
-      <div className="container mx-auto px-6 relative z-10">
-        {/* Header */}
-        <motion.div
-          className="text-center mb-16"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-        >
-          <h1 className="text-4xl lg:text-5xl font-bold mb-4">
-            <span className="text-slate-800">My </span>
-            <span className="bg-gradient-to-r from-emerald-600 to-green-600 bg-clip-text text-transparent">Photography</span>
-          </h1>
-          <p className="text-xl text-slate-600 max-w-2xl mx-auto">
-            Capturing moments in nature, technology, and life
+          <p className="dossier-mono-label tabular-nums text-[var(--ink-50)] shrink-0">
+            09 frames · 35mm · Pune &amp; Sahyadris
           </p>
-        </motion.div>
+        </header>
 
-        {/* Category Filter */}
-        <motion.div
-          className="flex flex-wrap justify-center gap-3 mb-12"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.3 }}
-        >
-          {['All', 'Nature', 'Farming', 'Tech', 'Travel'].map((cat) => (
-            <button
-              key={cat}
-              className="px-6 py-2 rounded-full bg-white/80 backdrop-blur-sm text-slate-600 hover:text-emerald-600 hover:bg-emerald-50 transition-all border border-slate-200 hover:border-emerald-300 shadow-sm"
+        {/* 3-column masonry, 12px gutters */}
+        <div className="mt-12 columns-1 sm:columns-2 lg:columns-3 gap-[12px]">
+          {FRAMES.map((frame) => (
+            <figure
+              key={frame.id}
+              tabIndex={0}
+              className="group break-inside-avoid mb-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
             >
-              {cat}
-            </button>
-          ))}
-        </motion.div>
+              <div
+                data-placeholder="true"
+                className={`relative ${frame.ratioClass} w-full rounded-[var(--radius-card)] bg-[var(--surface-2)] border border-[var(--line)] group-hover:border-[var(--line-strong)] transition-colors overflow-hidden flex flex-col items-center justify-center p-5`}
+              >
+                {/* Corner viewfinder registration marks */}
+                <span
+                  aria-hidden="true"
+                  className="absolute top-3.5 left-3.5 w-2.5 h-2.5 border-t border-l border-[var(--line-strong)]"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute top-3.5 right-3.5 w-2.5 h-2.5 border-t border-r border-[var(--line-strong)]"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-3.5 left-3.5 w-2.5 h-2.5 border-b border-l border-[var(--line-strong)]"
+                />
+                <span
+                  aria-hidden="true"
+                  className="absolute bottom-3.5 right-3.5 w-2.5 h-2.5 border-b border-r border-[var(--line-strong)]"
+                />
 
-        {/* Gallery Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-          {photos.map((photo, index) => (
-            <motion.div
-              key={photo.id}
-              className="group relative aspect-square rounded-2xl overflow-hidden bg-white/90 backdrop-blur-sm border border-slate-200 hover:border-emerald-300 hover:shadow-xl cursor-pointer"
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: index * 0.05 }}
-              whileHover={{ scale: 1.02 }}
-            >
-              {/* Placeholder */}
-              <div className="absolute inset-0 flex items-center justify-center text-6xl bg-gradient-to-br from-emerald-50 to-green-100">
-                {photo.placeholder}
+                {/* Crosshair subtle center tick */}
+                <span
+                  aria-hidden="true"
+                  className="absolute top-3.5 left-1/2 -translate-x-1/2 font-mono text-[10px] tracking-[0.16em] text-[var(--ink-50)] uppercase"
+                >
+                  {frame.location}
+                </span>
+
+                <CameraMark />
+
+                <span className="mt-3 dossier-mono-label tabular-nums text-[var(--ink-50)]">
+                  FRAME {frame.index} · {frame.ratioLabel}
+                </span>
               </div>
 
-              {/* Overlay */}
-              <div className="absolute inset-0 bg-gradient-to-t from-emerald-900/60 to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-4">
-                <span className="text-sm text-white capitalize font-medium">{photo.category}</span>
-              </div>
-            </motion.div>
+              <figcaption className="mt-2 pb-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-50)] opacity-100 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100 transition-opacity duration-200">
+                {frame.index} — {frame.caption}
+              </figcaption>
+            </figure>
           ))}
         </div>
 
-        {/* Firebase Note */}
-        <motion.div
-          className="max-w-4xl mx-auto mt-12 p-6 rounded-2xl bg-white/70 backdrop-blur-sm border border-emerald-200"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.5 }}
-        >
-          <p className="text-center text-slate-600">
-            📷 Photos are stored in Firebase Storage. Connect your Firebase project to upload and manage images.
+        {/* End mono note */}
+        <div className="mt-12 pt-6 border-t border-[var(--line)]">
+          <p className="dossier-mono-label text-[var(--ink-50)]">
+            Placeholders until the real frames go up.
           </p>
-        </motion.div>
+        </div>
       </div>
     </div>
   );

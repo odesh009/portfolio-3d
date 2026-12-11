@@ -1,352 +1,488 @@
 'use client';
 
-import { motion } from 'framer-motion';
-import Image from 'next/image';
-import { useState } from 'react';
-import type { Project } from '@/lib/projects';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
+import type { WorldProject } from '@/lib/worldContent';
 
 interface ProjectsClientProps {
-  initialProjects: Project[];
+  projects: WorldProject[];
 }
 
-const categoryLabels: Record<Project['category'], string> = {
-  it: 'IT',
-  agriculture: 'Agriculture',
-  hybrid: 'Hybrid',
+type FilterKey = 'all' | 'ai' | 'enterprise' | 'cloud' | 'agritech';
+
+interface FilterOption {
+  key: FilterKey;
+  label: string;
+}
+
+const FILTER_OPTIONS: FilterOption[] = [
+  { key: 'all', label: 'All' },
+  { key: 'ai', label: 'AI' },
+  { key: 'enterprise', label: 'Enterprise' },
+  { key: 'cloud', label: 'Cloud' },
+  { key: 'agritech', label: 'AgriTech' },
+];
+
+const PROJECT_DIAGRAM_MAP: Record<string, { src: string; alt: string }> = {
+  'Bitbucket MCP': {
+    src: '/blog/images/bitbucket-mcp-diagram.svg',
+    alt: 'Bitbucket MCP integration architecture diagram',
+  },
+  'JIRA MCP': {
+    src: '/blog/images/jira-mcp-diagram.svg',
+    alt: 'JIRA MCP automation flow diagram',
+  },
+  'Hindsight memory': {
+    src: '/blog/images/hermes-memory-layers.svg',
+    alt: 'Three layers of memory architecture diagram',
+  },
 };
 
-const categoryStyles: Record<Project['category'], string> = {
-  it: 'bg-tech-blue-100 text-tech-blue-700',
-  agriculture: 'bg-emerald-100 text-emerald-700',
-  hybrid: 'bg-purple-100 text-purple-700',
-};
+function matchesFilter(project: WorldProject, filter: string): boolean {
+  if (filter === 'all') return true;
+  const cat = project.category.toLowerCase();
+  if (filter === 'ai') {
+    return cat === 'ai product' || cat === 'agent tooling' || cat === 'ai infrastructure';
+  }
+  if (filter === 'enterprise') return cat === 'enterprise';
+  if (filter === 'cloud') return cat === 'cloud';
+  if (filter === 'agritech') return cat === 'agritech';
+  return false;
+}
 
-export default function ProjectsClient({ initialProjects }: ProjectsClientProps) {
-  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+function getCategoryDotColor(category: string): string {
+  const cat = category.toLowerCase();
+  if (cat === 'agritech') return 'bg-[var(--green)]';
+  if (cat === 'enterprise' || cat === 'cloud') return 'bg-[var(--blue)]';
+  return 'bg-[var(--copper)]';
+}
 
-  // The spotlight project is showcased above the grid and is never listed twice
-  const featuredProject = initialProjects.find((project) => project.spotlight);
-  const gridProjects = initialProjects.filter((project) => !project.spotlight);
+function CategoryGeometryCover({ project }: { project: WorldProject }) {
+  const cat = project.category.toLowerCase();
 
-  // Filter projects based on selected category
-  const filteredProjects = selectedCategory === 'all'
-    ? gridProjects
-    : gridProjects.filter(p => p.category === selectedCategory.toLowerCase());
+  if (project.title === 'Jugaad') {
+    const guards = [
+      { x: 180, y: 112 },
+      { x: 320, y: 92 },
+      { x: 460, y: 112 },
+      { x: 512, y: 208 },
+      { x: 430, y: 294 },
+      { x: 210, y: 294 },
+      { x: 128, y: 208 },
+    ];
+    return (
+      <svg
+        viewBox="0 0 640 400"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="w-full h-full object-cover"
+        aria-hidden="true"
+      >
+        <rect width="640" height="400" fill="var(--surface)" />
+        <path
+          d="M0 100 H640 M0 200 H640 M0 300 H640 M160 0 V400 M320 0 V400 M480 0 V400"
+          stroke="var(--line)"
+          strokeWidth="1"
+        />
+        <rect
+          x="72"
+          y="56"
+          width="496"
+          height="288"
+          stroke="var(--line-strong)"
+          strokeWidth="1"
+          strokeDasharray="4 4"
+        />
+        {guards.map((node, i) => (
+          <g key={i}>
+            <line
+              x1="320"
+              y1="200"
+              x2={node.x}
+              y2={node.y}
+              stroke="var(--line-strong)"
+              strokeWidth="1.25"
+            />
+            <circle
+              cx={node.x}
+              cy={node.y}
+              r="14"
+              fill="var(--surface-2)"
+              stroke={i === 0 ? 'var(--copper)' : 'var(--line-strong)'}
+              strokeWidth="1.5"
+            />
+            <circle
+              cx={node.x}
+              cy={node.y}
+              r="3.5"
+              fill={
+                i === 0
+                  ? 'var(--copper)'
+                  : i === 3
+                    ? 'var(--green)'
+                    : 'var(--ink-50)'
+              }
+            />
+          </g>
+        ))}
+        <rect
+          x="262"
+          y="160"
+          width="116"
+          height="80"
+          fill="var(--ground)"
+          stroke="var(--copper)"
+          strokeWidth="1.5"
+        />
+        <line
+          x1="282"
+          y1="190"
+          x2="358"
+          y2="190"
+          stroke="var(--ink)"
+          strokeWidth="2"
+          strokeOpacity="0.85"
+        />
+        <line
+          x1="282"
+          y1="208"
+          x2="334"
+          y2="208"
+          stroke="var(--green)"
+          strokeWidth="2"
+        />
+        <circle cx="354" cy="208" r="3" fill="var(--green)" />
+      </svg>
+    );
+  }
 
-  // The spotlight still respects the active filter
-  const spotlightProject = featuredProject && (
-    selectedCategory === 'all' || featuredProject.category === selectedCategory
-  ) ? featuredProject : null;
+  const accentStroke =
+    cat === 'agritech'
+      ? 'var(--green)'
+      : cat === 'enterprise' || cat === 'cloud'
+        ? 'var(--blue)'
+        : 'var(--copper)';
 
   return (
-    <div className="min-h-screen pt-24 pb-16 bg-slate-50 relative overflow-hidden">
-      {/* Custom SVG Artwork Background */}
-      <div className="fixed inset-0 pointer-events-none">
-        <svg className="w-full h-full" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-          {/* Blueprint grid */}
-          <defs>
-            <pattern id="projects-grid" x="0" y="0" width="60" height="60" patternUnits="userSpaceOnUse">
-              <path d="M 60 0 L 0 0 0 60" fill="none" stroke="#bfdbfe" strokeWidth="0.5" />
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#projects-grid)" opacity="0.5" />
-          
-          {/* Circuit paths - left */}
-          <g stroke="#0ea5e9" strokeWidth="1.5" fill="none" opacity="0.2">
-            <path d="M0 150 H120 V280 H60 V400" />
-            <path d="M120 150 V80 H250" />
-            <circle cx="120" cy="150" r="5" fill="#0ea5e9" />
-            <circle cx="60" cy="400" r="4" fill="#38bdf8" />
-            <rect x="100" y="260" width="40" height="40" rx="4" />
-          </g>
-          
-          {/* Network nodes - center top */}
-          <g opacity="0.15">
-            <circle cx="960" cy="100" r="8" fill="#0284c7" />
-            <circle cx="860" cy="180" r="6" fill="#0ea5e9" />
-            <circle cx="1060" cy="180" r="6" fill="#0ea5e9" />
-            <line x1="960" y1="100" x2="860" y2="180" stroke="#0ea5e9" strokeWidth="1" strokeDasharray="4,4" />
-            <line x1="960" y1="100" x2="1060" y2="180" stroke="#0ea5e9" strokeWidth="1" strokeDasharray="4,4" />
-          </g>
-          
-          {/* Green organic elements - right */}
-          <g stroke="#22c55e" strokeWidth="1.5" fill="none" opacity="0.15">
-            <path d="M1920 400 H1800 Q1750 450 1800 500 H1920" />
-            <path d="M1850 600 Q1900 550 1920 600" />
-            <circle cx="1800" cy="450" r="5" fill="#22c55e" />
-          </g>
-          
-          {/* Bottom decorative elements */}
-          <g stroke="#14b8a6" strokeWidth="1" fill="none" opacity="0.12">
-            <path d="M200 1080 V950 H350 V1080" />
-            <path d="M1600 1080 V900 Q1650 850 1700 900 V1080" />
-            <circle cx="350" cy="950" r="4" fill="#14b8a6" />
-          </g>
-          
-          {/* Floating particles */}
-          <g fill="#0ea5e9" opacity="0.2">
-            <circle cx="400" cy="300" r="3" />
-            <circle cx="1500" cy="250" r="2.5" />
-            <circle cx="800" cy="600" r="2" />
-            <circle cx="1200" cy="700" r="3" />
-          </g>
-        </svg>
+    <svg
+      viewBox="0 0 640 400"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className="w-full h-full object-cover"
+      aria-hidden="true"
+    >
+      <rect width="640" height="400" fill="var(--surface)" />
+      <path
+        d="M0 100 H640 M0 200 H640 M0 300 H640 M160 0 V400 M320 0 V400 M480 0 V400"
+        stroke="var(--line)"
+        strokeWidth="1"
+      />
+      <rect
+        x="110"
+        y="120"
+        width="160"
+        height="160"
+        fill="var(--surface-2)"
+        stroke="var(--line-strong)"
+        strokeWidth="1.5"
+      />
+      <circle
+        cx="320"
+        cy="200"
+        r="52"
+        fill="var(--ground)"
+        stroke={accentStroke}
+        strokeWidth="1.5"
+      />
+      <rect
+        x="370"
+        y="120"
+        width="160"
+        height="160"
+        fill="var(--surface-2)"
+        stroke="var(--line-strong)"
+        strokeWidth="1.5"
+      />
+      <line
+        x1="270"
+        y1="200"
+        x2="370"
+        y2="200"
+        stroke={accentStroke}
+        strokeWidth="1.5"
+      />
+      <circle cx="320" cy="200" r="6" fill={accentStroke} />
+    </svg>
+  );
+}
+
+function FeaturedCover({ project }: { project: WorldProject }) {
+  const mappedDiagram = PROJECT_DIAGRAM_MAP[project.title];
+
+  if (mappedDiagram) {
+    return (
+      <div className="relative aspect-[16/10] w-full overflow-hidden border border-[var(--line)] bg-[var(--paper)] p-4 flex items-center justify-center">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={mappedDiagram.src}
+          alt={mappedDiagram.alt}
+          className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
+        />
       </div>
+    );
+  }
 
-      <div className="container mx-auto px-6 relative z-10">
-        {/* Header */}
-        <motion.div
-          className="text-center mb-16"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
+  return (
+    <div className="relative aspect-[16/10] w-full overflow-hidden border border-[var(--line)] bg-[var(--surface)]">
+      <div className="w-full h-full transition-transform duration-300 group-hover:scale-[1.02]">
+        <CategoryGeometryCover project={project} />
+      </div>
+    </div>
+  );
+}
+
+function ProjectLinks({ project }: { project: WorldProject }) {
+  if (!project.liveUrl && !project.githubUrl) return null;
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-5">
+      {project.liveUrl && (
+        <a
+          href={project.liveUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--copper)] hover:text-[var(--ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
         >
-          <h1 className="text-4xl lg:text-5xl font-bold mb-4">
-            <span className="bg-gradient-to-r from-tech-blue-600 to-emerald-600 bg-clip-text text-transparent">Creations</span>
-          </h1>
-          <p className="text-xl text-slate-600 max-w-2xl mx-auto">
-            From enterprise cloud solutions to smart agriculture innovations
+          <span>Live ↗</span>
+        </a>
+      )}
+      {project.githubUrl && (
+        <a
+          href={project.githubUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-70)] hover:text-[var(--copper)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
+        >
+          <span>Repo ↗</span>
+        </a>
+      )}
+    </div>
+  );
+}
+
+export default function ProjectsClient({ projects }: ProjectsClientProps) {
+  const searchParams = useSearchParams();
+  const initialQuery = (searchParams.get('f') || 'all').toLowerCase();
+  const [activeFilter, setActiveFilter] = useState<string>(initialQuery);
+  const chipRefs = useRef<Array<HTMLButtonElement | null>>([]);
+
+  useEffect(() => {
+    const syncFromLocation = () => {
+      const params = new URLSearchParams(window.location.search);
+      setActiveFilter((params.get('f') || 'all').toLowerCase());
+    };
+    window.addEventListener('popstate', syncFromLocation);
+    return () => window.removeEventListener('popstate', syncFromLocation);
+  }, []);
+
+  const selectFilter = useCallback((key: FilterKey) => {
+    setActiveFilter(key);
+    const nextUrl = key === 'all' ? '/projects' : `/projects?f=${key}`;
+    window.history.replaceState(null, '', nextUrl);
+  }, []);
+
+  const handleChipKeyDown = (
+    e: React.KeyboardEvent<HTMLButtonElement>,
+    idx: number
+  ) => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      const next = (idx + 1) % FILTER_OPTIONS.length;
+      chipRefs.current[next]?.focus();
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const prev = (idx - 1 + FILTER_OPTIONS.length) % FILTER_OPTIONS.length;
+      chipRefs.current[prev]?.focus();
+    }
+  };
+
+  const liveCount = projects.filter((p) => p.featured).length;
+  const repoCount = projects.filter((p) => Boolean(p.githubUrl)).length;
+
+  const filteredProjects = projects.filter((project) =>
+    matchesFilter(project, activeFilter)
+  );
+  const featuredProjects = filteredProjects.filter((p) => p.featured);
+  const compactProjects = filteredProjects.filter((p) => !p.featured);
+
+  return (
+    <div className="min-h-screen bg-[var(--ground)] text-[var(--ink)] pt-[88px] pb-20">
+      <div className="dossier-container">
+        {/* Header band */}
+        <header className="pb-10 border-b border-[var(--line)] flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="max-w-[66ch]">
+            <p className="dossier-mono-label text-[var(--copper)]">WORK / 2026</p>
+            <h1 className="dossier-display mt-4 text-[40px] sm:text-[54px] lg:text-[68px] leading-[1.03] font-semibold text-[var(--ink)]">
+              Twelve systems. Four of them mine.
+            </h1>
+            <p className="mt-5 text-[17px] leading-[1.65] text-[var(--ink-70)] max-w-[58ch]">
+              Enterprise architecture, agent tooling and AgriTech prototypes — live,
+              shipped, or both.
+            </p>
+          </div>
+
+          <p className="dossier-mono-label tabular-nums text-[var(--ink-50)] shrink-0">
+            {projects.length} projects · {liveCount} live · {repoCount} repos
           </p>
-        </motion.div>
+        </header>
 
-        {/* Spotlight Project */}
-        {spotlightProject && (
-          <motion.article
-            className="relative mb-14 bg-white/90 backdrop-blur-sm rounded-2xl border border-slate-200 overflow-hidden hover:border-tech-blue-300 hover:shadow-xl hover:shadow-tech-blue-100/50 transition-colors"
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.15 }}
-          >
-            <div className="grid lg:grid-cols-[1.15fr_1fr]">
-              {/* Cover art */}
-              <div className="relative aspect-[1200/630] lg:aspect-auto lg:min-h-[380px] bg-[#120d1a]">
-                {spotlightProject.image && (
-                  <Image
-                    src={spotlightProject.image}
-                    alt={`${spotlightProject.title} cover art`}
-                    fill
-                    priority
-                    sizes="(min-width: 1024px) 55vw, 100vw"
-                    className="object-contain"
-                  />
-                )}
-                {/* Blend the dark cover into the card edge */}
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/50 via-transparent to-transparent lg:bg-gradient-to-r lg:from-transparent lg:to-slate-950/20" />
-                <div className="absolute inset-0 ring-1 ring-inset ring-white/10" />
-
-                {/* Live link over the art */}
-                {spotlightProject.liveUrl && (
-                  <a
-                    href={spotlightProject.liveUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`Play ${spotlightProject.title}`}
-                    className="group/cover absolute inset-0 z-10 flex items-center justify-center bg-slate-950/0 hover:bg-slate-950/35 transition-colors"
-                  >
-                    <span className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white/95 text-slate-900 text-sm font-semibold shadow-lg opacity-0 translate-y-2 hover:translate-y-0 transition-all group-hover/cover:opacity-100 group-hover/cover:translate-y-0">
-                      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M8 5v14l11-7z" />
-                      </svg>
-                      Play now
-                    </span>
-                  </a>
-                )}
-              </div>
-
-              {/* Details */}
-              <div className="relative flex flex-col p-6 sm:p-8 lg:p-10">
-                <div className="flex items-center gap-2 mb-4">
-                  <span className="relative flex h-2 w-2">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-                  </span>
-                  <span className="text-xs font-semibold tracking-[0.2em] uppercase text-tech-blue-600">
-                    Latest Build
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-medium">
-                    Live
-                  </span>
-                </div>
-
-                <h2 className="text-2xl sm:text-3xl font-bold text-slate-800 mb-1">
-                  {spotlightProject.title}
-                </h2>
-                {spotlightProject.tagline && (
-                  <p className="text-base text-tech-blue-600 italic mb-4">
-                    {spotlightProject.tagline}
-                  </p>
-                )}
-
-                <p className="text-slate-600 mb-5">
-                  {spotlightProject.description}
-                </p>
-
-                {/* Technologies */}
-                <div className="flex flex-wrap gap-2 mb-6">
-                  {spotlightProject.technologies.map((tech) => (
-                    <span
-                      key={tech}
-                      className="px-2 py-1 rounded text-xs bg-slate-100 text-slate-600 border border-slate-200"
-                    >
-                      {tech}
-                    </span>
-                  ))}
-                </div>
-
-                {/* Stats */}
-                {spotlightProject.highlights && spotlightProject.highlights.length > 0 && (
-                  <div className="grid grid-cols-3 gap-2 mb-7">
-                    {spotlightProject.highlights.map((highlight) => (
-                      <div
-                        key={highlight.label}
-                        className="rounded-xl bg-slate-50 border border-slate-200 px-3 py-2"
-                      >
-                        <p className="text-lg font-bold text-tech-blue-600 leading-tight">
-                          {highlight.value}
-                        </p>
-                        <p className="text-[11px] text-slate-500 leading-tight">
-                          {highlight.label}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Actions */}
-                <div className="flex flex-wrap gap-2 mt-auto">
-                  {spotlightProject.liveUrl && (
-                    <a
-                      href={spotlightProject.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-gradient-to-r from-tech-blue-500 to-emerald-500 text-white text-sm font-semibold shadow-md shadow-tech-blue-500/20 hover:shadow-lg hover:shadow-emerald-500/30 transition-shadow"
-                    >
-                      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M8 5v14l11-7z" />
-                      </svg>
-                      Play the game
-                    </a>
-                  )}
-                  {spotlightProject.githubUrl && (
-                    <a
-                      href={spotlightProject.githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors text-sm font-medium"
-                    >
-                      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                        <path d="M12 .5a12 12 0 0 0-3.79 23.4c.6.11.82-.26.82-.58v-2.03c-3.34.73-4.04-1.61-4.04-1.61-.55-1.39-1.34-1.76-1.34-1.76-1.09-.75.08-.74.08-.74 1.2.09 1.84 1.24 1.84 1.24 1.07 1.83 2.81 1.3 3.5 1 .11-.78.42-1.3.76-1.6-2.67-.3-5.47-1.33-5.47-5.93 0-1.31.47-2.38 1.24-3.22-.13-.3-.54-1.52.12-3.18 0 0 1.01-.32 3.3 1.23a11.5 11.5 0 0 1 6 0c2.29-1.55 3.3-1.23 3.3-1.23.66 1.66.25 2.88.12 3.18.77.84 1.24 1.91 1.24 3.22 0 4.61-2.8 5.62-5.48 5.92.43.37.81 1.1.81 2.22v3.29c0 .32.22.7.83.58A12 12 0 0 0 12 .5Z" />
-                      </svg>
-                      View source
-                    </a>
-                  )}
-                </div>
-              </div>
-            </div>
-          </motion.article>
-        )}
-
-        {/* Category Filter */}
-        <motion.div
-          className="flex flex-wrap justify-center gap-3 mb-12"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.3 }}
+        {/* Filter chips */}
+        <div
+          role="group"
+          aria-label="Filter projects by category"
+          className="mt-8 flex flex-wrap items-center gap-6 border-b border-[var(--line)] pb-4"
         >
-          {['All', 'IT', 'Agriculture', 'Hybrid'].map((cat) => (
-            <button
-              key={cat}
-              onClick={() => setSelectedCategory(cat.toLowerCase())}
-              className={`px-6 py-2 rounded-full backdrop-blur-sm transition-all border shadow-sm ${
-                selectedCategory === cat.toLowerCase()
-                  ? 'bg-tech-blue-500 text-white border-tech-blue-600 shadow-tech-blue-200'
-                  : 'bg-white/80 text-slate-600 hover:text-tech-blue-600 hover:bg-tech-blue-50 border-slate-200 hover:border-tech-blue-300'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </motion.div>
-
-        {/* Projects Grid */}
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {filteredProjects.map((project) => (
-            <motion.div
-              key={project.id}
-              className="group relative bg-white/90 backdrop-blur-sm rounded-2xl p-6 border border-slate-200 hover:border-tech-blue-300 hover:shadow-xl hover:shadow-tech-blue-100/50"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: 0.5, ease: "easeOut" }}
-              whileHover={{ y: -5, transition: { duration: 0.2 } }}
-            >
-              {/* Featured Badge */}
-              {project.featured && (
-                <div className="absolute -top-2 -right-2 px-3 py-1 rounded-full bg-gradient-to-r from-tech-blue-500 to-emerald-500 text-xs font-semibold text-white shadow-lg">
-                  Featured
-                </div>
-              )}
-
-              {/* Category Badge */}
-              <div
-                className={`inline-flex px-3 py-1 rounded-full text-xs font-medium mb-4 ${categoryStyles[project.category]}`}
+          {FILTER_OPTIONS.map((option, idx) => {
+            const isActive = activeFilter === option.key;
+            return (
+              <button
+                key={option.key}
+                ref={(el) => {
+                  chipRefs.current[idx] = el;
+                }}
+                type="button"
+                aria-pressed={isActive}
+                onClick={() => selectFilter(option.key)}
+                onKeyDown={(e) => handleChipKeyDown(e, idx)}
+                className={`relative pb-2 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--ground)] ${
+                  isActive
+                    ? 'text-[var(--copper)]'
+                    : 'text-[var(--ink-70)] hover:text-[var(--ink)]'
+                }`}
               >
-                {categoryLabels[project.category]}
-              </div>
+                {option.label}
+                <span
+                  aria-hidden="true"
+                  className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[var(--copper)] transition-transform duration-200 origin-left ${
+                    isActive ? 'scale-x-100' : 'scale-x-0'
+                  }`}
+                />
+              </button>
+            );
+          })}
+        </div>
 
-              <h3 className="text-xl font-semibold text-slate-800 mb-2 group-hover:text-tech-blue-600 transition-colors">
-                {project.title}
-              </h3>
-
-              <p className="text-slate-600 mb-4">{project.description}</p>
-
-              {/* Technologies */}
-              <div className="flex flex-wrap gap-2 mb-4">
-                {project.technologies.map((tech) => (
-                  <span
-                    key={tech}
-                    className="px-2 py-1 rounded text-xs bg-slate-100 text-slate-600 border border-slate-200"
+        {/* Projects grid */}
+        {filteredProjects.length === 0 ? (
+          <div className="py-20 border-b border-[var(--line)]">
+            <p className="dossier-mono-label text-[var(--ink-50)]">
+              Nothing in this category yet.
+            </p>
+          </div>
+        ) : (
+          <div className="mt-12 space-y-14">
+            {featuredProjects.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-x-6 gap-y-12">
+                {featuredProjects.map((project) => (
+                  <article
+                    key={project.title}
+                    className="group md:col-span-6 border-t border-[var(--line)] pt-5 transition-all duration-200 hover:-translate-y-[2px] hover:border-[var(--copper)] flex flex-col justify-between"
                   >
-                    {tech}
-                  </span>
+                    <div>
+                      <div className="flex items-center justify-between gap-4 dossier-mono-label text-[var(--ink-50)]">
+                        <span className="inline-flex items-center gap-2">
+                          <span
+                            aria-hidden="true"
+                            className={`w-1.5 h-1.5 rounded-full ${getCategoryDotColor(project.category)}`}
+                          />
+                          <span>{project.category}</span>
+                        </span>
+                        <span className="tabular-nums">{project.year}</span>
+                      </div>
+
+                      <div className="mt-4">
+                        <FeaturedCover project={project} />
+                      </div>
+
+                      <h2 className="mt-5 text-[24px] leading-[1.2] font-medium tracking-[-0.02em] text-[var(--ink)]">
+                        {project.title}
+                      </h2>
+
+                      <p className="mt-2 text-[15px] leading-[1.6] text-[var(--ink-70)]">
+                        {project.blurb}
+                      </p>
+                    </div>
+
+                    <div className="mt-5">
+                      <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-50)] truncate">
+                        {project.tech.join(' · ')}
+                      </p>
+                      <ProjectLinks project={project} />
+                    </div>
+                  </article>
                 ))}
               </div>
+            )}
 
-              {/* Links */}
-              {(project.blogSlug || project.githubUrl || project.liveUrl) && (
-                <div className="flex gap-2 mt-4 pt-4 border-t border-slate-200">
-                  {project.blogSlug && (
-                    <a
-                      href={`/blog/${project.blogSlug}`}
-                      className="flex-1 text-center px-3 py-2 rounded-lg bg-tech-blue-50 text-tech-blue-700 hover:bg-tech-blue-100 transition-colors text-sm font-medium"
-                    >
-                      📖 Read More
-                    </a>
-                  )}
-                  {project.liveUrl && (
-                    <a
-                      href={project.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 text-center px-3 py-2 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors text-sm font-medium"
-                    >
-                      ▶ Live
-                    </a>
-                  )}
-                  {project.githubUrl && (
-                    <a
-                      href={project.githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex-1 text-center px-3 py-2 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 transition-colors text-sm font-medium"
-                    >
-                      💻 GitHub
-                    </a>
-                  )}
-                </div>
-              )}
-            </motion.div>
-          ))}
+            {compactProjects.length > 0 && (
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-x-6 gap-y-10">
+                {compactProjects.map((project) => (
+                  <article
+                    key={project.title}
+                    className="group md:col-span-6 lg:col-span-3 border-t border-[var(--line)] pt-5 transition-all duration-200 hover:-translate-y-[2px] hover:border-[var(--copper)] flex flex-col justify-between"
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-3 dossier-mono-label text-[var(--ink-50)]">
+                        <span className="inline-flex items-center gap-2 min-w-0 truncate">
+                          <span
+                            aria-hidden="true"
+                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${getCategoryDotColor(project.category)}`}
+                          />
+                          <span className="truncate">{project.category}</span>
+                        </span>
+                        <span className="tabular-nums shrink-0">{project.year}</span>
+                      </div>
+
+                      <h2 className="mt-3.5 text-[20px] leading-[1.25] font-medium tracking-[-0.015em] text-[var(--ink)]">
+                        {project.title}
+                      </h2>
+
+                      <p className="mt-2 text-[13px] leading-[1.55] text-[var(--ink-70)] line-clamp-2">
+                        {project.blurb}
+                      </p>
+                    </div>
+
+                    <div className="mt-4">
+                      <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-50)] truncate">
+                        {project.tech.join(' · ')}
+                      </p>
+                      <ProjectLinks project={project} />
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* End strip linking to /journey */}
+        <div className="mt-16 pt-8 border-t border-[var(--line)] flex items-center justify-between gap-4">
+          <span className="dossier-mono-label text-[var(--ink-50)]">
+            CHRONOLOGY / SEVEN TURNS
+          </span>
+          <Link
+            href="/journey"
+            className="group inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink)] hover:text-[var(--copper)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--ground)]"
+          >
+            <span>Where this came from</span>
+            <span
+              aria-hidden="true"
+              className="inline-block transition-transform duration-200 group-hover:translate-x-1"
+            >
+              →
+            </span>
+          </Link>
         </div>
       </div>
     </div>
