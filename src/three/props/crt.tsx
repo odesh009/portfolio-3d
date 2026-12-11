@@ -10,44 +10,42 @@ export interface CrtProps {
   accent?: string;
 }
 
-export function Crt({ position, rotation, accent = PROP_TOKENS.graphiteCool }: CrtProps) {
-  // 0.35m wide boxy beige/graphite CRT monitor
-  const parts = useMemo<ColoredGeometryPart[]>(
-    () => [
-      // Swivel base
-      {
-        geometry: rbox(0.24, 0.03, 0.24, 0.006),
-        color: PROP_TOKENS.chassis,
-        position: [0, 0.015, 0],
-      },
-      // Front housing
-      {
-        geometry: rbox(0.35, 0.31, 0.24, 0.014),
-        color: PROP_TOKENS.cream,
-        position: [0, 0.185, 0.04],
-      },
-      // Rear cathode tube taper
-      {
-        geometry: rbox(0.25, 0.22, 0.16, 0.012),
-        color: PROP_TOKENS.graphite,
-        position: [0, 0.185, -0.14],
-      },
-      // Dark screen bezel
-      {
-        geometry: rbox(0.30, 0.24, 0.02, 0.008),
-        color: PROP_TOKENS.surface,
-        position: [0, 0.195, 0.155],
-      },
-      // Power LED + button
-      {
-        geometry: rbox(0.014, 0.012, 0.01, 0.002),
-        color: PROP_TOKENS.green,
-        position: [0.115, 0.052, 0.162],
-      },
-    ],
-    []
-  );
+export function getCrtParts(): ColoredGeometryPart[] {
+  return [
+    // Swivel base
+    {
+      geometry: rbox(0.24, 0.03, 0.24, 0.006),
+      color: PROP_TOKENS.chassis,
+      position: [0, 0.015, 0],
+    },
+    // Front housing
+    {
+      geometry: rbox(0.35, 0.31, 0.24, 0.014),
+      color: PROP_TOKENS.cream,
+      position: [0, 0.185, 0.04],
+    },
+    // Rear cathode tube taper
+    {
+      geometry: rbox(0.25, 0.22, 0.16, 0.012),
+      color: PROP_TOKENS.graphite,
+      position: [0, 0.185, -0.14],
+    },
+    // Dark screen bezel
+    {
+      geometry: rbox(0.30, 0.24, 0.02, 0.008),
+      color: PROP_TOKENS.surface,
+      position: [0, 0.195, 0.155],
+    },
+    // Power LED + button
+    {
+      geometry: rbox(0.014, 0.012, 0.01, 0.002),
+      color: PROP_TOKENS.green,
+      position: [0.115, 0.052, 0.162],
+    },
+  ];
+}
 
+export function CrtScreen({ position, rotation, accent = PROP_TOKENS.graphiteCool }: CrtProps) {
   const screenTex = useMemo(
     () =>
       createCanvasTexture(256, 192, (ctx, w, h) => {
@@ -78,7 +76,6 @@ export function Crt({ position, rotation, accent = PROP_TOKENS.graphiteCool }: C
 
   return (
     <group position={position} rotation={rotation}>
-      <MergedPartsMesh parts={parts} roughness={0.5} metalness={0.12} />
       <mesh position={[0, 0.195, 0.167]}>
         <planeGeometry args={[0.26, 0.20]} />
         <meshStandardMaterial
@@ -89,6 +86,17 @@ export function Crt({ position, rotation, accent = PROP_TOKENS.graphiteCool }: C
           roughness={0.2}
         />
       </mesh>
+    </group>
+  );
+}
+
+export function Crt({ position, rotation, accent = PROP_TOKENS.graphiteCool }: CrtProps) {
+  const parts = useMemo(() => getCrtParts(), []);
+
+  return (
+    <group position={position} rotation={rotation}>
+      <MergedPartsMesh parts={parts} roughness={0.5} metalness={0.12} />
+      <CrtScreen accent={accent} />
     </group>
   );
 }

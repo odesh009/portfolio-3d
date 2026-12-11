@@ -9,44 +9,43 @@ export interface DualMonitorsProps {
   rotation?: [number, number, number];
 }
 
-export function DualMonitors({ position, rotation }: DualMonitorsProps) {
-  const parts = useMemo<ColoredGeometryPart[]>(
-    () => [
-      // Heavy desk clamp base + VESA pole
-      {
-        geometry: rbox(0.18, 0.022, 0.14, 0.005),
-        color: PROP_TOKENS.chassis,
-        position: [0, 0.011, -0.06],
-      },
-      {
-        geometry: rbox(0.044, 0.34, 0.044, 0.006),
-        color: PROP_TOKENS.chassisLight,
-        position: [0, 0.18, -0.06],
-      },
-      // Dual articulating arms
-      {
-        geometry: rbox(0.56, 0.028, 0.03, 0.004),
-        color: PROP_TOKENS.metal,
-        position: [0, 0.29, -0.03],
-      },
-      // Left monitor chassis
-      {
-        geometry: rbox(0.54, 0.33, 0.024, 0.006),
-        color: PROP_TOKENS.surface,
-        position: [-0.285, 0.30, 0.02],
-        rotation: [0, 0.16, 0],
-      },
-      // Right monitor chassis
-      {
-        geometry: rbox(0.54, 0.33, 0.024, 0.006),
-        color: PROP_TOKENS.surface,
-        position: [0.285, 0.30, 0.02],
-        rotation: [0, -0.16, 0],
-      },
-    ],
-    []
-  );
+export function getDualMonitorsParts(): ColoredGeometryPart[] {
+  return [
+    // Heavy desk clamp base + VESA pole
+    {
+      geometry: rbox(0.18, 0.022, 0.14, 0.005),
+      color: PROP_TOKENS.chassis,
+      position: [0, 0.011, -0.06],
+    },
+    {
+      geometry: rbox(0.044, 0.34, 0.044, 0.006),
+      color: PROP_TOKENS.chassisLight,
+      position: [0, 0.18, -0.06],
+    },
+    // Dual articulating arms
+    {
+      geometry: rbox(0.56, 0.028, 0.03, 0.004),
+      color: PROP_TOKENS.metal,
+      position: [0, 0.29, -0.03],
+    },
+    // Left monitor chassis
+    {
+      geometry: rbox(0.54, 0.33, 0.024, 0.006),
+      color: PROP_TOKENS.surface,
+      position: [-0.285, 0.30, 0.02],
+      rotation: [0, 0.16, 0],
+    },
+    // Right monitor chassis
+    {
+      geometry: rbox(0.54, 0.33, 0.024, 0.006),
+      color: PROP_TOKENS.surface,
+      position: [0.285, 0.30, 0.02],
+      rotation: [0, -0.16, 0],
+    },
+  ];
+}
 
+export function DualMonitorScreens({ position, rotation }: DualMonitorsProps) {
   const leftTex = useMemo(
     () =>
       createCanvasTexture(512, 320, (ctx, w, h) => {
@@ -108,7 +107,6 @@ export function DualMonitors({ position, rotation }: DualMonitorsProps) {
 
   return (
     <group position={position} rotation={rotation}>
-      <MergedPartsMesh parts={parts} roughness={0.45} metalness={0.25} />
       <mesh position={[-0.283, 0.30, 0.034]} rotation={[0, 0.16, 0]}>
         <planeGeometry args={[0.50, 0.29]} />
         <meshStandardMaterial map={leftTex} emissiveMap={leftTex} emissive="#FFFFFF" emissiveIntensity={0.6} roughness={0.2} />
@@ -117,6 +115,17 @@ export function DualMonitors({ position, rotation }: DualMonitorsProps) {
         <planeGeometry args={[0.50, 0.29]} />
         <meshStandardMaterial map={rightTex} emissiveMap={rightTex} emissive="#FFFFFF" emissiveIntensity={0.6} roughness={0.2} />
       </mesh>
+    </group>
+  );
+}
+
+export function DualMonitors({ position, rotation }: DualMonitorsProps) {
+  const parts = useMemo(() => getDualMonitorsParts(), []);
+
+  return (
+    <group position={position} rotation={rotation}>
+      <MergedPartsMesh parts={parts} roughness={0.45} metalness={0.25} />
+      <DualMonitorScreens />
     </group>
   );
 }

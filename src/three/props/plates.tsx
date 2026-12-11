@@ -9,40 +9,39 @@ export interface PlatesProps {
   rotation?: [number, number, number];
 }
 
-export function Plates({ position, rotation }: PlatesProps) {
-  const parts = useMemo<ColoredGeometryPart[]>(
-    () => [
-      // Salesforce plate backing & pedestal
-      {
-        geometry: rbox(0.62, 0.38, 0.026, 0.006),
-        color: PROP_TOKENS.surface2,
-        position: [-0.40, 0.36, 0.12],
-        rotation: [0, 0.18, 0],
-      },
-      // AWS stack plate backing
-      {
-        geometry: rbox(0.62, 0.38, 0.026, 0.006),
-        color: PROP_TOKENS.surface2,
-        position: [0.40, 0.36, 0.12],
-        rotation: [0, -0.18, 0],
-      },
-      // Base connectors
-      {
-        geometry: rbox(0.18, 0.18, 0.06, 0.004),
-        color: PROP_TOKENS.chassis,
-        position: [-0.40, 0.09, 0.12],
-        rotation: [0, 0.18, 0],
-      },
-      {
-        geometry: rbox(0.18, 0.18, 0.06, 0.004),
-        color: PROP_TOKENS.chassis,
-        position: [0.40, 0.09, 0.12],
-        rotation: [0, -0.18, 0],
-      },
-    ],
-    []
-  );
+export function getPlatesParts(): ColoredGeometryPart[] {
+  return [
+    // Salesforce plate backing & pedestal
+    {
+      geometry: rbox(0.62, 0.38, 0.026, 0.006),
+      color: PROP_TOKENS.surface2,
+      position: [-0.40, 0.36, 0.12],
+      rotation: [0, 0.18, 0],
+    },
+    // AWS stack plate backing
+    {
+      geometry: rbox(0.62, 0.38, 0.026, 0.006),
+      color: PROP_TOKENS.surface2,
+      position: [0.40, 0.36, 0.12],
+      rotation: [0, -0.18, 0],
+    },
+    // Base connectors
+    {
+      geometry: rbox(0.18, 0.18, 0.06, 0.004),
+      color: PROP_TOKENS.chassis,
+      position: [-0.40, 0.09, 0.12],
+      rotation: [0, 0.18, 0],
+    },
+    {
+      geometry: rbox(0.18, 0.18, 0.06, 0.004),
+      color: PROP_TOKENS.chassis,
+      position: [0.40, 0.09, 0.12],
+      rotation: [0, -0.18, 0],
+    },
+  ];
+}
 
+export function PlatesScreens({ position, rotation }: PlatesProps) {
   const sfTex = useMemo(
     () =>
       createCanvasTexture(384, 240, (ctx, w, h) => {
@@ -95,7 +94,6 @@ export function Plates({ position, rotation }: PlatesProps) {
 
   return (
     <group position={position} rotation={rotation}>
-      <MergedPartsMesh parts={parts} roughness={0.4} metalness={0.35} />
       <mesh position={[-0.397, 0.36, 0.135]} rotation={[0, 0.18, 0]}>
         <planeGeometry args={[0.57, 0.34]} />
         <meshStandardMaterial map={sfTex} emissiveMap={sfTex} emissive="#FFFFFF" emissiveIntensity={0.55} roughness={0.22} />
@@ -104,6 +102,17 @@ export function Plates({ position, rotation }: PlatesProps) {
         <planeGeometry args={[0.57, 0.34]} />
         <meshStandardMaterial map={awsTex} emissiveMap={awsTex} emissive="#FFFFFF" emissiveIntensity={0.55} roughness={0.22} />
       </mesh>
+    </group>
+  );
+}
+
+export function Plates({ position, rotation }: PlatesProps) {
+  const parts = useMemo(() => getPlatesParts(), []);
+
+  return (
+    <group position={position} rotation={rotation}>
+      <MergedPartsMesh parts={parts} roughness={0.4} metalness={0.35} />
+      <PlatesScreens />
     </group>
   );
 }

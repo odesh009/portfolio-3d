@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { ColoredGeometryPart } from '@/three/Studio/geometryHelpers';
 import { PROP_TOKENS, rbox } from './shared';
 
 export interface BooksProps {
@@ -24,6 +25,35 @@ const BOOK_PALETTE_JAVA = [
   PROP_TOKENS.paper,
   PROP_TOKENS.graphite,
 ];
+
+export function getBooksParts(variant: 'textbooks' | 'java' = 'textbooks'): ColoredGeometryPart[] {
+  const count = variant === 'textbooks' ? 6 : 4;
+  const palette = variant === 'textbooks' ? BOOK_PALETTE_SCHOOL : BOOK_PALETTE_JAVA;
+  const out: ColoredGeometryPart[] = [];
+
+  for (let i = 0; i < count; i++) {
+    const color = palette[i % palette.length];
+    if (i < count - 2) {
+      const sX = 1 - i * 0.03;
+      const sZ = 1 - i * 0.02;
+      out.push({
+        geometry: rbox(0.22 * sX, 0.036, 0.16 * sZ, 0.004),
+        color,
+        position: [0, 0.018 + i * 0.037, 0],
+        rotation: [0, (i % 2 === 0 ? 0.06 : -0.08) * i, 0],
+      });
+    } else {
+      const idx = i - (count - 2);
+      out.push({
+        geometry: rbox(0.22, 0.036, 0.16, 0.004),
+        color,
+        position: [0.15 + idx * 0.044, 0.11, 0],
+        rotation: [0, 0, Math.PI / 2 - 0.12],
+      });
+    }
+  }
+  return out;
+}
 
 export function Books({ position, rotation, variant = 'textbooks' }: BooksProps) {
   const meshRef = useRef<THREE.InstancedMesh>(null);

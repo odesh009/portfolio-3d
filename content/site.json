@@ -15,6 +15,7 @@
     "deck": "Eleven and a half years of enterprise architecture: Salesforce platforms, cloud migrations, integrations with consequences. Now I build agent systems that survive contact with production, and point the same machinery at soil.",
     "primary": { "label": "See the work", "href": "/projects" },
     "secondary": { "label": "The journey", "href": "/journey" },
+    "figure": { "label": "FIG. 01 — the desk, 2026", "spec": "2 × 27\" · mech keyboard · 1 monitor arm · 1 plant" },
     "numbers": [
       { "value": "11.5", "unit": "years", "label": "shipping in production" },
       { "value": "13", "unit": "certs", "label": "Salesforce certifications" },
@@ -25,6 +26,8 @@
   "now": {
     "title": "Now",
     "kicker": "UPDATED DECEMBER 2026",
+    "portraitCutout": "/images/portrait/om-2026-cut.webp",
+    "portraitCaption": "PUNE, 2026",
     "body": "Associate Specialist at Synechron, leading CRM modernisation architecture for a financial-services client. Outside office hours: an agent stack of my own, two MCP servers, a live word game, and a greenhouse tray on the bench.",
     "status": [
       { "key": "AT", "value": "Synechron · Salesforce architecture" },
@@ -125,7 +128,9 @@
         "title": "Modern farming",
         "body": "Terrace beds, a small greenhouse and a soil probe in a tray of chillies. The hobby that became the AgriTech work: a plant is the cheapest feedback loop in engineering, and it does not care about your roadmap.",
         "detail": "Sensors in soil, decisions on a phone",
-        "images": [],
+        "images": [
+          { "src": "/hobbies/farming.jpg", "caption": "terrace beds, probe in the soil" }
+        ],
         "list": ["soil moisture sensing", "weather-driven irrigation", "hydroponic greens", "multispectral drone passes"]
       },
       {
@@ -134,7 +139,9 @@
         "title": "Video games",
         "body": "Strategy over reflexes. The good ones are systems you can learn, break and optimise — a build order is a design constraint with a nicer name.",
         "detail": "BGMI, most evenings",
-        "images": [],
+        "images": [
+          { "src": "/hobbies/games.jpg", "caption": "the desk after hours" }
+        ],
         "list": ["Counter-Strike — the one that started it", "FIFA — always a season on the go", "GTA — for the driving, honestly", "BGMI — playing now"]
       },
       {
@@ -146,6 +153,32 @@
         "images": [],
         "list": ["Sinhagad — the easy one, still worth it", "Rajmachi — monsoon, leeches, worth it", "Kalsubai — highest in Maharashtra", "Andharban — the descent through the valley"]
       }
+    ]
+  },
+  "credentials": {
+    "title": "The record",
+    "kicker": "CERTS, ROLES AND OTHER PROOF",
+    "lead": "Thirteen Salesforce certifications from Administrator to Application Architect, and eleven and a half years of systems that had to stay up.",
+    "tiles": [
+      { "value": "13", "label": "Salesforce certifications", "detail": "twelve named below", "action": "open:certifications" },
+      { "value": "11.5", "label": "years in production", "detail": "hardware → code → cloud → agents", "action": "open:roles" },
+      { "value": "2", "label": "CloudSense certifications", "detail": "CS400 Foundations · CS401 Platform", "action": "open:certifications" },
+      { "value": "10+", "label": "enterprise systems", "detail": "MuleSoft, REST, OAuth2, events", "action": "open:roles" }
+    ],
+    "certs": [
+      { "group": "platform", "items": ["Administrator", "Platform App Builder", "Platform Developer I", "Platform Developer II", "JavaScript Developer I"] },
+      { "group": "cloud", "items": ["Sales Cloud Consultant", "Service Cloud Consultant", "CPQ Specialist"] },
+      { "group": "architecture", "items": ["Data Architect", "Sharing & Visibility Architect", "Application Architect"] },
+      { "group": "ai", "items": ["AI Associate"] },
+      { "group": "other", "items": ["CloudSense CS400 Foundations", "CloudSense CS401 Platform"] }
+    ],
+    "note": "Twelve Salesforce certifications are named here; a thirteenth is held from the AI track. Add its exact name in content/site.json when convenient.",
+    "roles": [
+      { "period": "2025 —", "role": "Associate Specialist", "org": "Synechron", "note": "CRM modernisation architecture for a financial-services client" },
+      { "period": "2024 — 2025", "role": "Technical lead", "org": "CloudSense", "note": "agents in Agentforce, basket journey automation, utility bridges" },
+      { "period": "2019 — 2024", "role": "Senior consultant", "org": "Accenture", "note": "survey asset reused across ten projects, 500+ hours returned" },
+      { "period": "2015 — 2019", "role": "Consultant / on-site delivery", "org": "Infosys, Melbourne", "note": "enterprise delivery, translation between teams" },
+      { "period": "2009 — 2015", "role": "Hardware, networking, then Java", "org": "Pune", "note": "the layer underneath everything else" }
     ]
   },
   "recommendations": {

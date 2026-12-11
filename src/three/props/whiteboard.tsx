@@ -12,42 +12,41 @@ export interface WhiteboardProps {
   height?: number;
 }
 
-export function Whiteboard({
+export function getWhiteboardParts(width = 1.35, height = 0.85): ColoredGeometryPart[] {
+  return [
+    // Aluminum outer frame
+    {
+      geometry: rbox(width + 0.06, height + 0.06, 0.032, 0.006),
+      color: PROP_TOKENS.chassisLight,
+      position: [0, 0, -0.016],
+    },
+    // Marker tray along bottom
+    {
+      geometry: rbox(width * 0.55, 0.024, 0.055, 0.004),
+      color: PROP_TOKENS.metal,
+      position: [0, -height * 0.5 - 0.018, 0.02],
+    },
+    // Copper + graphite markers
+    {
+      geometry: rbox(0.11, 0.014, 0.014, 0.004),
+      color: PROP_TOKENS.copper,
+      position: [-0.09, -height * 0.5 + 0.002, 0.032],
+    },
+    {
+      geometry: rbox(0.11, 0.014, 0.014, 0.004),
+      color: PROP_TOKENS.ground,
+      position: [0.06, -height * 0.5 + 0.002, 0.032],
+    },
+  ];
+}
+
+export function WhiteboardSurface({
   position,
   rotation,
   variant = 'subnet',
   width = 1.35,
   height = 0.85,
 }: WhiteboardProps) {
-  const parts = useMemo<ColoredGeometryPart[]>(
-    () => [
-      // Aluminum outer frame
-      {
-        geometry: rbox(width + 0.06, height + 0.06, 0.032, 0.006),
-        color: PROP_TOKENS.chassisLight,
-        position: [0, 0, -0.016],
-      },
-      // Marker tray along bottom
-      {
-        geometry: rbox(width * 0.55, 0.024, 0.055, 0.004),
-        color: PROP_TOKENS.metal,
-        position: [0, -height * 0.5 - 0.018, 0.02],
-      },
-      // Copper + graphite markers
-      {
-        geometry: rbox(0.11, 0.014, 0.014, 0.004),
-        color: PROP_TOKENS.copper,
-        position: [-0.09, -height * 0.5 + 0.002, 0.032],
-      },
-      {
-        geometry: rbox(0.11, 0.014, 0.014, 0.004),
-        color: PROP_TOKENS.ground,
-        position: [0.06, -height * 0.5 + 0.002, 0.032],
-      },
-    ],
-    [width, height]
-  );
-
   const boardTex = useMemo(
     () =>
       createCanvasTexture(512, 320, (ctx, w, h) => {
@@ -107,11 +106,27 @@ export function Whiteboard({
 
   return (
     <group position={position} rotation={rotation}>
-      <MergedPartsMesh parts={parts} roughness={0.48} metalness={0.28} />
       <mesh position={[0, 0, 0.002]}>
         <planeGeometry args={[width, height]} />
         <meshStandardMaterial map={boardTex} roughness={0.35} metalness={0.04} />
       </mesh>
+    </group>
+  );
+}
+
+export function Whiteboard({
+  position,
+  rotation,
+  variant = 'subnet',
+  width = 1.35,
+  height = 0.85,
+}: WhiteboardProps) {
+  const parts = useMemo(() => getWhiteboardParts(width, height), [width, height]);
+
+  return (
+    <group position={position} rotation={rotation}>
+      <MergedPartsMesh parts={parts} roughness={0.48} metalness={0.28} />
+      <WhiteboardSurface variant={variant} width={width} height={height} />
     </group>
   );
 }

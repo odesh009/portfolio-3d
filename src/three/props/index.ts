@@ -36,3 +36,5 @@ export * from './greenhouseFrame';
 export * from './seedlingTray';
 export * from './drone';
 export * from './weatherMast';
+export * from './lifeProps';
+export * from './growRoom';

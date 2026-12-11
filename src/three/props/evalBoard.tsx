@@ -9,23 +9,22 @@ export interface EvalBoardProps {
   rotation?: [number, number, number];
 }
 
-export function EvalBoard({ position, rotation }: EvalBoardProps) {
-  const parts = useMemo<ColoredGeometryPart[]>(
-    () => [
-      {
-        geometry: rbox(0.76, 0.56, 0.028, 0.006),
-        color: PROP_TOKENS.chassis,
-        position: [0, 0, -0.014],
-      },
-      {
-        geometry: rbox(0.76, 0.018, 0.036, 0.003),
-        color: PROP_TOKENS.green,
-        position: [0, 0.28, -0.012],
-      },
-    ],
-    []
-  );
+export function getEvalBoardParts(): ColoredGeometryPart[] {
+  return [
+    {
+      geometry: rbox(0.76, 0.56, 0.028, 0.006),
+      color: PROP_TOKENS.chassis,
+      position: [0, 0, -0.014],
+    },
+    {
+      geometry: rbox(0.76, 0.018, 0.036, 0.003),
+      color: PROP_TOKENS.green,
+      position: [0, 0.28, -0.012],
+    },
+  ];
+}
 
+export function EvalBoardScreen({ position, rotation }: EvalBoardProps) {
   const evalTex = useMemo(
     () =>
       createCanvasTexture(384, 288, (ctx, w, h) => {
@@ -59,11 +58,21 @@ export function EvalBoard({ position, rotation }: EvalBoardProps) {
 
   return (
     <group position={position} rotation={rotation}>
-      <MergedPartsMesh parts={parts} roughness={0.48} metalness={0.25} />
       <mesh position={[0, 0, 0.002]}>
         <planeGeometry args={[0.72, 0.52]} />
         <meshStandardMaterial map={evalTex} emissiveMap={evalTex} emissive="#FFFFFF" emissiveIntensity={0.58} roughness={0.22} />
       </mesh>
+    </group>
+  );
+}
+
+export function EvalBoard({ position, rotation }: EvalBoardProps) {
+  const parts = useMemo(() => getEvalBoardParts(), []);
+
+  return (
+    <group position={position} rotation={rotation}>
+      <MergedPartsMesh parts={parts} roughness={0.48} metalness={0.25} />
+      <EvalBoardScreen />
     </group>
   );
 }
