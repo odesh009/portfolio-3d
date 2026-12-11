@@ -11,6 +11,7 @@
 
   /* Accents */
   --copper: #C97A46;
+  --copper-ink: #8A4A24;
   --copper-dim: rgba(201, 122, 70, 0.18);
   --green: #43D98B;
   --blue: #6B8CFF;
@@ -82,6 +83,10 @@
 
 .dossier-section {
   padding-block: var(--section-pad-y-mobile);
+}
+
+section[id] {
+  scroll-margin-top: 80px;
 }
 
 @media (min-width: 768px) {

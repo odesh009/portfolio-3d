@@ -16,6 +16,11 @@ export interface NowStatus {
   value: string;
 }
 
+export interface ArcStage {
+  label: string;
+  detail: string;
+}
+
 export interface MetricItem {
   value: string;
   label: string;
@@ -91,6 +96,13 @@ export interface SiteContent {
     kicker: string;
     body: string;
     status: NowStatus[];
+  };
+  arc: {
+    title: string;
+    kicker: string;
+    note: string;
+    stages: ArcStage[];
+    cta: SiteLink;
   };
   numbers: MetricItem[];
   work: {

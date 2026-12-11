@@ -2,6 +2,7 @@ import { siteContent } from '@/lib/siteContent';
 import { getAllPosts } from '@/lib/markdown';
 import { HeroSection } from '@/components/dossier/HeroSection';
 import { NowSection } from '@/components/dossier/NowSection';
+import { ArcSection } from '@/components/dossier/ArcSection';
 import { SelectedWorkSection } from '@/components/dossier/SelectedWorkSection';
 import { NumbersBand } from '@/components/dossier/NumbersBand';
 import { ProcessSection } from '@/components/dossier/ProcessSection';
@@ -46,6 +47,7 @@ export default function Home() {
       <div className="relative z-[2]">
         <HeroSection hero={siteContent.hero} />
         <NowSection now={siteContent.now} />
+        <ArcSection arc={siteContent.arc} />
         <SelectedWorkSection work={siteContent.work} />
         <NumbersBand numbers={siteContent.numbers} />
         <ProcessSection process={siteContent.process} />

@@ -291,6 +291,81 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
         position: [0.36, 0.712, -0.22],
         rotation: [0, -0.15, 0],
       },
+      // 12. Stack of two books (left-front)
+      ...transformParts(
+        [
+          // Bottom book cover + pages
+          {
+            geometry: new RoundedBoxGeometry(0.21, 0.032, 0.27, 1, 0.004),
+            color: DESK_TOKENS.chassis,
+            position: [0, 0.016, 0],
+          },
+          {
+            geometry: new THREE.BoxGeometry(0.195, 0.024, 0.256),
+            color: DESK_TOKENS.paper,
+            position: [0.006, 0.016, 0],
+          },
+          // Top book cover + pages (slightly offset and rotated)
+          {
+            geometry: new RoundedBoxGeometry(0.185, 0.026, 0.24, 1, 0.004),
+            color: DESK_TOKENS.copper,
+            position: [0.008, 0.045, -0.006],
+            rotation: [0, -0.14, 0],
+          },
+          {
+            geometry: new THREE.BoxGeometry(0.172, 0.019, 0.228),
+            color: DESK_TOKENS.paper,
+            position: [0.013, 0.045, -0.006],
+            rotation: [0, -0.14, 0],
+          },
+        ],
+        [-0.68, 0.688, 0.18],
+        0.16
+      ),
+      // 13. Small foreground-right ceramic plant pot + soil
+      ...transformParts(
+        [
+          {
+            geometry: new THREE.CylinderGeometry(0.064, 0.048, 0.095, 16),
+            color: DESK_TOKENS.paper,
+            position: [0, 0.0475, 0],
+          },
+          {
+            geometry: new THREE.CylinderGeometry(0.058, 0.058, 0.012, 16),
+            color: DESK_TOKENS.soil,
+            position: [0, 0.092, 0],
+          },
+        ],
+        [0.75, 0.688, -0.25]
+      ),
+      // 14. Ceramic coffee mug + coaster (front-right)
+      ...transformParts(
+        [
+          {
+            geometry: new THREE.CylinderGeometry(0.056, 0.056, 0.006, 16),
+            color: DESK_TOKENS.chassis,
+            position: [0, 0.003, 0],
+          },
+          {
+            geometry: new THREE.CylinderGeometry(0.044, 0.04, 0.092, 16),
+            color: DESK_TOKENS.paper,
+            position: [0, 0.052, 0],
+          },
+          {
+            geometry: new THREE.CylinderGeometry(0.038, 0.038, 0.006, 16),
+            color: DESK_TOKENS.soil,
+            position: [0, 0.094, 0],
+          },
+          {
+            geometry: new THREE.TorusGeometry(0.021, 0.006, 8, 16, Math.PI),
+            color: DESK_TOKENS.paper,
+            position: [0.042, 0.052, 0],
+            rotation: [0, 0, -Math.PI / 2],
+          },
+        ],
+        [0.44, 0.688, 0.33],
+        -0.35
+      ),
     ];
 
     return mergeColoredParts(parts);
@@ -348,16 +423,41 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
       { rotY: 0.8, tilt: 0.18, height: 0.22, bright: true },
     ];
 
-    const parts: ColoredGeometryPart[] = leafSpecs.map((leaf) => ({
-      geometry: new RoundedBoxGeometry(0.044, leaf.height, 0.01, 1, 0.004),
-      color: leaf.bright ? DESK_TOKENS.leafBright : DESK_TOKENS.leafDark,
-      position: [
-        -0.50 + Math.sin(leaf.rotY) * 0.032,
-        0.82 + leaf.height * 0.42,
-        -0.22 + Math.cos(leaf.rotY) * 0.032,
-      ],
-      rotation: [Math.cos(leaf.rotY) * leaf.tilt, leaf.rotY, -Math.sin(leaf.rotY) * leaf.tilt],
-    }));
+    const parts: ColoredGeometryPart[] = [
+      ...leafSpecs.map((leaf) => ({
+        geometry: new RoundedBoxGeometry(0.044, leaf.height, 0.01, 1, 0.004),
+        color: leaf.bright ? DESK_TOKENS.leafBright : DESK_TOKENS.leafDark,
+        position: [
+          -0.50 + Math.sin(leaf.rotY) * 0.032,
+          0.82 + leaf.height * 0.42,
+          -0.22 + Math.cos(leaf.rotY) * 0.032,
+        ] as [number, number, number],
+        rotation: [Math.cos(leaf.rotY) * leaf.tilt, leaf.rotY, -Math.sin(leaf.rotY) * leaf.tilt] as [
+          number,
+          number,
+          number,
+        ],
+      })),
+      // Small succulent leaves on right-back corner pot
+      ...leafSpecs.slice(0, 6).map((leaf, i) => {
+        const angle = (i / 6) * Math.PI * 2 + 0.3;
+        const h = 0.095 + (i % 2) * 0.025;
+        return {
+          geometry: new RoundedBoxGeometry(0.032, h, 0.009, 1, 0.003),
+          color: i % 2 === 0 ? DESK_TOKENS.leafBright : DESK_TOKENS.leafDark,
+          position: [
+            0.75 + Math.sin(angle) * 0.022,
+            0.785 + h * 0.38,
+            -0.25 + Math.cos(angle) * 0.022,
+          ] as [number, number, number],
+          rotation: [Math.cos(angle) * 0.55, angle, -Math.sin(angle) * 0.55] as [
+            number,
+            number,
+            number,
+          ],
+        };
+      }),
+    ];
 
     return mergeColoredParts(parts);
   }, []);
@@ -471,7 +571,7 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
             map={screenTex}
             emissiveMap={screenTex}
             emissive="#ffffff"
-            emissiveIntensity={0.42}
+            emissiveIntensity={0.78}
             roughness={0.22}
             metalness={0.05}
           />
@@ -574,10 +674,10 @@ export default function HeroDeskScene({
         alpha: true,
         powerPreference: 'high-performance',
         toneMapping: THREE.ACESFilmicToneMapping,
-        toneMappingExposure: 1.05,
+        toneMappingExposure: 1.32,
       }}
     >
-      <Environment resolution={64} frames={1} environmentIntensity={0.45}>
+      <Environment resolution={64} frames={1} environmentIntensity={0.62}>
         <Lightformer
           form="rect"
           intensity={1.6}
@@ -596,10 +696,10 @@ export default function HeroDeskScene({
         />
       </Environment>
 
-      <ambientLight color="#EDE8DF" intensity={0.65} />
-      <directionalLight position={[-3.2, 4.5, 3.0]} intensity={1.75} color="#FFE8D0" />
-      <directionalLight position={[3.6, 2.4, 1.6]} intensity={0.95} color="#C4D6FF" />
-      <directionalLight position={[2.2, 2.4, -2.8]} intensity={1.05} color="#E6B898" />
+      <ambientLight color="#EDE8DF" intensity={0.85} />
+      <directionalLight position={[-3.2, 4.5, 3.0]} intensity={2.4} color="#FFE8D0" />
+      <directionalLight position={[3.6, 2.4, 1.6]} intensity={1.1} color="#C4D6FF" />
+      <directionalLight position={[2.2, 2.4, -2.8]} intensity={1.4} color="#FFB375" />
 
       <HeroDeskCluster reducedMotion={reducedMotion} />
       <FirstFrameProbe onFirstFrame={onFirstFrame} onDrawCalls={onDrawCalls} />

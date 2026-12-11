@@ -32,7 +32,7 @@ export function ContactSection({ contact, meta }: ContactSectionProps) {
           <div className="mt-10">
             <a
               href={`mailto:${contact.email}`}
-              className="dossier-display inline-block text-[32px] sm:text-[48px] leading-[1.1] font-medium text-[#C97A46] hover:underline decoration-2 underline-offset-8 break-all transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B0C0E] focus-visible:ring-offset-4 focus-visible:ring-offset-[#F2EFE9]"
+              className="dossier-display inline-block max-w-full text-[clamp(1.5rem,6.5vw,3rem)] leading-[1.1] font-medium text-[var(--copper-ink)] hover:underline decoration-2 underline-offset-8 [overflow-wrap:anywhere] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--paper-ink)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--paper)]"
             >
               {contact.email}
             </a>
@@ -45,7 +45,7 @@ export function ContactSection({ contact, meta }: ContactSectionProps) {
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group inline-flex items-center gap-2 dossier-mono-label text-[#0B0C0E] hover:text-[#C97A46] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B0C0E]"
+                className="group inline-flex items-center gap-2 dossier-mono-label text-[var(--paper-ink)] hover:text-[var(--copper-ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--paper-ink)]"
               >
                 <span>{link.label}</span>
                 <span
