@@ -182,7 +182,7 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
             </div>
           )}
 
-          {/* 03 Video games — 6 cols with 3:2 image above the list */}
+          {/* 03 Video games — 6 cols with equal-height image above the list */}
           {games && (
             <div className="lg:col-span-6 border-t border-[var(--line)] pt-7">
               <div className="flex items-start justify-between gap-4">
@@ -203,7 +203,7 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
 
               {gamesImage && (
                 <figure className="mt-6">
-                  <div className="relative aspect-[3/2] w-full rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden">
+                  <div className="relative h-[150px] sm:h-[200px] lg:h-[260px] w-full rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden">
                     <PictureFrame
                       src={gamesImage.src}
                       webp={gamesImage.src.replace(/\.(jpe?g|png)$/i, '.webp')}
@@ -211,10 +211,10 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
                       width={1264}
                       height={848}
                       loading="lazy"
-                      className="w-full h-full object-cover"
+                      className="w-full h-full object-cover object-center"
                     />
                   </div>
-                  <figcaption className="mt-2.5 font-mono text-[11px] leading-[1.4] uppercase tracking-[0.16em] text-[var(--ink-50)]">
+                  <figcaption className="mt-2.5 truncate font-mono text-[11px] leading-[1.4] uppercase tracking-[0.16em] text-[var(--ink-50)]">
                     {gamesImage.caption}
                   </figcaption>
                 </figure>
@@ -236,7 +236,7 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
             </div>
           )}
 
-          {/* 04 Trekking — 6 cols with 16:9 trek strip above the trail list */}
+          {/* 04 Trekking — 6 cols with equal-height trek strip above the trail list */}
           {trekking && (
             <div className="lg:col-span-6 border-t border-[var(--line)] pt-7">
               <div className="flex items-start justify-between gap-4">
@@ -256,7 +256,7 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
               </p>
 
               {trekFrame && (
-                <div className="relative mt-6 aspect-[16/9] w-full rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden">
+                <div className="relative mt-6 h-[150px] sm:h-[200px] lg:h-[260px] w-full rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden">
                   <PictureFrame
                     src={trekFrame.src}
                     webp={trekFrame.webp}
@@ -264,7 +264,7 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
                     width={getPhotoDimensions(trekFrame).width}
                     height={getPhotoDimensions(trekFrame).height}
                     loading="eager"
-                    className="w-full h-full object-cover object-[center_45%]"
+                    className="w-full h-full object-cover object-center"
                   />
                 </div>
               )}
