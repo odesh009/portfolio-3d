@@ -15,7 +15,8 @@ import {
 const HERO_KF = CAMERA_KEYFRAMES[0];
 
 export function SectionCamera() {
-  const { metricsRef } = useScene();
+  const { tier, metricsRef } = useScene();
+  const isStill = tier === 'still';
   const { camera, size } = useThree();
   const lookAtTargetRef = useRef<THREE.Vector3>(
     new THREE.Vector3(...HERO_KF.target)
@@ -32,6 +33,14 @@ export function SectionCamera() {
   });
 
   useEffect(() => {
+    if (isStill) {
+      camera.position.set(...HERO_KF.position);
+      lookAtTargetRef.current.set(...HERO_KF.target);
+      camera.lookAt(lookAtTargetRef.current);
+      camera.updateMatrixWorld();
+      return;
+    }
+
     const isMobile = size.width < 768;
     evaluateCameraKeyframe(metricsRef.current, isMobile, evalRef.current);
     camera.position.set(evalRef.current.posX, evalRef.current.posY, evalRef.current.posZ);
@@ -47,7 +56,7 @@ export function SectionCamera() {
       loggedFramingRef.current = true;
       assertStudioKeyframeFraming(size.width, size.height);
     }
-  }, [camera, metricsRef, size.width, size.height]);
+  }, [camera, isStill, metricsRef, size.width, size.height]);
 
   useEffect(() => {
     if (process.env.NODE_ENV !== 'development') return;
@@ -110,6 +119,7 @@ export function SectionCamera() {
   }, [camera]);
 
   useFrame((state, delta) => {
+    if (isStill) return;
     const dt = Math.min(delta, 0.35);
     const isMobile = size.width < 768;
     const desired = evalRef.current;
