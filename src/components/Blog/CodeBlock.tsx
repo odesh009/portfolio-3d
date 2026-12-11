@@ -87,7 +87,7 @@ const CodeBlock: React.FC<CodeBlockProps> = ({ language, value }) => {
         <button
           type="button"
           onClick={handleCopy}
-          className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-70)] hover:text-[var(--copper)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)]"
+          className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-70)] hover:text-[var(--copper)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface-2)]"
           aria-label="Copy code"
         >
           {copied ? (

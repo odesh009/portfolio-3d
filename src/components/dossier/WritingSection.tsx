@@ -22,7 +22,7 @@ export function WritingSection({ writing }: WritingSectionProps) {
 
           <Link
             href={writing.cta.href}
-            className="group inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#ECEDEF] hover:text-[#C97A46] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-4 focus-visible:ring-offset-[#0B0C0E]"
+            className="group inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#ECEDEF] hover:text-[#C97A46] transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E]"
           >
             <span>{writing.cta.label}</span>
             <span
@@ -41,7 +41,7 @@ export function WritingSection({ writing }: WritingSectionProps) {
               href={item.href}
               className="group grid grid-cols-12 items-center gap-4 py-6 border-b border-[#23262B] transition-all duration-200 hover:translate-x-1 hover:border-[#333840] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E]"
             >
-              <span className="col-span-2 sm:col-span-1 dossier-mono-label tabular-nums text-[#71767E]">
+              <span className="col-span-2 sm:col-span-1 dossier-mono-label tabular-nums text-[var(--ink-50)]">
                 0{idx + 1}
               </span>
 
@@ -53,7 +53,7 @@ export function WritingSection({ writing }: WritingSectionProps) {
                 {item.tag}
               </span>
 
-              <span className="col-span-6 sm:col-span-3 flex items-center justify-end gap-3 dossier-mono-label tabular-nums text-[#71767E]">
+              <span className="col-span-6 sm:col-span-3 flex items-center justify-end gap-3 dossier-mono-label tabular-nums text-[var(--ink-50)]">
                 {item.date && <span>{item.date}</span>}
                 <span
                   aria-hidden="true"

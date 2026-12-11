@@ -22,7 +22,7 @@ export function Footer() {
               {link.label} ↗
             </a>
           ))}
-          <span className="text-[var(--ink-30)]">built with intent</span>
+          <span className="text-[var(--ink-50)]">built with intent</span>
         </div>
       </div>
     </footer>

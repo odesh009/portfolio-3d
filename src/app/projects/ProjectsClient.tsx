@@ -1,9 +1,29 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
 import type { WorldProject } from '@/lib/worldContent';
+
+const FILTER_CHANGE_EVENT = 'projects:filterchange';
+
+function subscribeFilter(cb: () => void): () => void {
+  if (typeof window === 'undefined') return () => {};
+  window.addEventListener('popstate', cb);
+  window.addEventListener(FILTER_CHANGE_EVENT, cb);
+  return () => {
+    window.removeEventListener('popstate', cb);
+    window.removeEventListener(FILTER_CHANGE_EVENT, cb);
+  };
+}
+
+function getFilterSnapshot(): string {
+  if (typeof window === 'undefined') return 'all';
+  return (new URLSearchParams(window.location.search).get('f') || 'all').toLowerCase();
+}
+
+function getServerFilterSnapshot(): string {
+  return 'all';
+}
 
 interface ProjectsClientProps {
   projects: WorldProject[];
@@ -37,6 +57,10 @@ const PROJECT_DIAGRAM_MAP: Record<string, { src: string; alt: string }> = {
     src: '/blog/images/hermes-memory-layers.svg',
     alt: 'Three layers of memory architecture diagram',
   },
+  'Personal agent stack': {
+    src: '/blog/images/hermes-stack-architecture.svg',
+    alt: 'Personal agent stack architecture diagram',
+  },
 };
 
 function matchesFilter(project: WorldProject, filter: string): boolean {
@@ -51,15 +75,19 @@ function matchesFilter(project: WorldProject, filter: string): boolean {
   return false;
 }
 
-function getCategoryDotColor(category: string): string {
+function getCategoryAccent(category: string): { dot: string; stroke: string } {
   const cat = category.toLowerCase();
-  if (cat === 'agritech') return 'bg-[var(--green)]';
-  if (cat === 'enterprise' || cat === 'cloud') return 'bg-[var(--blue)]';
-  return 'bg-[var(--copper)]';
+  if (cat === 'agritech') return { dot: 'bg-[var(--green)]', stroke: 'var(--green)' };
+  if (cat === 'enterprise' || cat === 'cloud') {
+    return { dot: 'bg-[var(--blue)]', stroke: 'var(--blue)' };
+  }
+  return { dot: 'bg-[var(--copper)]', stroke: 'var(--copper)' };
 }
 
 function CategoryGeometryCover({ project }: { project: WorldProject }) {
   const cat = project.category.toLowerCase();
+  const { stroke: accentStroke } = getCategoryAccent(project.category);
+  const monoTag = `${project.category.toUpperCase()} · ${project.year}`;
 
   if (project.title === 'Jugaad') {
     const guards = [
@@ -153,16 +181,191 @@ function CategoryGeometryCover({ project }: { project: WorldProject }) {
           strokeWidth="2"
         />
         <circle cx="354" cy="208" r="3" fill="var(--green)" />
+        <text
+          x="84"
+          y="330"
+          fill="var(--ink-50)"
+          fontSize="11"
+          fontFamily="var(--font-geist-mono), ui-monospace, monospace"
+          letterSpacing="2"
+        >
+          CIPHER VAULT · 7 GUARDS
+        </text>
       </svg>
     );
   }
 
-  const accentStroke =
-    cat === 'agritech'
-      ? 'var(--green)'
-      : cat === 'enterprise' || cat === 'cloud'
-        ? 'var(--blue)'
-        : 'var(--copper)';
+  if (cat === 'agritech') {
+    const nodes = [
+      { x: 140, y: 120 },
+      { x: 260, y: 180 },
+      { x: 380, y: 120 },
+      { x: 500, y: 200 },
+      { x: 320, y: 270 },
+    ];
+    return (
+      <svg
+        viewBox="0 0 640 400"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="w-full h-full object-cover"
+        aria-hidden="true"
+      >
+        <rect width="640" height="400" fill="var(--surface)" />
+        <path
+          d="M0 80 H640 M0 160 H640 M0 240 H640 M0 320 H640 M128 0 V400 M256 0 V400 M384 0 V400 M512 0 V400"
+          stroke="var(--line)"
+          strokeWidth="1"
+        />
+        <path
+          d="M64 260 Q 200 190 320 230 T 576 170"
+          stroke="var(--line-strong)"
+          strokeWidth="1.5"
+        />
+        <path
+          d="M64 300 Q 220 240 340 275 T 576 225"
+          stroke="var(--line-strong)"
+          strokeWidth="1"
+          strokeDasharray="4 4"
+        />
+        <polyline
+          points="140,120 260,180 380,120 500,200 320,270 260,180"
+          stroke={accentStroke}
+          strokeWidth="1.5"
+        />
+        {nodes.map((pt, idx) => (
+          <g key={idx}>
+            <circle
+              cx={pt.x}
+              cy={pt.y}
+              r="10"
+              fill="var(--surface-2)"
+              stroke="var(--line-strong)"
+              strokeWidth="1.25"
+            />
+            <circle cx={pt.x} cy={pt.y} r="3.5" fill={accentStroke} />
+          </g>
+        ))}
+        <text
+          x="36"
+          y="366"
+          fill="var(--ink-50)"
+          fontSize="12"
+          fontFamily="var(--font-geist-mono), ui-monospace, monospace"
+          letterSpacing="2"
+        >
+          {monoTag}
+        </text>
+      </svg>
+    );
+  }
+
+  if (cat === 'enterprise' || cat === 'cloud') {
+    return (
+      <svg
+        viewBox="0 0 640 400"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="w-full h-full object-cover"
+        aria-hidden="true"
+      >
+        <rect width="640" height="400" fill="var(--surface)" />
+        <path
+          d="M0 100 H640 M0 200 H640 M0 300 H640 M160 0 V400 M320 0 V400 M480 0 V400"
+          stroke="var(--line)"
+          strokeWidth="1"
+        />
+        <rect
+          x="96"
+          y="88"
+          width="140"
+          height="196"
+          fill="var(--surface-2)"
+          stroke="var(--line-strong)"
+          strokeWidth="1.5"
+        />
+        <rect
+          x="256"
+          y="124"
+          width="128"
+          height="124"
+          fill="var(--ground)"
+          stroke={accentStroke}
+          strokeWidth="1.5"
+        />
+        <rect
+          x="404"
+          y="88"
+          width="140"
+          height="196"
+          fill="var(--surface-2)"
+          stroke="var(--line-strong)"
+          strokeWidth="1.5"
+        />
+        <line
+          x1="236"
+          y1="156"
+          x2="256"
+          y2="156"
+          stroke={accentStroke}
+          strokeWidth="1.5"
+        />
+        <line
+          x1="384"
+          y1="186"
+          x2="404"
+          y2="186"
+          stroke={accentStroke}
+          strokeWidth="1.5"
+        />
+        <line
+          x1="120"
+          y1="140"
+          x2="212"
+          y2="140"
+          stroke="var(--line-strong)"
+          strokeWidth="2"
+        />
+        <line
+          x1="120"
+          y1="168"
+          x2="196"
+          y2="168"
+          stroke="var(--line-strong)"
+          strokeWidth="2"
+        />
+        <line
+          x1="428"
+          y1="140"
+          x2="520"
+          y2="140"
+          stroke="var(--line-strong)"
+          strokeWidth="2"
+        />
+        <line
+          x1="428"
+          y1="168"
+          x2="504"
+          y2="168"
+          stroke="var(--line-strong)"
+          strokeWidth="2"
+        />
+        <circle cx="288" cy="186" r="4" fill={accentStroke} />
+        <circle cx="320" cy="186" r="4" fill="var(--line-strong)" />
+        <circle cx="352" cy="186" r="4" fill={accentStroke} />
+        <text
+          x="36"
+          y="366"
+          fill="var(--ink-50)"
+          fontSize="12"
+          fontFamily="var(--font-geist-mono), ui-monospace, monospace"
+          letterSpacing="2"
+        >
+          {monoTag}
+        </text>
+      </svg>
+    );
+  }
 
   return (
     <svg
@@ -180,53 +383,79 @@ function CategoryGeometryCover({ project }: { project: WorldProject }) {
       />
       <rect
         x="110"
-        y="120"
-        width="160"
-        height="160"
+        y="112"
+        width="156"
+        height="156"
         fill="var(--surface-2)"
         stroke="var(--line-strong)"
         strokeWidth="1.5"
       />
       <circle
         cx="320"
-        cy="200"
+        cy="190"
         r="52"
         fill="var(--ground)"
         stroke={accentStroke}
         strokeWidth="1.5"
       />
       <rect
-        x="370"
-        y="120"
-        width="160"
-        height="160"
+        x="374"
+        y="112"
+        width="156"
+        height="156"
         fill="var(--surface-2)"
         stroke="var(--line-strong)"
         strokeWidth="1.5"
       />
       <line
-        x1="270"
-        y1="200"
-        x2="370"
-        y2="200"
+        x1="266"
+        y1="190"
+        x2="374"
+        y2="190"
         stroke={accentStroke}
         strokeWidth="1.5"
       />
-      <circle cx="320" cy="200" r="6" fill={accentStroke} />
+      <circle cx="188" cy="190" r="4" fill="var(--line-strong)" />
+      <circle cx="320" cy="190" r="5" fill={accentStroke} />
+      <circle cx="452" cy="190" r="4" fill="var(--line-strong)" />
+      <text
+        x="36"
+        y="366"
+        fill="var(--ink-50)"
+        fontSize="12"
+        fontFamily="var(--font-geist-mono), ui-monospace, monospace"
+        letterSpacing="2"
+      >
+        {monoTag}
+      </text>
     </svg>
   );
 }
 
-function FeaturedCover({ project }: { project: WorldProject }) {
+function ProjectCover({
+  project,
+  compact = false,
+}: {
+  project: WorldProject;
+  compact?: boolean;
+}) {
   const mappedDiagram = PROJECT_DIAGRAM_MAP[project.title];
 
   if (mappedDiagram) {
     return (
-      <div className="relative aspect-[16/10] w-full overflow-hidden border border-[var(--line)] bg-[var(--paper)] p-4 flex items-center justify-center">
+      <div
+        className={`relative aspect-[16/10] w-full overflow-hidden border border-[var(--line)] bg-[var(--surface)] ${
+          compact ? 'p-2.5' : 'p-4'
+        } flex items-center justify-center`}
+      >
+        {/* Recoloured CSS filter wrapper: shifts light-mode SVG diagrams onto the dark surface palette */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={mappedDiagram.src}
           alt={mappedDiagram.alt}
+          style={{
+            filter: 'invert(0.92) hue-rotate(180deg) saturate(0.82) contrast(0.96)',
+          }}
           className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.02]"
         />
       </div>
@@ -272,24 +501,17 @@ function ProjectLinks({ project }: { project: WorldProject }) {
 }
 
 export default function ProjectsClient({ projects }: ProjectsClientProps) {
-  const searchParams = useSearchParams();
-  const initialQuery = (searchParams.get('f') || 'all').toLowerCase();
-  const [activeFilter, setActiveFilter] = useState<string>(initialQuery);
+  const activeFilter = useSyncExternalStore(
+    subscribeFilter,
+    getFilterSnapshot,
+    getServerFilterSnapshot
+  );
   const chipRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
-  useEffect(() => {
-    const syncFromLocation = () => {
-      const params = new URLSearchParams(window.location.search);
-      setActiveFilter((params.get('f') || 'all').toLowerCase());
-    };
-    window.addEventListener('popstate', syncFromLocation);
-    return () => window.removeEventListener('popstate', syncFromLocation);
-  }, []);
-
   const selectFilter = useCallback((key: FilterKey) => {
-    setActiveFilter(key);
     const nextUrl = key === 'all' ? '/projects' : `/projects?f=${key}`;
     window.history.replaceState(null, '', nextUrl);
+    window.dispatchEvent(new Event(FILTER_CHANGE_EVENT));
   }, []);
 
   const handleChipKeyDown = (
@@ -304,6 +526,12 @@ export default function ProjectsClient({ projects }: ProjectsClientProps) {
       e.preventDefault();
       const prev = (idx - 1 + FILTER_OPTIONS.length) % FILTER_OPTIONS.length;
       chipRefs.current[prev]?.focus();
+    } else if (e.key === 'Home') {
+      e.preventDefault();
+      chipRefs.current[0]?.focus();
+    } else if (e.key === 'End') {
+      e.preventDefault();
+      chipRefs.current[FILTER_OPTIONS.length - 1]?.focus();
     }
   };
 
@@ -323,7 +551,7 @@ export default function ProjectsClient({ projects }: ProjectsClientProps) {
         <header className="pb-10 border-b border-[var(--line)] flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-[66ch]">
             <p className="dossier-mono-label text-[var(--copper)]">WORK / 2026</p>
-            <h1 className="dossier-display mt-4 text-[40px] sm:text-[54px] lg:text-[68px] leading-[1.03] font-semibold text-[var(--ink)]">
+            <h1 className="dossier-display mt-4 text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.06] font-semibold text-[var(--ink)]">
               Twelve systems. Four of them mine.
             </h1>
             <p className="mt-5 text-[17px] leading-[1.65] text-[var(--ink-70)] max-w-[58ch]">
@@ -355,7 +583,7 @@ export default function ProjectsClient({ projects }: ProjectsClientProps) {
                 aria-pressed={isActive}
                 onClick={() => selectFilter(option.key)}
                 onKeyDown={(e) => handleChipKeyDown(e, idx)}
-                className={`relative pb-2 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--ground)] ${
+                className={`relative pb-2 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)] ${
                   isActive
                     ? 'text-[var(--copper)]'
                     : 'text-[var(--ink-70)] hover:text-[var(--ink)]'
@@ -394,7 +622,7 @@ export default function ProjectsClient({ projects }: ProjectsClientProps) {
                         <span className="inline-flex items-center gap-2">
                           <span
                             aria-hidden="true"
-                            className={`w-1.5 h-1.5 rounded-full ${getCategoryDotColor(project.category)}`}
+                            className={`w-1.5 h-1.5 rounded-full ${getCategoryAccent(project.category).dot}`}
                           />
                           <span>{project.category}</span>
                         </span>
@@ -402,7 +630,7 @@ export default function ProjectsClient({ projects }: ProjectsClientProps) {
                       </div>
 
                       <div className="mt-4">
-                        <FeaturedCover project={project} />
+                        <ProjectCover project={project} />
                       </div>
 
                       <h2 className="mt-5 text-[24px] leading-[1.2] font-medium tracking-[-0.02em] text-[var(--ink)]">
@@ -437,14 +665,18 @@ export default function ProjectsClient({ projects }: ProjectsClientProps) {
                         <span className="inline-flex items-center gap-2 min-w-0 truncate">
                           <span
                             aria-hidden="true"
-                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${getCategoryDotColor(project.category)}`}
+                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${getCategoryAccent(project.category).dot}`}
                           />
                           <span className="truncate">{project.category}</span>
                         </span>
                         <span className="tabular-nums shrink-0">{project.year}</span>
                       </div>
 
-                      <h2 className="mt-3.5 text-[20px] leading-[1.25] font-medium tracking-[-0.015em] text-[var(--ink)]">
+                      <div className="mt-3.5">
+                        <ProjectCover project={project} compact />
+                      </div>
+
+                      <h2 className="mt-4 text-[20px] leading-[1.25] font-medium tracking-[-0.015em] text-[var(--ink)]">
                         {project.title}
                       </h2>
 
@@ -473,7 +705,7 @@ export default function ProjectsClient({ projects }: ProjectsClientProps) {
           </span>
           <Link
             href="/journey"
-            className="group inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink)] hover:text-[var(--copper)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--ground)]"
+            className="group inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink)] hover:text-[var(--copper)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
           >
             <span>Where this came from</span>
             <span

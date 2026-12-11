@@ -1072,6 +1072,8 @@ export default function JourneyRibbonScene({
       }}
       onCreated={({ gl, scene }) => {
         gl.setClearColor(0x0b0c0e, 1);
+        gl.domElement.setAttribute('aria-hidden', 'true');
+        gl.domElement.tabIndex = -1;
         scene.fog = new THREE.FogExp2('#0B0C0E', 0.036);
         gl.domElement.addEventListener(
           'webglcontextlost',

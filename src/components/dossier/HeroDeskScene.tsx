@@ -660,6 +660,8 @@ export default function HeroDeskScene({
       }}
       onCreated={({ gl }) => {
         gl.setClearColor(0x000000, 0);
+        gl.domElement.setAttribute('aria-hidden', 'true');
+        gl.domElement.tabIndex = -1;
         gl.domElement.addEventListener(
           'webglcontextlost',
           (e) => {

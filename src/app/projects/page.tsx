@@ -1,4 +1,3 @@
-import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { worldContent } from '@/lib/worldContent';
 import { buildProjectsJsonLd } from '@/lib/structured-data';
@@ -46,9 +45,7 @@ export default function ProjectsPage() {
           __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
         }}
       />
-      <Suspense fallback={null}>
-        <ProjectsClient projects={projects} />
-      </Suspense>
+      <ProjectsClient projects={projects} />
     </>
   );
 }

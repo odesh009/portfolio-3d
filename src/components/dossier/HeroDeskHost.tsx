@@ -170,8 +170,14 @@ export function HeroDeskHost() {
         }}
       />
 
+      {/* Text alternative for assistive technologies */}
+      <span className="sr-only">
+        Isometric 3D workbench showing a dark monitor with live agent stack telemetry, laptop, notebook, ceramic mug, desk lamp, and potted plants.
+      </span>
+
       {/* Designed SVG isometric fallback (visible immediately & permanently if no WebGL) */}
       <div
+        aria-hidden="true"
         className={`absolute inset-0 transition-opacity duration-500 ease-out ${
           show3D && hasFirstFrame ? 'opacity-0 pointer-events-none' : 'opacity-100'
         }`}
@@ -182,6 +188,7 @@ export function HeroDeskHost() {
       {/* Lazy-mounted 3D desk canvas */}
       {show3D && shouldMount && (
         <div
+          aria-hidden="true"
           className={`absolute inset-0 transition-opacity duration-500 ease-out ${
             hasFirstFrame ? 'opacity-100' : 'opacity-0'
           }`}

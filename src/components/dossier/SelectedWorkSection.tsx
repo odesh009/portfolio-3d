@@ -133,7 +133,7 @@ export function SelectedWorkSection({ work }: SelectedWorkSectionProps) {
                   )}
 
                   <div className="p-6">
-                    <div className="flex items-center justify-between gap-4 dossier-mono-label text-[#71767E]">
+                    <div className="flex items-center justify-between gap-4 dossier-mono-label text-[var(--ink-50)]">
                       <span>{item.category}</span>
                       <span className="tabular-nums">{item.year}</span>
                     </div>
@@ -176,7 +176,7 @@ export function SelectedWorkSection({ work }: SelectedWorkSectionProps) {
             href={work.cta.href}
             className="md:col-span-12 lg:col-span-8 group flex flex-col justify-between p-6 md:p-8 bg-[#0B0C0E] border border-[#23262B] rounded-[10px] transition-all duration-200 hover:border-[#333840] hover:-translate-y-[2px] hover:shadow-[0_12px_40px_rgba(0,0,0,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#121417]"
           >
-            <div className="flex items-center justify-between dossier-mono-label text-[#71767E]">
+            <div className="flex items-center justify-between dossier-mono-label text-[var(--ink-50)]">
               <span>{work.kicker}</span>
               <span>ARCHIVE</span>
             </div>

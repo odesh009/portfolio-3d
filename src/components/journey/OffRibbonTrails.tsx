@@ -218,7 +218,7 @@ export function OffRibbonTrails({ trails }: OffRibbonTrailsProps) {
                     />
 
                     <TrailGlyph id={trail.id} />
-                    <span className="mt-2.5 dossier-mono-label text-[#71767E] text-center">
+                    <span className="mt-2.5 dossier-mono-label text-[var(--ink-50)] text-center">
                       FRAME 0{idx + 1} · {trail.title}
                     </span>
                   </div>

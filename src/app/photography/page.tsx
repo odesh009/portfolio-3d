@@ -124,7 +124,7 @@ export default function PhotographyPage() {
         <header className="pb-10 border-b border-[var(--line)] flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="max-w-[62ch]">
             <p className="dossier-mono-label text-[var(--copper)]">PHOTOGRAPHY</p>
-            <h1 className="dossier-display mt-4 text-[40px] sm:text-[54px] lg:text-[68px] leading-[1.03] font-semibold text-[var(--ink)]">
+            <h1 className="dossier-display mt-4 text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.06] font-semibold text-[var(--ink)]">
               Standing still, mostly mornings.
             </h1>
             <p className="mt-5 text-[17px] leading-[1.65] text-[var(--ink-70)] max-w-[54ch]">

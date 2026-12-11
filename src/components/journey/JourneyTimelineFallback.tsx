@@ -124,6 +124,15 @@ export function JourneyTimelineFallback({ content }: JourneyTimelineFallbackProp
                   : 'bg-[#C97A46]';
               const yearColor = isFuture ? 'text-[#43D98B]' : 'text-[#C97A46]';
 
+              const yearLabel =
+                event.year && event.year.trim() && event.year.trim() !== '—'
+                  ? event.year.trim()
+                  : null;
+              const placeLabel =
+                event.place && event.place.trim() && event.place.trim() !== '—'
+                  ? event.place.trim()
+                  : null;
+
               return (
                 <li
                   key={event.id}
@@ -141,14 +150,19 @@ export function JourneyTimelineFallback({ content }: JourneyTimelineFallbackProp
                     <div className="max-w-[54ch]">
                       <div className="flex flex-wrap items-center gap-3">
                         <span className={`dossier-mono-label ${yearColor}`}>
-                          0{idx + 1} · {event.year}
+                          0{idx + 1}
+                          {yearLabel ? ` · ${yearLabel}` : ''}
                         </span>
-                        <span aria-hidden="true" className="text-[#333840] font-mono text-[11px]">
-                          /
-                        </span>
-                        <span className="dossier-mono-label text-[#71767E]">
-                          {event.place}
-                        </span>
+                        {placeLabel && (
+                          <>
+                            <span aria-hidden="true" className="text-[#333840] font-mono text-[11px]">
+                              /
+                            </span>
+                            <span className="dossier-mono-label text-[var(--ink-50)]">
+                              {placeLabel}
+                            </span>
+                          </>
+                        )}
                       </div>
 
                       <h2 className="mt-2.5 text-[28px] sm:text-[34px] leading-[1.15] font-medium tracking-[-0.02em] text-[#ECEDEF]">

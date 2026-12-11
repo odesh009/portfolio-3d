@@ -153,7 +153,7 @@ export default function Comments({ slug }: CommentsProps) {
           type="button"
           onClick={handleLike}
           disabled={hasLiked || isLiking}
-          className={`inline-flex items-center gap-2.5 px-4 py-2 border font-mono text-[11px] uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] ${
+          className={`inline-flex items-center gap-2.5 px-4 py-2 border font-mono text-[11px] uppercase tracking-[0.14em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)] ${
             hasLiked
               ? 'border-[var(--copper)] text-[var(--copper)] bg-[var(--copper-dim)]'
               : 'border-[var(--line)] text-[var(--ink-70)] hover:border-[var(--line-strong)] hover:text-[var(--ink)]'
@@ -180,7 +180,7 @@ export default function Comments({ slug }: CommentsProps) {
             id="comment-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full px-3.5 py-2.5 bg-[var(--ground)] border border-[var(--line)] text-[15px] text-[var(--ink)] placeholder:text-[var(--ink-50)] focus:outline-none focus:border-[var(--copper)] transition-colors"
+            className="w-full px-3.5 py-2.5 bg-[var(--ground)] border border-[var(--line)] text-[15px] text-[var(--ink)] placeholder:text-[var(--ink-50)] focus:outline-none focus:border-[var(--copper)] focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)] transition-colors"
             placeholder="Your name"
             required
             disabled={isSubmitting}
@@ -198,7 +198,7 @@ export default function Comments({ slug }: CommentsProps) {
             id="comment-body"
             value={content}
             onChange={(e) => setContent(e.target.value)}
-            className="w-full px-3.5 py-2.5 bg-[var(--ground)] border border-[var(--line)] text-[15px] text-[var(--ink)] placeholder:text-[var(--ink-50)] focus:outline-none focus:border-[var(--copper)] transition-colors h-28 resize-y"
+            className="w-full px-3.5 py-2.5 bg-[var(--ground)] border border-[var(--line)] text-[15px] text-[var(--ink)] placeholder:text-[var(--ink-50)] focus:outline-none focus:border-[var(--copper)] focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)] transition-colors h-28 resize-y"
             placeholder="Share a note or counterpoint..."
             required
             disabled={isSubmitting}
@@ -212,7 +212,7 @@ export default function Comments({ slug }: CommentsProps) {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="px-5 py-2.5 border border-[var(--copper)] font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink)] hover:bg-[var(--copper)] hover:text-[var(--ground)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)]"
+          className="px-5 py-2.5 border border-[var(--copper)] font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink)] hover:bg-[var(--copper)] hover:text-[var(--ground)] transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]"
         >
           {isSubmitting ? 'Posting...' : 'Post note'}
         </button>

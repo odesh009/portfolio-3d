@@ -31,7 +31,7 @@ export function RecommendationsSection({
 
               <figcaption className="mt-6 pt-4 border-t border-[#23262B]/70">
                 <p className="dossier-mono-label text-[#ECEDEF]">{quote.name}</p>
-                <p className="dossier-mono-label text-[#71767E] mt-1">
+                <p className="dossier-mono-label text-[var(--ink-50)] mt-1">
                   {quote.role}
                 </p>
               </figcaption>

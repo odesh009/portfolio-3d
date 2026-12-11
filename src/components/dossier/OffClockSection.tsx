@@ -76,7 +76,7 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
             <div className="lg:col-span-7 border-t border-[#23262B] pt-7">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <span className="dossier-mono-label text-[#71767E]">
+                  <span className="dossier-mono-label text-[var(--ink-50)]">
                     {photography.index} / {photography.detail}
                   </span>
                   <h3 className="mt-2 text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[#ECEDEF]">
@@ -105,11 +105,11 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
                       <span aria-hidden="true" className="absolute bottom-2.5 right-2.5 sm:bottom-3.5 sm:right-3.5 w-2 h-2 sm:w-2.5 sm:h-2.5 border-b border-r border-[#333840]" />
 
                       <HobbyMark kind="camera" />
-                      <span className="mt-2 sm:mt-3 dossier-mono-label text-[9px] sm:text-[11px] text-[#71767E]">
+                      <span className="mt-2 sm:mt-3 dossier-mono-label text-[9px] sm:text-[11px] text-[var(--ink-50)]">
                         FRAME 0{idx + 1}
                       </span>
                     </div>
-                    <figcaption className="mt-2 sm:mt-2.5 font-mono text-[9.5px] sm:text-[11px] leading-[1.4] uppercase tracking-[0.12em] sm:tracking-[0.16em] text-[#71767E]">
+                    <figcaption className="mt-2 sm:mt-2.5 font-mono text-[9.5px] sm:text-[11px] leading-[1.4] uppercase tracking-[0.12em] sm:tracking-[0.16em] text-[var(--ink-50)]">
                       {img.caption}
                     </figcaption>
                   </figure>
@@ -124,7 +124,7 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
               <div>
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <span className="dossier-mono-label text-[#71767E]">
+                    <span className="dossier-mono-label text-[var(--ink-50)]">
                       {farming.index} / {farming.detail}
                     </span>
                     <h3 className="mt-2 text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[#ECEDEF]">
@@ -158,7 +158,7 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
                   className="relative aspect-[16/10] w-full rounded-[18px] bg-[#171A1E] border border-[#23262B] flex flex-col items-center justify-center p-5"
                 >
                   <HobbyMark kind="seedling" />
-                  <span className="mt-3 dossier-mono-label text-[#71767E] text-center">
+                  <span className="mt-3 dossier-mono-label text-[var(--ink-50)] text-center">
                     {farming.detail}
                   </span>
                 </div>
@@ -171,7 +171,7 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
             <div className="lg:col-span-5 border-t border-[#23262B] pt-7">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <span className="dossier-mono-label text-[#71767E]">
+                  <span className="dossier-mono-label text-[var(--ink-50)]">
                     {games.index} / {games.detail}
                   </span>
                   <h3 className="mt-2 text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[#ECEDEF]">
@@ -191,7 +191,7 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
                     key={entry}
                     className="py-3.5 border-b border-[#23262B] flex items-baseline gap-4 text-[15px] text-[#ECEDEF]"
                   >
-                    <span className="dossier-mono-label tabular-nums text-[#71767E]">
+                    <span className="dossier-mono-label tabular-nums text-[var(--ink-50)]">
                       0{idx + 1}
                     </span>
                     <span>{entry}</span>
@@ -206,7 +206,7 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
             <div className="lg:col-span-7 border-t border-[#23262B] pt-7">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <span className="dossier-mono-label text-[#71767E]">
+                  <span className="dossier-mono-label text-[var(--ink-50)]">
                     {trekking.index} / {trekking.detail}
                   </span>
                   <h3 className="mt-2 text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[#ECEDEF]">
@@ -232,7 +232,7 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
                         {trail}
                       </span>
                       {note && (
-                        <span className="dossier-mono-label text-[#71767E] sm:text-right">
+                        <span className="dossier-mono-label text-[var(--ink-50)] sm:text-right">
                           {note}
                         </span>
                       )}

@@ -101,6 +101,23 @@ html {
     html {
         scroll-behavior: auto;
     }
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+    }
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+    outline: 2px solid var(--copper);
+    outline-offset: 2px;
 }
 
 body {
@@ -271,6 +288,11 @@ body {
 
 .prose :where(a):not(:where([class~="not-prose"] *)):hover {
     text-decoration-color: var(--copper);
+}
+
+.prose :where(a):not(:where([class~="not-prose"] *)):focus-visible {
+    outline: 2px solid var(--copper);
+    outline-offset: 2px;
 }
 
 .prose :where(strong):not(:where([class~="not-prose"] *)) {

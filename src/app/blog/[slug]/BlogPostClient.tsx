@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -28,19 +28,128 @@ interface BlogPostClientProps {
 function formatDate(isoDate: string): string {
   const parsed = new Date(`${isoDate}T00:00:00Z`);
   if (Number.isNaN(parsed.getTime())) return isoDate;
-  return parsed
-    .toLocaleDateString('en-US', {
-      month: 'short',
-      day: '2-digit',
-      year: 'numeric',
-      timeZone: 'UTC',
-    })
+  const day = String(parsed.getUTCDate()).padStart(2, '0');
+  const month = parsed
+    .toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })
     .toUpperCase();
+  const year = parsed.getUTCFullYear();
+  return `${day} ${month} ${year}`;
+}
+
+function TagChips({ tags }: { tags: string[] }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const measureRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const [visibleCount, setVisibleCount] = useState<number>(Math.min(tags.length, 5));
+
+  useLayoutEffect(() => {
+    const computeVisible = () => {
+      const container = containerRef.current;
+      if (!container || tags.length === 0) return;
+
+      const available = container.clientWidth;
+      if (available <= 0) return;
+
+      const gap = 8;
+      const widths = tags.map((_, i) => measureRefs.current[i]?.offsetWidth ?? 0);
+      const totalWidth = widths.reduce((sum, w, i) => sum + w + (i > 0 ? gap : 0), 0);
+
+      if (totalWidth <= available) {
+        setVisibleCount(tags.length);
+        return;
+      }
+
+      const badgeReserve = 44;
+      let used = 0;
+      let count = 0;
+      for (let i = 0; i < widths.length; i++) {
+        const nextWidth = used + (i > 0 ? gap : 0) + widths[i];
+        if (nextWidth + gap + badgeReserve <= available) {
+          used = nextWidth;
+          count++;
+        } else {
+          break;
+        }
+      }
+      setVisibleCount(Math.max(1, count));
+    };
+
+    computeVisible();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', computeVisible);
+      return () => window.removeEventListener('resize', computeVisible);
+    }
+    const observer = new ResizeObserver(computeVisible);
+    if (containerRef.current) observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, [tags]);
+
+  if (tags.length === 0) return null;
+
+  const visibleTags = tags.slice(0, visibleCount);
+  const overflowCount = tags.length - visibleTags.length;
+
+  return (
+    <div ref={containerRef} className="relative mt-5 max-w-[68ch] overflow-hidden">
+      {/* Hidden single-row measurement strip so widths are known without wrapping */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none invisible absolute left-0 top-0 flex items-center gap-2 whitespace-nowrap"
+      >
+        {tags.map((tag, idx) => (
+          <span
+            key={tag}
+            ref={(el) => {
+              measureRefs.current[idx] = el;
+            }}
+            className="px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.12em] whitespace-nowrap"
+          >
+            {tag}
+          </span>
+        ))}
+      </div>
+
+      <div className="flex flex-nowrap items-center gap-2 overflow-hidden">
+        {visibleTags.map((tag) => (
+          <span
+            key={tag}
+            className="px-2.5 py-1 bg-[var(--surface-2)] font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-70)] hover:text-[var(--copper)] transition-colors whitespace-nowrap shrink-0"
+          >
+            {tag}
+          </span>
+        ))}
+        {overflowCount > 0 && (
+          <span className="px-2.5 py-1 bg-[var(--surface-2)] font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-50)] whitespace-nowrap shrink-0 tabular-nums">
+            +{overflowCount}
+          </span>
+        )}
+      </div>
+    </div>
+  );
 }
 
 export default function BlogPostClient({ post, category }: BlogPostClientProps) {
   const articleRef = useRef<HTMLElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const compactTitle = post.title.length > 68;
+
+  useLayoutEffect(() => {
+    const el = titleRef.current;
+    if (!el || compactTitle) return;
+    const checkLines = () => {
+      el.style.fontSize = '';
+      const style = window.getComputedStyle(el);
+      const lineHeight = parseFloat(style.lineHeight) || 48;
+      if (el.getBoundingClientRect().height > lineHeight * 3.15) {
+        el.style.fontSize = '36px';
+      }
+    };
+    checkLines();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(checkLines);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [compactTitle, post.title]);
 
   useEffect(() => {
     let rafId = 0;
@@ -77,12 +186,45 @@ export default function BlogPostClient({ post, category }: BlogPostClientProps) 
     };
   }, []);
 
+  const formattedDate = post.date ? formatDate(post.date) : '';
+  const cleanReadTime = post.readTime?.trim() || '';
+  const metaParts: Array<{ key: string; node: React.ReactNode }> = [];
+  if (post.author?.trim()) {
+    metaParts.push({
+      key: 'author',
+      node: post.authorLink ? (
+        <a
+          href={post.authorLink}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-[var(--ink-70)] hover:text-[var(--copper)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
+        >
+          {post.author.trim()}
+        </a>
+      ) : (
+        <span className="text-[var(--ink-70)]">{post.author.trim()}</span>
+      ),
+    });
+  }
+  if (formattedDate) {
+    metaParts.push({
+      key: 'date',
+      node: <span className="tabular-nums">{formattedDate}</span>,
+    });
+  }
+  if (cleanReadTime) {
+    metaParts.push({
+      key: 'readTime',
+      node: <span>{cleanReadTime}</span>,
+    });
+  }
+
   return (
     <div className="min-h-screen bg-[var(--ground)] text-[var(--ink)] pt-[88px] pb-20">
-      {/* Reading progress hairline below sticky header */}
+      {/* Reading progress hairline pinned to the top of the viewport */}
       <div
         aria-hidden="true"
-        className="fixed top-16 left-0 right-0 h-[2px] z-40 pointer-events-none bg-[var(--line)]"
+        className="fixed top-0 left-0 right-0 h-[2px] z-[60] pointer-events-none bg-transparent"
       >
         <div
           ref={progressRef}
@@ -91,12 +233,12 @@ export default function BlogPostClient({ post, category }: BlogPostClientProps) 
         />
       </div>
 
-      <article ref={articleRef} className="max-w-[68ch] mx-auto px-5 sm:px-6">
+      <article ref={articleRef} className="max-w-[780px] mx-auto px-5 sm:px-6">
         {/* Top back link */}
         <div className="mb-8">
           <Link
             href="/blog"
-            className="inline-flex items-center gap-2 dossier-mono-label text-[var(--ink-50)] hover:text-[var(--copper)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--ground)]"
+            className="inline-flex items-center gap-2 dossier-mono-label text-[var(--ink-50)] hover:text-[var(--copper)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
           >
             <span aria-hidden="true">←</span>
             <span>All writing</span>
@@ -109,45 +251,27 @@ export default function BlogPostClient({ post, category }: BlogPostClientProps) 
             {post.tags[0] || (category === 'farming' ? 'AgriTech' : 'Systems')}
           </p>
 
-          <h1 className="dossier-display mt-4 text-[32px] sm:text-[42px] lg:text-[48px] leading-[1.08] font-semibold text-[var(--ink)]">
+          <h1
+            ref={titleRef}
+            className={`dossier-display mt-4 leading-[1.12] font-semibold text-[var(--ink)] ${
+              compactTitle
+                ? 'text-[28px] sm:text-[34px] lg:text-[36px]'
+                : 'text-[28px] sm:text-[38px] lg:text-[44px]'
+            }`}
+          >
             {post.title}
           </h1>
 
-          <div className="mt-5 flex flex-wrap items-center gap-3 dossier-mono-label text-[var(--ink-50)]">
-            {post.authorLink ? (
-              <a
-                href={post.authorLink}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-[var(--ink-70)] hover:text-[var(--copper)] transition-colors"
-              >
-                {post.author}
-              </a>
-            ) : (
-              <span className="text-[var(--ink-70)]">{post.author}</span>
-            )}
-            <span>·</span>
-            <span className="tabular-nums">{formatDate(post.date)}</span>
-            {post.readTime && (
-              <>
-                <span>·</span>
-                <span>{post.readTime}</span>
-              </>
-            )}
+          <div className="mt-5 flex flex-wrap items-center gap-2.5 dossier-mono-label text-[var(--ink-50)]">
+            {metaParts.map((part, idx) => (
+              <React.Fragment key={part.key}>
+                {idx > 0 && <span aria-hidden="true">·</span>}
+                {part.node}
+              </React.Fragment>
+            ))}
           </div>
 
-          {post.tags.length > 0 && (
-            <div className="mt-5 flex flex-wrap gap-2">
-              {post.tags.map((tag) => (
-                <span
-                  key={tag}
-                  className="px-2.5 py-1 border border-[var(--line)] font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-50)]"
-                >
-                  {tag}
-                </span>
-              ))}
-            </div>
-          )}
+          <TagChips tags={post.tags} />
         </header>
 
         {/* Body */}
@@ -221,7 +345,7 @@ export default function BlogPostClient({ post, category }: BlogPostClientProps) 
         <div className="mt-14 pt-8 border-t border-[var(--line)] flex items-center justify-between gap-4">
           <Link
             href="/blog"
-            className="group inline-flex items-center gap-2 dossier-mono-label text-[var(--ink-70)] hover:text-[var(--copper)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--ground)]"
+            className="group inline-flex items-center gap-2 dossier-mono-label text-[var(--ink-70)] hover:text-[var(--copper)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
           >
             <span
               aria-hidden="true"
@@ -229,12 +353,14 @@ export default function BlogPostClient({ post, category }: BlogPostClientProps) 
             >
               ←
             </span>
-            <span>Back to all writing</span>
+            <span>Back to writing</span>
           </Link>
 
-          <span className="dossier-mono-label text-[var(--ink-50)]">
-            {post.readTime || ''}
-          </span>
+          {cleanReadTime && (
+            <span className="dossier-mono-label text-[var(--ink-50)]">
+              {cleanReadTime}
+            </span>
+          )}
         </div>
       </article>
     </div>

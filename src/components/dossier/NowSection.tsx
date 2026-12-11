@@ -26,7 +26,7 @@ export function NowSection({ now }: NowSectionProps) {
                   key={row.key}
                   className="grid grid-cols-1 sm:grid-cols-12 gap-1.5 sm:gap-6 py-5 border-b border-[#23262B] items-baseline"
                 >
-                  <dt className="sm:col-span-3 dossier-mono-label text-[#71767E]">
+                  <dt className="sm:col-span-3 dossier-mono-label text-[var(--ink-50)]">
                     {row.key}
                   </dt>
                   <dd className="sm:col-span-9 text-[17px] leading-[1.5] text-[#ECEDEF]">

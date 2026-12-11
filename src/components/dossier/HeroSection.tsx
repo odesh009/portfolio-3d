@@ -42,14 +42,14 @@ export function HeroSection({ hero }: HeroSectionProps) {
             <div className="mt-9 flex flex-wrap items-center gap-6">
               <Link
                 href={hero.primary.href}
-                className="inline-flex items-center justify-center px-6 py-3.5 rounded-[4px] bg-[#C97A46] text-[#0B0C0E] font-mono text-[11px] uppercase tracking-[0.16em] font-semibold hover:bg-[#d68854] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#ECEDEF] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E]"
+                className="inline-flex items-center justify-center px-6 py-3.5 rounded-[4px] bg-[#C97A46] text-[#0B0C0E] font-mono text-[11px] uppercase tracking-[0.16em] font-semibold hover:bg-[#d68854] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E]"
               >
                 {hero.primary.label}
               </Link>
 
               <Link
                 href={hero.secondary.href}
-                className="group inline-flex items-center gap-2.5 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#ECEDEF] hover:text-[#C97A46] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-4 focus-visible:ring-offset-[#0B0C0E]"
+                className="group inline-flex items-center gap-2.5 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[#ECEDEF] hover:text-[#C97A46] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E]"
               >
                 <span>{hero.secondary.label}</span>
                 <span
@@ -66,7 +66,7 @@ export function HeroSection({ hero }: HeroSectionProps) {
           <div className="lg:col-span-5 flex flex-col items-center lg:items-end">
             <div className="w-full max-w-[480px]">
               <HeroDeskHost />
-              <p className="dossier-mono-label text-[#71767E] mt-2 text-center lg:text-left">
+              <p className="dossier-mono-label text-[var(--ink-50)] mt-2 text-center lg:text-left">
                 FIG. 01 — the desk, 2026
               </p>
             </div>
@@ -97,7 +97,7 @@ export function HeroSection({ hero }: HeroSectionProps) {
                     {item.unit}
                   </span>
                 </div>
-                <p className="dossier-mono-label text-[#71767E] mt-2.5">
+                <p className="dossier-mono-label text-[var(--ink-50)] mt-2.5">
                   {item.label}
                 </p>
               </div>

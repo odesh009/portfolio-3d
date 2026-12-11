@@ -22,7 +22,7 @@ export function StackSection({ stack }: StackSectionProps) {
           <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-10">
             {stack.groups.map((group) => (
               <div key={group.name} className="border-t border-[#23262B] pt-5">
-                <h3 className="dossier-mono-label text-[#71767E]">
+                <h3 className="dossier-mono-label text-[var(--ink-50)]">
                   {group.name}
                 </h3>
                 <ul className="mt-4 flex flex-wrap gap-2">

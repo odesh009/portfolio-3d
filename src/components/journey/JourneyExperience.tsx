@@ -265,10 +265,10 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
 
       window.scrollTo({
         top: Math.max(0, targetY),
-        behavior: 'smooth',
+        behavior: reducedMotion ? 'auto' : 'smooth',
       });
     },
-    [events.length]
+    [events.length, reducedMotion]
   );
 
   // Global keyboard navigation when the ribbon stage is in view
@@ -329,6 +329,15 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
   const prevEvent = prevIndex !== null ? events[prevIndex] : null;
   const isFinalStage = activeIndex === events.length - 1;
 
+  const normalizeMeta = (val?: string) => {
+    const trimmed = val?.trim() ?? '';
+    return trimmed && trimmed !== '—' ? trimmed : null;
+  };
+  const activeYear = normalizeMeta(activeEvent.year);
+  const activePlace = normalizeMeta(activeEvent.place);
+  const prevYear = prevEvent ? normalizeMeta(prevEvent.year) : null;
+  const prevPlace = prevEvent ? normalizeMeta(prevEvent.place) : null;
+
   return (
     <div className="relative min-h-screen bg-[#0B0C0E] text-[#ECEDEF]">
       {/* Subtle 3% grain matching the dossier home */}
@@ -359,9 +368,15 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                 }}
               />
 
+              {/* Text alternative for assistive technologies */}
+              <p className="sr-only">
+                Interactive 3D timeline ribbon tracing seven career turns from School through Hardware, Coding, Cloud, Agents, and Modern farming.
+              </p>
+
               {/* Lazy-mounted 3D WebGL ribbon */}
               {shouldMount && (
                 <div
+                  aria-hidden="true"
                   className={`absolute inset-0 transition-opacity duration-500 ease-out ${
                     hasFirstFrame ? 'opacity-100' : 'opacity-0'
                   }`}
@@ -403,9 +418,11 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                       >
                         0{activeIndex + 1} / 0{events.length} · {activeEvent.title}
                       </span>
-                      <span className="dossier-mono-label text-[#71767E]">
-                        {activeEvent.year === '—' ? 'TURN' : activeEvent.year.toUpperCase()}
-                      </span>
+                      {activeYear && (
+                        <span className="dossier-mono-label text-[var(--ink-50)]">
+                          {activeYear.toUpperCase()}
+                        </span>
+                      )}
                     </div>
                     <div className="mt-1.5 h-[2px] w-full bg-[#23262B] overflow-hidden">
                       <div
@@ -473,7 +490,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                               isActive
                                 ? 'bg-[#C97A46] ring-2 ring-[#C97A46]/30'
                                 : isCompleted
-                                  ? 'bg-[#71767E] border border-[#71767E]'
+                                  ? 'bg-[var(--ink-50)] border border-[var(--ink-50)]'
                                   : 'border border-[#4B5058] bg-[#0B0C0E] group-hover:border-[#A8ACB3]'
                             }`}
                           />
@@ -482,8 +499,8 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                               isActive
                                 ? 'text-[#ECEDEF]'
                                 : isCompleted
-                                  ? 'text-[#71767E] group-hover:text-[#A8ACB3]'
-                                  : 'text-[#ECEDEF]/30 group-hover:text-[#A8ACB3]'
+                                  ? 'text-[var(--ink-50)] group-hover:text-[#A8ACB3]'
+                                  : 'text-[var(--ink-50)] group-hover:text-[#A8ACB3]'
                             }`}
                           >
                             {event.title}
@@ -515,15 +532,18 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                       >
                         <div className="flex items-center justify-between gap-4">
                           <span className="dossier-mono-label text-[#C97A46]">
-                            0{(prevIndex ?? 0) + 1} · {prevEvent.year}
+                            0{(prevIndex ?? 0) + 1}
+                            {prevYear ? ` · ${prevYear}` : ''}
                           </span>
-                          <span className="dossier-mono-label text-[#71767E]">
-                            {prevEvent.place}
-                          </span>
+                          {prevPlace && (
+                            <span className="dossier-mono-label text-[var(--ink-50)]">
+                              {prevPlace}
+                            </span>
+                          )}
                         </div>
-                        <h2 className="mt-2 md:mt-2.5 text-[24px] md:text-[34px] leading-[1.12] font-medium tracking-[-0.02em] text-[#ECEDEF]">
+                        <p className="mt-2 md:mt-2.5 text-[24px] md:text-[34px] leading-[1.12] font-medium tracking-[-0.02em] text-[#ECEDEF]">
                           {prevEvent.title}
-                        </h2>
+                        </p>
                         <p className="mt-2 md:mt-2.5 text-[15px] md:text-[17px] leading-[1.55] md:leading-[1.6] text-[#A8ACB3]">
                           {prevEvent.body}
                         </p>
@@ -541,11 +561,14 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                             isFinalStage ? 'text-[#43D98B]' : 'text-[#C97A46]'
                           }`}
                         >
-                          0{activeIndex + 1} · {activeEvent.year}
+                          0{activeIndex + 1}
+                          {activeYear ? ` · ${activeYear}` : ''}
                         </span>
-                        <span className="dossier-mono-label text-[#71767E]">
-                          {activeEvent.place}
-                        </span>
+                        {activePlace && (
+                          <span className="dossier-mono-label text-[var(--ink-50)]">
+                            {activePlace}
+                          </span>
+                        )}
                       </div>
 
                       <h2 className="mt-2 md:mt-2.5 text-[24px] md:text-[34px] leading-[1.12] font-medium tracking-[-0.02em] text-[#ECEDEF]">

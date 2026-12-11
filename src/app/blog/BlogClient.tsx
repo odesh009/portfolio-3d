@@ -31,14 +31,12 @@ const POST_COVER_MAP: Record<string, { src: string; alt: string }> = {
 function formatDate(isoDate: string): string {
   const parsed = new Date(`${isoDate}T00:00:00Z`);
   if (Number.isNaN(parsed.getTime())) return isoDate;
-  return parsed
-    .toLocaleDateString('en-US', {
-      month: 'short',
-      day: '2-digit',
-      year: 'numeric',
-      timeZone: 'UTC',
-    })
+  const day = String(parsed.getUTCDate()).padStart(2, '0');
+  const month = parsed
+    .toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })
     .toUpperCase();
+  const year = parsed.getUTCFullYear();
+  return `${day} ${month} ${year}`;
 }
 
 export default function BlogClient({ blogPosts }: BlogClientProps) {
@@ -64,7 +62,7 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
             <p className="dossier-mono-label text-[var(--copper)]">
               WRITING / 2026
             </p>
-            <h1 className="dossier-display mt-4 text-[40px] sm:text-[54px] lg:text-[68px] leading-[1.03] font-semibold text-[var(--ink)]">
+            <h1 className="dossier-display mt-4 text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.06] font-semibold text-[var(--ink)]">
               Notes from the work.
             </h1>
             <p className="mt-5 text-[17px] leading-[1.65] text-[var(--ink-70)] max-w-[58ch]">
@@ -87,7 +85,7 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
               <Link
                 href={`/blog/${featuredPost.slug}`}
-                className="group lg:col-span-7 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-4 focus-visible:ring-offset-[var(--ground)]"
+                className="group lg:col-span-7 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
               >
                 <div className="aspect-[16/10] w-full overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--paper)] p-4 sm:p-6 flex items-center justify-center group-hover:border-[var(--copper)] transition-colors">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -137,7 +135,7 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
                   </span>
                   <Link
                     href={`/blog/${featuredPost.slug}`}
-                    className="group inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--copper)] hover:text-[var(--ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)]"
+                    className="group inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--copper)] hover:text-[var(--ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
                   >
                     <span>Read essay</span>
                     <span

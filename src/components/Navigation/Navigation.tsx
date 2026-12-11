@@ -60,7 +60,7 @@ export function Navigation() {
                   key={item.href}
                   href={item.href}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`relative py-2 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-4 focus-visible:ring-offset-[#0B0C0E] ${
+                  className={`relative py-2 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E] ${
                     isActive
                       ? 'text-[#ECEDEF]'
                       : 'text-[#A8ACB3] hover:text-[#ECEDEF]'
@@ -81,7 +81,7 @@ export function Navigation() {
           {/* Mobile menu toggle (< 768px) */}
           <button
             type="button"
-            className="md:hidden inline-flex items-center gap-2 px-2 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-[#ECEDEF] border border-[#23262B] hover:border-[#333840] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46]"
+            className="md:hidden inline-flex items-center gap-2 px-2 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-[#ECEDEF] border border-[#23262B] hover:border-[#333840] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E]"
             onClick={() => setOpenForPath((prev) => (prev === pathname ? null : pathname))}
             aria-expanded={isSheetOpen}
             aria-controls="mobile-nav-sheet"
@@ -120,10 +120,10 @@ export function Navigation() {
                   href={item.href}
                   onClick={() => setOpenForPath(null)}
                   aria-current={isActive ? 'page' : undefined}
-                  className="flex items-center justify-between py-5 border-b border-[#23262B] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46]"
+                  className="flex items-center justify-between py-5 border-b border-[#23262B] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E]"
                 >
                   <span className="flex items-center gap-4">
-                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#71767E]">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink-50)]">
                       0{idx + 1}
                     </span>
                     <span
@@ -138,7 +138,7 @@ export function Navigation() {
                     className={`font-mono text-[11px] uppercase tracking-[0.16em] ${
                       isActive
                         ? 'text-[#C97A46] border-b-2 border-[#C97A46] pb-0.5'
-                        : 'text-[#71767E]'
+                        : 'text-[var(--ink-50)]'
                     }`}
                   >
                     {isActive ? 'Current' : '→'}
@@ -148,7 +148,7 @@ export function Navigation() {
             })}
           </div>
 
-          <div className="pt-6 border-t border-[#23262B] flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.16em] text-[#71767E]">
+          <div className="pt-6 border-t border-[#23262B] flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink-50)]">
             <span>Pune, India</span>
             <span className="inline-flex items-center gap-2 text-[#A8ACB3]">
               <span className="w-1.5 h-1.5 rounded-full bg-[#43D98B]" />
