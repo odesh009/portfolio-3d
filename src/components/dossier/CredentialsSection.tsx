@@ -226,7 +226,7 @@ export function CredentialsSection({ credentials }: CredentialsSectionProps) {
                   type="button"
                   onClick={closeDrawer}
                   aria-label="Close record drawer"
-                  className="inline-flex items-center gap-2 px-3 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink)] border border-[var(--line)] hover:border-[var(--copper)] hover:text-[var(--copper)] transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]"
+                  className="inline-flex items-center gap-2 py-1 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink)] border-b border-[var(--line)] hover:border-[var(--copper)] hover:text-[var(--copper)] transition-colors shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]"
                 >
                   <span>Close</span>
                   <span aria-hidden="true">×</span>

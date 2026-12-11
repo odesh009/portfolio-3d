@@ -888,7 +888,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                   className="journey-card pointer-events-auto"
                 >
                   <div
-                    className="journey-card-surface relative rounded-t-[10px] md:rounded-none border-t border-x md:border border-[#23262B] px-4 pt-3 md:px-5 md:pt-4 min-[1400px]:px-6"
+                    className="journey-card-surface relative rounded-none border-t border-[var(--line)] px-4 pt-3 md:px-5 md:pt-4 min-[1400px]:px-6"
                     style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom))' }}
                   >
                     {/* Outgoing cross-fade layer */}
@@ -906,10 +906,10 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                             {prevRoom.year}
                           </span>
                         </div>
-                        <p className="mt-1.5 md:mt-2 text-[21px] md:text-[28px] min-[1400px]:text-[34px] leading-[1.12] font-medium tracking-[-0.02em] text-[#ECEDEF]">
+                        <p className="mt-1.5 md:mt-2 text-[21px] md:text-[28px] min-[1400px]:text-[34px] leading-[1.12] font-medium tracking-[-0.02em] text-[var(--ink)]">
                           {prevRoom.title}
                         </p>
-                        <p className="mt-1 font-serif italic text-[16px] md:text-[18px] min-[1400px]:text-[20px] leading-[1.28] text-[#C8CCD4]">
+                        <p className="mt-1 font-serif italic text-[16px] md:text-[18px] min-[1400px]:text-[20px] leading-[1.28] text-[var(--ink-70)]">
                           {prevRoom.subtitle}
                         </p>
                       </div>
@@ -926,18 +926,18 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                         </span>
                       </div>
 
-                      <h2 className="mt-1.5 md:mt-2 text-[21px] md:text-[28px] min-[1400px]:text-[34px] leading-[1.12] font-medium tracking-[-0.02em] text-[#ECEDEF]">
+                      <h2 className="mt-1.5 md:mt-2 text-[21px] md:text-[28px] min-[1400px]:text-[34px] leading-[1.12] font-medium tracking-[-0.02em] text-[var(--ink)]">
                         {activeRoom.title}
                       </h2>
 
-                      <p className="mt-1 font-serif italic text-[16px] md:text-[18px] min-[1400px]:text-[20px] leading-[1.28] text-[#C8CCD4]">
+                      <p className="mt-1 font-serif italic text-[16px] md:text-[18px] min-[1400px]:text-[20px] leading-[1.28] text-[var(--ink-70)]">
                         {activeRoom.subtitle}
                       </p>
 
                       {activeRoom.guide && (
                         <p
                           data-journey-guide-line
-                          className="relative mt-2 border-l-2 border-[#C97A46] pl-3 font-serif italic text-[18px] leading-[1.32] text-[var(--ink-70)]"
+                          className="relative mt-2 border-l-2 border-[var(--copper)] pl-3 font-serif italic text-[18px] leading-[1.32] text-[var(--ink-70)]"
                         >
                           <span aria-hidden="true" className="invisible select-none">
                             IN THIS ROOM — &quot;{activeRoom.guide}&quot;
@@ -951,7 +951,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                             <span
                               ref={guideCaretRef}
                               data-journey-guide-caret
-                              className="journey-caret-blink inline-block ml-0.5 text-[#C97A46] not-italic"
+                              className="journey-caret-blink inline-block ml-0.5 text-[var(--copper)] not-italic"
                             >
                               ▍
                             </span>
@@ -962,7 +962,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                       <div
                         ref={bodyContainerRef}
                         data-journey-card-body
-                        className="journey-card-body mt-2 md:mt-2.5 min-[1400px]:mt-3 space-y-1.5 md:space-y-2 min-[1400px]:space-y-2.5 text-[#A8ACB3] opacity-0"
+                        className="journey-card-body mt-2 md:mt-2.5 min-[1400px]:mt-3 space-y-1.5 md:space-y-2 min-[1400px]:space-y-2.5 text-[var(--ink-70)] opacity-0"
                       >
                         {activeRoom.body.map((paragraph, pIdx) => {
                           const isSecondOnLaptop = !isMobile && isUnder1400 && pIdx === 1;
@@ -981,7 +981,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                                       prev === activeRoom.id ? null : activeRoom.id
                                     )
                                   }
-                                  className="mt-1 font-mono text-[10.5px] uppercase tracking-[0.14em] transition-colors hover:text-[#ECEDEF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46]"
+                                  className="mt-1 font-mono text-[10.5px] uppercase tracking-[0.14em] transition-colors hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)]"
                                   style={{ color: activeAccent }}
                                 >
                                   {isExpanded ? 'read less' : 'read more'}
@@ -992,19 +992,19 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                         })}
                       </div>
 
-                      <div className="mt-2.5 md:mt-3 min-[1400px]:mt-3.5 pt-2.5 md:pt-3 border-t border-[#23262B] flex items-baseline gap-3 pr-24 md:pr-0">
+                      <div className="mt-2.5 md:mt-3 min-[1400px]:mt-3.5 pt-2.5 md:pt-3 border-t border-[var(--line)] flex items-baseline gap-3 pr-24 md:pr-0">
                         <span
                           className="text-[22px] md:text-[24px] min-[1400px]:text-[28px] leading-none font-medium tabular-nums shrink-0"
                           style={{ color: activeAccent }}
                         >
                           {activeRoom.stat.value}
                         </span>
-                        <span className="font-mono text-[10.5px] md:text-[11px] leading-[1.35] uppercase tracking-[0.12em] text-[#8D939E]">
+                        <span className="font-mono text-[10.5px] md:text-[11px] leading-[1.35] uppercase tracking-[0.12em] text-[var(--ink-70)]">
                           {activeRoom.stat.label}
                         </span>
                       </div>
 
-                      <p className="mt-2 md:mt-2.5 pr-24 md:pr-0 font-mono text-[10px] md:text-[10.5px] leading-[1.45] uppercase tracking-[0.1em] text-[#7D828B]">
+                      <p className="mt-2 md:mt-2.5 pr-24 md:pr-0 font-mono text-[10px] md:text-[10.5px] leading-[1.45] uppercase tracking-[0.1em] text-[var(--ink-50)]">
                         IN THIS ROOM — {activeRoom.objects.join(' · ')}
                       </p>
                     </div>
@@ -1021,16 +1021,16 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                 aria-hidden={!showEndCard}
               >
                 <div
-                  className="border border-[#23262B] border-l-2 border-l-[#43D98B] bg-[#121417] min-[1100px]:bg-[#0B0C0E]/92 min-[1100px]:backdrop-blur-md px-4 pt-4 md:px-5 md:pt-5"
+                  className="border-t border-[var(--line)] border-l-2 border-l-[var(--green)] bg-[var(--surface)] min-[1100px]:bg-[var(--ground)]/92 min-[1100px]:backdrop-blur-md px-4 pt-4 md:px-5 md:pt-5"
                   style={{ paddingBottom: 'max(28px, env(safe-area-inset-bottom))' }}
                 >
-                  <p className="dossier-mono-label text-[#43D98B]">{meta.end.title}</p>
-                  <p className="mt-2 text-[15px] leading-[1.55] text-[#A8ACB3]">{meta.end.body}</p>
+                  <p className="dossier-mono-label text-[var(--green)]">{meta.end.title}</p>
+                  <p className="mt-2 text-[15px] leading-[1.55] text-[var(--ink-70)]">{meta.end.body}</p>
                   <div className="mt-4">
                     <Link
                       href={meta.end.href}
                       tabIndex={showEndCard ? 0 : -1}
-                      className="group inline-flex items-center gap-2 px-3.5 py-2 border border-[#C97A46] font-mono text-[11px] uppercase tracking-[0.16em] text-[#ECEDEF] hover:bg-[#C97A46] hover:text-[#0B0C0E] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#07080A]"
+                      className="group inline-flex items-center gap-2 px-3.5 py-2 border border-[var(--copper)] font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink)] hover:bg-[var(--copper)] hover:text-[var(--ground)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
                     >
                       <span>{meta.end.label}</span>
                       <span
@@ -1053,12 +1053,12 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                 aria-pressed={!isPlaying}
                 aria-label={isPlaying ? 'Pause journey autoplay' : 'Play journey autoplay'}
                 title={isPlaying ? 'Pause autoplay' : 'Resume autoplay'}
-                className="fixed bottom-4 right-4 md:bottom-7 md:right-8 z-30 h-[44px] min-h-[44px] px-4 inline-flex items-center gap-2.5 bg-[var(--surface)] border border-[#23262B] hover:border-[#333840] font-mono text-[11px] uppercase tracking-[0.16em] text-[#ECEDEF] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#07080A]"
+                className="fixed bottom-4 right-4 md:bottom-7 md:right-8 z-30 h-[44px] min-h-[44px] px-4 inline-flex items-center gap-2.5 bg-[var(--surface)] border-t border-[var(--line)] hover:border-[var(--line-strong)] font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
               >
                 <span
                   aria-hidden="true"
                   className={`w-1.5 h-1.5 rounded-full transition-colors ${
-                    isPlaying ? 'bg-[#43D98B]' : 'bg-[#C97A46]'
+                    isPlaying ? 'bg-[var(--green)]' : 'bg-[var(--copper)]'
                   }`}
                 />
                 <span>{isPlaying ? 'PAUSE' : 'PLAY'}</span>

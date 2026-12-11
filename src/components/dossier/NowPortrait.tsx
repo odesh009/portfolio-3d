@@ -19,7 +19,7 @@ export function NowPortrait({ cutoutSrc, caption }: NowPortraitProps) {
           {/* Subtle copper rim behind the shoulders */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-x-[6%] bottom-[2%] h-[72%] rounded-full blur-2xl opacity-[0.08]"
+            className="pointer-events-none absolute inset-x-[6%] bottom-[2%] h-[72%] rounded-full blur-[120px] opacity-[0.08]"
             style={{
               background:
                 'radial-gradient(circle at 50% 60%, var(--copper) 0%, transparent 70%)',
@@ -36,15 +36,17 @@ export function NowPortrait({ cutoutSrc, caption }: NowPortraitProps) {
             onError={() => setCutoutError(true)}
             className="relative z-[1] block w-full h-auto"
             style={{
+              transform: 'scale(1.06)',
+              transformOrigin: '50% 18%',
               maskImage:
-                'linear-gradient(to bottom, black 78%, transparent 100%)',
+                'linear-gradient(to bottom, #000 0%, #000 40%, rgba(0,0,0,.72) 62%, rgba(0,0,0,.28) 80%, transparent 88%)',
               WebkitMaskImage:
-                'linear-gradient(to bottom, black 78%, transparent 100%)',
+                'linear-gradient(to bottom, #000 0%, #000 40%, rgba(0,0,0,.72) 62%, rgba(0,0,0,.28) 80%, transparent 88%)',
             }}
           />
         </div>
       ) : (
-        <div className="relative aspect-[4/5] w-full rounded-[var(--radius-photo)] border border-[var(--line)] overflow-hidden bg-[var(--surface)]">
+        <div className="relative aspect-[4/5] w-full rounded-[var(--radius-photo)] overflow-hidden">
           <PictureFrame
             src="/images/portrait/om-2026.jpg"
             webp="/images/portrait/om-2026.webp"

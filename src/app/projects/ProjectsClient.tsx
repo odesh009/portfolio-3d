@@ -107,7 +107,6 @@ function CategoryGeometryCover({ project }: { project: WorldProject }) {
         className="w-full h-full object-cover"
         aria-hidden="true"
       >
-        <rect width="640" height="400" fill="var(--surface)" />
         <path
           d="M0 100 H640 M0 200 H640 M0 300 H640 M160 0 V400 M320 0 V400 M480 0 V400"
           stroke="var(--line)"
@@ -211,7 +210,6 @@ function CategoryGeometryCover({ project }: { project: WorldProject }) {
         className="w-full h-full object-cover"
         aria-hidden="true"
       >
-        <rect width="640" height="400" fill="var(--surface)" />
         <path
           d="M0 80 H640 M0 160 H640 M0 240 H640 M0 320 H640 M128 0 V400 M256 0 V400 M384 0 V400 M512 0 V400"
           stroke="var(--line)"
@@ -269,7 +267,6 @@ function CategoryGeometryCover({ project }: { project: WorldProject }) {
         className="w-full h-full object-cover"
         aria-hidden="true"
       >
-        <rect width="640" height="400" fill="var(--surface)" />
         <path
           d="M0 100 H640 M0 200 H640 M0 300 H640 M160 0 V400 M320 0 V400 M480 0 V400"
           stroke="var(--line)"
@@ -375,7 +372,6 @@ function CategoryGeometryCover({ project }: { project: WorldProject }) {
       className="w-full h-full object-cover"
       aria-hidden="true"
     >
-      <rect width="640" height="400" fill="var(--surface)" />
       <path
         d="M0 100 H640 M0 200 H640 M0 300 H640 M160 0 V400 M320 0 V400 M480 0 V400"
         stroke="var(--line)"
@@ -434,21 +430,15 @@ function CategoryGeometryCover({ project }: { project: WorldProject }) {
 
 function ProjectCover({
   project,
-  compact = false,
 }: {
   project: WorldProject;
-  compact?: boolean;
 }) {
   const mappedDiagram = PROJECT_DIAGRAM_MAP[project.title];
 
   if (mappedDiagram) {
     return (
-      <div
-        className={`relative aspect-[16/10] w-full overflow-hidden border border-[var(--line)] bg-[var(--surface)] ${
-          compact ? 'p-2.5' : 'p-4'
-        } flex items-center justify-center`}
-      >
-        {/* Recoloured CSS filter wrapper: shifts light-mode SVG diagrams onto the dark surface palette */}
+      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[var(--radius-card)] flex items-center justify-center">
+        {/* Recoloured CSS filter wrapper: shifts light-mode SVG diagrams onto the dark ground */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={mappedDiagram.src}
@@ -463,7 +453,7 @@ function ProjectCover({
   }
 
   return (
-    <div className="relative aspect-[16/10] w-full overflow-hidden border border-[var(--line)] bg-[var(--surface)]">
+    <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[var(--radius-card)]">
       <div className="w-full h-full transition-transform duration-300 group-hover:scale-[1.02]">
         <CategoryGeometryCover project={project} />
       </div>
@@ -615,37 +605,46 @@ export default function ProjectsClient({ projects }: ProjectsClientProps) {
                 {featuredProjects.map((project) => (
                   <article
                     key={project.title}
-                    className="group md:col-span-6 border-t border-[var(--line)] pt-5 transition-all duration-200 hover:-translate-y-[2px] hover:border-[var(--copper)] flex flex-col justify-between"
+                    className="group md:col-span-6 transition-transform duration-200 hover:-translate-y-[2px] flex flex-col justify-between"
                   >
                     <div>
-                      <div className="flex items-center justify-between gap-4 dossier-mono-label text-[var(--ink-50)]">
-                        <span className="inline-flex items-center gap-2">
-                          <span
-                            aria-hidden="true"
-                            className={`w-1.5 h-1.5 rounded-full ${getCategoryAccent(project.category).dot}`}
-                          />
-                          <span>{project.category}</span>
-                        </span>
-                        <span className="tabular-nums">{project.year}</span>
+                      <ProjectCover project={project} />
+
+                      <div className="mt-4 pt-4 border-t border-[var(--line)] group-hover:border-[var(--line-strong)] transition-colors">
+                        <div className="flex items-center justify-between gap-4 dossier-mono-label text-[var(--ink-50)]">
+                          <span className="inline-flex items-center gap-2">
+                            <span
+                              aria-hidden="true"
+                              className={`w-1.5 h-1.5 rounded-full ${getCategoryAccent(project.category).dot}`}
+                            />
+                            <span>{project.category}</span>
+                          </span>
+                          <span className="tabular-nums">{project.year}</span>
+                        </div>
+
+                        <h2 className="mt-3 text-[24px] leading-[1.2] font-medium tracking-[-0.02em] text-[var(--ink)]">
+                          {project.title}
+                        </h2>
+
+                        <p className="mt-2 text-[15px] leading-[1.6] text-[var(--ink-70)]">
+                          {project.blurb}
+                        </p>
                       </div>
-
-                      <div className="mt-4">
-                        <ProjectCover project={project} />
-                      </div>
-
-                      <h2 className="mt-5 text-[24px] leading-[1.2] font-medium tracking-[-0.02em] text-[var(--ink)]">
-                        {project.title}
-                      </h2>
-
-                      <p className="mt-2 text-[15px] leading-[1.6] text-[var(--ink-70)]">
-                        {project.blurb}
-                      </p>
                     </div>
 
                     <div className="mt-5">
-                      <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-50)] truncate">
-                        {project.tech.join(' · ')}
-                      </p>
+                      <div className="flex flex-wrap items-center">
+                        {project.tech.map((tech, tIdx) => (
+                          <span
+                            key={tech}
+                            className={`font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--ink-50)] ${
+                              tIdx === 0 ? 'pr-2' : 'px-2 border-l border-[var(--line)]'
+                            }`}
+                          >
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
                       <ProjectLinks project={project} />
                     </div>
                   </article>
@@ -658,37 +657,46 @@ export default function ProjectsClient({ projects }: ProjectsClientProps) {
                 {compactProjects.map((project) => (
                   <article
                     key={project.title}
-                    className="group md:col-span-6 lg:col-span-3 border-t border-[var(--line)] pt-5 transition-all duration-200 hover:-translate-y-[2px] hover:border-[var(--copper)] flex flex-col justify-between"
+                    className="group md:col-span-6 lg:col-span-3 transition-transform duration-200 hover:-translate-y-[2px] flex flex-col justify-between"
                   >
                     <div>
-                      <div className="flex items-center justify-between gap-3 dossier-mono-label text-[var(--ink-50)]">
-                        <span className="inline-flex items-center gap-2 min-w-0 truncate">
-                          <span
-                            aria-hidden="true"
-                            className={`w-1.5 h-1.5 rounded-full shrink-0 ${getCategoryAccent(project.category).dot}`}
-                          />
-                          <span className="truncate">{project.category}</span>
-                        </span>
-                        <span className="tabular-nums shrink-0">{project.year}</span>
+                      <ProjectCover project={project} />
+
+                      <div className="mt-4 pt-4 border-t border-[var(--line)] group-hover:border-[var(--line-strong)] transition-colors">
+                        <div className="flex items-center justify-between gap-3 dossier-mono-label text-[var(--ink-50)]">
+                          <span className="inline-flex items-center gap-2 min-w-0 truncate">
+                            <span
+                              aria-hidden="true"
+                              className={`w-1.5 h-1.5 rounded-full shrink-0 ${getCategoryAccent(project.category).dot}`}
+                            />
+                            <span className="truncate">{project.category}</span>
+                          </span>
+                          <span className="tabular-nums shrink-0">{project.year}</span>
+                        </div>
+
+                        <h2 className="mt-3 text-[20px] leading-[1.25] font-medium tracking-[-0.015em] text-[var(--ink)]">
+                          {project.title}
+                        </h2>
+
+                        <p className="mt-2 text-[13px] leading-[1.55] text-[var(--ink-70)] line-clamp-2">
+                          {project.blurb}
+                        </p>
                       </div>
-
-                      <div className="mt-3.5">
-                        <ProjectCover project={project} compact />
-                      </div>
-
-                      <h2 className="mt-4 text-[20px] leading-[1.25] font-medium tracking-[-0.015em] text-[var(--ink)]">
-                        {project.title}
-                      </h2>
-
-                      <p className="mt-2 text-[13px] leading-[1.55] text-[var(--ink-70)] line-clamp-2">
-                        {project.blurb}
-                      </p>
                     </div>
 
                     <div className="mt-4">
-                      <p className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-50)] truncate">
-                        {project.tech.join(' · ')}
-                      </p>
+                      <div className="flex flex-wrap items-center">
+                        {project.tech.map((tech, tIdx) => (
+                          <span
+                            key={tech}
+                            className={`font-mono text-[10.5px] uppercase tracking-[0.12em] text-[var(--ink-50)] ${
+                              tIdx === 0 ? 'pr-2' : 'px-2 border-l border-[var(--line)]'
+                            }`}
+                          >
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
                       <ProjectLinks project={project} />
                     </div>
                   </article>
