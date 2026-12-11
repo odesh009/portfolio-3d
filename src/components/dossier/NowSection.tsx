@@ -26,23 +26,21 @@ export function NowSection({ now }: NowSectionProps) {
   return (
     <section id="now" className="dossier-section bg-[var(--ground)]">
       <div className="dossier-container">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 xl:gap-10 items-start">
-          <div className="lg:col-span-3 lg:order-1">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 xl:gap-10 items-start">
+          <NowPortrait cutoutSrc={cutoutSrc} caption={now.portraitCaption} />
+
+          <div className="md:col-span-7 md:order-2 lg:col-span-5 lg:col-start-8 lg:order-2 pt-2">
             <p className="dossier-mono-label text-[var(--copper)]">
               {now.kicker}
             </p>
             <h2 className="dossier-display mt-3 text-[36px] sm:text-[48px] leading-[1.06] font-medium text-[var(--ink)]">
               {now.title}
             </h2>
-            <p className="mt-5 text-[17px] leading-[1.65] text-[var(--ink-70)] max-w-[46ch]">
+            <p className="mt-5 text-[17px] leading-[1.65] text-[var(--ink-70)] max-w-[52ch]">
               {now.body}
             </p>
-          </div>
 
-          <NowPortrait cutoutSrc={cutoutSrc} caption={now.portraitCaption} />
-
-          <div className="lg:col-span-4 lg:order-2">
-            <dl className="border-t border-[var(--line)]">
+            <dl className="mt-8 border-t border-[var(--line)]">
               {now.status.map((row) => (
                 <div
                   key={row.key}
