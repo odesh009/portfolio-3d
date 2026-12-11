@@ -2,13 +2,16 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Environment, Lightformer } from '@react-three/drei';
+import { Environment, Lightformer, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { JourneyRoom } from '@/lib/journeyContent';
 import { preloadProp } from '@/three/models/PropModel';
 import {
+  BAY_DEPTH,
+  BAY_HEIGHT,
   BAY_SPECS,
   BAY_WIDTH,
+  CAMERA_Z_START,
   CORRIDOR_HALF_WIDTH,
   CORRIDOR_Z_END,
   CORRIDOR_Z_START,
@@ -17,7 +20,16 @@ import {
 } from '@/three/corridor/corridorLayout';
 import { CorridorShell } from '@/three/corridor/CorridorShell';
 import { BayDebugRefs, RoomBay } from '@/three/corridor/RoomBay';
+import {
+  GUIDE_MOBILE_SCALE,
+  GUIDE_TARGET_HEIGHT,
+  Guide,
+  GuidePoseState,
+  SCOUT_MODEL_PATH,
+} from '@/three/character/Guide';
 
+useGLTF.setDecoderPath('/draco/');
+useGLTF.preload(SCOUT_MODEL_PATH);
 preloadProp('keyboard');
 preloadProp('mug');
 preloadProp('backpack');
@@ -38,6 +50,10 @@ export interface ScreenBoxRect {
   bottom: number;
 }
 
+export interface RoomBoxRect extends ScreenBoxRect {
+  widthPct: number;
+}
+
 export interface JourneyFramingDebug {
   activeIndex: number;
   cameraX: number;
@@ -47,11 +63,14 @@ export interface JourneyFramingDebug {
   drawCalls: number;
   mountedBays: number[];
   settled: boolean;
+  guideLoaded: boolean;
   canvasWidth: number;
   canvasHeight: number;
   corridorBehindPct: number;
+  roomRect: RoomBoxRect;
   subjectRect: CorridorSubjectRect;
   largestPropRect: CorridorSubjectRect;
+  guideRect: CorridorSubjectRect;
   numberPlateRect: ScreenBoxRect;
   titlePlateRect: ScreenBoxRect;
 }
@@ -170,12 +189,23 @@ function CorridorWorld({
   const [activeBay, setActiveBay] = useState(0);
 
   const walkerLightRef = useRef<THREE.PointLight>(null);
-  const currentCamZRef = useRef(3.6);
+  const currentCamZRef = useRef(CAMERA_Z_START);
   const subjectGroupsRef = useRef<Array<THREE.Group | null>>([]);
   const bayDebugRefs = useRef<Array<BayDebugRefs | null>>([]);
+  const guideGroupRef = useRef<THREE.Group | null>(null);
+  const guideSettledRef = useRef(true);
+  const guideLoadedRef = useRef(false);
   const frameCounterRef = useRef(0);
   const lastReportedBayRef = useRef(-1);
+  const lastReportedDrawCallsRef = useRef(-1);
   const framesSinceMountChangeRef = useRef(0);
+
+  const guidePoseRef = useRef<GuidePoseState>({
+    activeBayIndex: 0,
+    activeBayWeight: 1,
+    approachingBayIndex: 0,
+    camPos: new THREE.Vector3(0.9, 1.45, CAMERA_Z_START),
+  });
 
   const smoothState = useRef({
     initialized: false,
@@ -199,14 +229,16 @@ function CorridorWorld({
     activeIndex: 0,
     cameraX: 0.9,
     cameraY: 1.45,
-    cameraZ: 3.6,
-    cameraYawDeg: -80,
+    cameraZ: CAMERA_Z_START,
+    cameraYawDeg: -66,
     drawCalls: 0,
     mountedBays: [0, 1],
     settled: false,
+    guideLoaded: false,
     canvasWidth: 0,
     canvasHeight: 0,
     corridorBehindPct: 0,
+    roomRect: { left: 0, top: 0, right: 0, bottom: 0, widthPct: 0 },
     subjectRect: {
       left: 0,
       top: 0,
@@ -216,6 +248,14 @@ function CorridorWorld({
       centerYPct: 50,
     },
     largestPropRect: {
+      left: 0,
+      top: 0,
+      right: 0,
+      bottom: 0,
+      centerXPct: 50,
+      centerYPct: 50,
+    },
+    guideRect: {
       left: 0,
       top: 0,
       right: 0,
@@ -276,6 +316,19 @@ function CorridorWorld({
     bayDebugRefs.current[index] = refs;
   }, []);
 
+  const registerGuideGroup = useCallback((group: THREE.Group | null) => {
+    guideGroupRef.current = group;
+  }, []);
+
+  const handleGuideSettledChange = useCallback((settled: boolean) => {
+    guideSettledRef.current = settled;
+  }, []);
+
+  const handleGuideLoaded = useCallback(() => {
+    guideLoadedRef.current = true;
+    framesSinceMountChangeRef.current = 0;
+  }, []);
+
   // Only current bay ±1 mounted; fog hides the rest
   const mountedIndices = useMemo(() => {
     const list: number[] = [];
@@ -318,7 +371,7 @@ function CorridorWorld({
       );
     }
 
-    const { yawDeg } = computeCorridorCameraPose(
+    const { yawDeg, activeBayIndex, activeBayWeight, approachingBayIndex } = computeCorridorCameraPose(
       smoothState.current.progress,
       isMobile,
       scratch.camPos,
@@ -331,6 +384,11 @@ function CorridorWorld({
     state.camera.updateMatrixWorld();
     currentCamZRef.current = scratch.camPos.z;
 
+    guidePoseRef.current.activeBayIndex = activeBayIndex;
+    guidePoseRef.current.activeBayWeight = activeBayWeight;
+    guidePoseRef.current.approachingBayIndex = approachingBayIndex;
+    guidePoseRef.current.camPos.copy(scratch.camPos);
+
     if (walkerLightRef.current) {
       walkerLightRef.current.position.set(scratch.camPos.x * 0.4, 2.55, scratch.camPos.z + 1.5);
     }
@@ -341,15 +399,18 @@ function CorridorWorld({
       framesSinceMountChangeRef.current = 0;
     }
 
+    const currentCalls = gl.info.render.calls;
     if (frameCounterRef.current === 1) {
       onFirstFrame();
       invalidate();
     } else if (
       frameCounterRef.current === 2 ||
-      (lastReportedBayRef.current !== activeBay && framesSinceMountChangeRef.current >= 4)
+      (framesSinceMountChangeRef.current >= 4 &&
+        (lastReportedBayRef.current !== activeBay || lastReportedDrawCallsRef.current !== currentCalls))
     ) {
       lastReportedBayRef.current = activeBay;
-      onDrawCalls(gl.info.render.calls);
+      lastReportedDrawCallsRef.current = currentCalls;
+      onDrawCalls(currentCalls);
     }
 
     // Update framing telemetry (zero-alloc)
@@ -360,9 +421,12 @@ function CorridorWorld({
       dbg.cameraY = Math.round(scratch.camPos.y * 100) / 100;
       dbg.cameraZ = Math.round(scratch.camPos.z * 100) / 100;
       dbg.cameraYawDeg = Math.round(yawDeg * 10) / 10;
-      dbg.drawCalls = gl.info.render.calls;
+      dbg.drawCalls = currentCalls;
       dbg.mountedBays = mountedIndices;
-      dbg.settled = Math.abs(smoothState.current.progress - targetProgress) < 0.002;
+      dbg.settled =
+        Math.abs(smoothState.current.progress - targetProgress) < 0.002 &&
+        guideSettledRef.current;
+      dbg.guideLoaded = guideLoadedRef.current;
       dbg.canvasWidth = size.width;
       dbg.canvasHeight = size.height;
 
@@ -381,9 +445,41 @@ function CorridorWorld({
         }
       }
 
+      if (guideGroupRef.current) {
+        const gp = guideGroupRef.current.position;
+        const gScale = isMobile ? GUIDE_MOBILE_SCALE : 1;
+        const gh = GUIDE_TARGET_HEIGHT * gScale;
+        const gw = 0.26 * gScale;
+        scratch.box.min.set(gp.x - gw, gp.y, gp.z - gw);
+        scratch.box.max.set(gp.x + gw, gp.y + gh, gp.z + gw);
+        projectBoxToRect(
+          scratch.box,
+          state.camera,
+          size.width,
+          size.height,
+          scratch.corner,
+          dbg.guideRect
+        );
+      }
+
       const bayDbg = bayDebugRefs.current[nextActive];
       if (bayDbg?.bayGroup) {
         bayDbg.bayGroup.updateMatrixWorld(true);
+
+        scratch.localBox.min.set(-BAY_WIDTH * 0.5, 0, -BAY_DEPTH);
+        scratch.localBox.max.set(BAY_WIDTH * 0.5, BAY_HEIGHT, 0);
+        scratch.box.copy(scratch.localBox).applyMatrix4(bayDbg.bayGroup.matrixWorld);
+        projectBoxToRect(
+          scratch.box,
+          state.camera,
+          size.width,
+          size.height,
+          scratch.corner,
+          dbg.roomRect
+        );
+        dbg.roomRect.widthPct =
+          Math.round(((dbg.roomRect.right - dbg.roomRect.left) / size.width) * 1000) / 10;
+
         getLargestPropLocalBox(bayDbg.roomId, bayDbg.spec.side, scratch.localBox);
         scratch.box.copy(scratch.localBox).applyMatrix4(bayDbg.bayGroup.matrixWorld);
         projectBoxToRect(
@@ -475,6 +571,14 @@ function CorridorWorld({
 
       <CorridorShell isHighTier={isHighTier} showPhotoWalls={isHighTier && !isUnder1100} />
       <points geometry={motesGeo} material={motesMat} />
+      <Guide
+        poseRef={guidePoseRef}
+        isMobile={isMobile}
+        reducedMotion={reducedMotion}
+        onRegisterGroup={registerGuideGroup}
+        onSettledChange={handleGuideSettledChange}
+        onLoaded={handleGuideLoaded}
+      />
 
       {mountedIndices.map((idx) => {
         const spec = BAY_SPECS[idx];
@@ -528,7 +632,7 @@ export default function JourneyCorridorScene({
       frameloop={paused ? 'never' : 'always'}
       shadows={false}
       camera={{
-        position: [0.9, 1.45, 3.6],
+        position: [0.9, 1.45, CAMERA_Z_START],
         fov: isMobile ? 68 : 59,
         near: 0.1,
         far: 45,

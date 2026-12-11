@@ -19,6 +19,7 @@ export interface JourneyRoom {
   stat: JourneyRoomStat;
   objects: string[];
   light: string;
+  guide?: string;
 }
 
 export interface JourneyTrail {
@@ -32,6 +33,7 @@ export interface JourneyMeta {
   standfirst: string;
   note: string;
   instruction?: string;
+  guideNote?: string;
   end: {
     title: string;
     body: string;

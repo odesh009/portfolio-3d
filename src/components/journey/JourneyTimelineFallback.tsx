@@ -157,6 +157,12 @@ export function JourneyTimelineFallback({ content }: JourneyTimelineFallbackProp
                         {room.subtitle}
                       </p>
 
+                      {room.guide && (
+                        <p className="mt-2.5 border-l-2 border-[#C97A46] pl-3 font-serif italic text-[18px] leading-[1.32] text-[var(--ink-70)]">
+                          IN THIS ROOM — &quot;{room.guide}&quot;
+                        </p>
+                      )}
+
                       <div className="mt-3.5 space-y-3 text-[16px] leading-[1.65] text-[#A8ACB3]">
                         {room.body.map((paragraph, pIdx) => (
                           <p key={pIdx}>{paragraph}</p>
