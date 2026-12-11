@@ -12,7 +12,7 @@
   "hero": {
     "eyebrow": "SOLUTION ARCHITECT / AGENTIC AI / SALESFORCE / CLOUD",
     "headline": "I make AI useful inside real companies.",
-    "deck": "Eleven and a half years of enterprise architecture: Salesforce platforms, cloud migrations, integrations with consequences. Now I build agent systems that survive contact with production, and point the same machinery at agriculture.",
+    "deck": "Eleven and a half years of enterprise architecture: Salesforce platforms, cloud migrations, integrations with consequences. Now I build agent systems that survive contact with production, and point the same machinery at soil.",
     "primary": { "label": "See the work", "href": "/projects" },
     "secondary": { "label": "The journey", "href": "/journey" },
     "numbers": [
@@ -88,34 +88,50 @@
   },
   "offClock": {
     "title": "Off the clock",
-    "kicker": "PHOTOGRAPHY · GAMES · TRAILS",
+    "kicker": "PHOTOGRAPHY · GAMES · TRAILS · SOIL",
     "body": "The parts of the week that are not architecture. Same instinct, different subject: look closely, learn how it works.",
-    "photography": {
-      "title": "Photography",
-      "body": "Mostly streets, light and small details. A camera is a good excuse to stand still somewhere for twenty minutes.",
-      "images": [
-        { "src": "/photography/p1.jpg", "caption": "placeholder — early morning, Pune" },
-        { "src": "/photography/p2.jpg", "caption": "placeholder — light on a wall" },
-        { "src": "/photography/p3.jpg", "caption": "placeholder — street, monsoon" },
-        { "src": "/photography/p4.jpg", "caption": "placeholder — trail, Sahyadri" }
-      ]
-    },
-    "games": {
-      "title": "Video games",
-      "body": "Strategy over reflexes. The good ones are systems you can learn, break and optimise.",
-      "now": "Currently playing: something with too many systems",
-      "list": ["Strategy and management sims", "Souls-likes for the timing", "Anything with a good build system"]
-    },
-    "trekking": {
-      "title": "Trekking",
-      "body": "Sahyadri forts most weekends between June and February. Long walks that end in a view and a bad cup of tea.",
-      "trails": [
-        { "name": "Sinhagad", "note": "the easy one, still worth it" },
-        { "name": "Rajmachi", "note": "monsoon, leeches, worth it" },
-        { "name": "Kalsubai", "note": "highest in Maharashtra" },
-        { "name": "Andharban", "note": "the descent through the valley" }
-      ]
-    }
+    "items": [
+      {
+        "id": "photography",
+        "index": "01",
+        "title": "Photography",
+        "body": "Street light, small details, twenty minutes standing still. A camera is a good excuse to stop somewhere and look.",
+        "detail": "Mostly 35mm, mostly mornings",
+        "images": [
+          { "src": "/photography/p1.jpg", "caption": "placeholder — early morning, Pune" },
+          { "src": "/photography/p2.jpg", "caption": "placeholder — light on a wall" },
+          { "src": "/photography/p3.jpg", "caption": "placeholder — street, monsoon" }
+        ],
+        "list": []
+      },
+      {
+        "id": "farming",
+        "index": "02",
+        "title": "Modern farming",
+        "body": "Terrace beds, a small greenhouse and a soil probe in a tray of chillies. The hobby that became the AgriTech work: a plant is the cheapest feedback loop in engineering, and it does not care about your roadmap.",
+        "detail": "Sensors in soil, decisions on a phone",
+        "images": [],
+        "list": ["soil moisture sensing", "weather-driven irrigation", "hydroponic greens", "multispectral drone passes"]
+      },
+      {
+        "id": "games",
+        "index": "03",
+        "title": "Video games",
+        "body": "Strategy over reflexes. The good ones are systems you can learn, break and optimise — a build order is a design constraint with a nicer name.",
+        "detail": "Currently replaying something with too many systems",
+        "images": [],
+        "list": ["strategy and management sims", "souls-likes for the timing", "anything with a real build system"]
+      },
+      {
+        "id": "trekking",
+        "index": "04",
+        "title": "Trekking",
+        "body": "Sahyadri forts most weekends between June and February. Long walks that end in a view and a bad cup of tea.",
+        "detail": "Monsoon is the best season for it",
+        "images": [],
+        "list": ["Sinhagad — the easy one, still worth it", "Rajmachi — monsoon, leeches, worth it", "Kalsubai — highest in Maharashtra", "Andharban — the descent through the valley"]
+      }
+    ]
   },
   "recommendations": {
     "title": "People I have worked with",
