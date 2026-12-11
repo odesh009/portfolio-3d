@@ -1,238 +1,191 @@
-'use client';
-
-import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { useState } from 'react';
-
-interface BlogPost {
-  slug: string;
-  title: string;
-  excerpt: string;
-  date: string;
-  author: string;
-  tags: string[];
-  readTime: string;
-  category: 'tech' | 'farming';
-  publishedAt: string;
-  id: string;
-}
+import type { BlogPostMetadata } from '@/lib/markdown';
 
 interface BlogClientProps {
-  blogPosts: BlogPost[];
+  blogPosts: BlogPostMetadata[];
+}
+
+const POST_COVER_MAP: Record<string, { src: string; alt: string }> = {
+  'personal-ai-agent-stack': {
+    src: '/blog/images/agent-control-data-plane.svg',
+    alt: 'Control plane and data plane separated by a git diff',
+  },
+  'ai-powered-code-review': {
+    src: '/blog/images/mcp-architecture.svg',
+    alt: 'MCP architecture diagram for automated pull request reviews',
+  },
+  'bitbucket-mcp-server': {
+    src: '/blog/images/bitbucket-mcp-diagram.svg',
+    alt: 'Bitbucket MCP integration diagram',
+  },
+  'jira-mcp-server': {
+    src: '/blog/images/jira-mcp-diagram.svg',
+    alt: 'JIRA MCP automation flow diagram',
+  },
+  'future-of-agritech': {
+    src: '/blog/images/smart-farm-ecosystem.svg',
+    alt: 'Smart farm ecosystem diagram',
+  },
+};
+
+function formatDate(isoDate: string): string {
+  const parsed = new Date(`${isoDate}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  const day = String(parsed.getUTCDate()).padStart(2, '0');
+  const month = parsed
+    .toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' })
+    .toUpperCase();
+  const year = parsed.getUTCFullYear();
+  return `${day} ${month} ${year}`;
 }
 
 export default function BlogClient({ blogPosts }: BlogClientProps) {
-  const [filter, setFilter] = useState<'all' | 'tech' | 'farming'>('all');
+  const featuredPost =
+    blogPosts.find((p) => p.featured) ?? blogPosts[0] ?? null;
+  const remainingPosts = featuredPost
+    ? blogPosts.filter((p) => p.slug !== featuredPost.slug)
+    : blogPosts;
 
-  const filteredPosts = blogPosts.filter(post => 
-    filter === 'all' || post.category === filter
-  );
+  const featuredCover = featuredPost
+    ? POST_COVER_MAP[featuredPost.slug] ?? {
+        src: '/blog/images/agent-control-data-plane.svg',
+        alt: featuredPost.title,
+      }
+    : null;
 
   return (
-    <div className="min-h-screen pt-24 pb-16 relative overflow-hidden" style={{ backgroundColor: '#f5f0e6' }}>
-      {/* Old Paper Book Background */}
-      <div className="fixed inset-0 pointer-events-none">
-        <div 
-          className="absolute inset-0"
-          style={{
-            background: 'linear-gradient(135deg, #f5f0e6 0%, #ebe4d4 25%, #f2ead8 50%, #e8dfc8 75%, #f0e8d8 100%)',
-          }}
-        />
-        
-        <svg className="absolute inset-0 w-full h-full" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-          <ellipse cx="150" cy="200" rx="80" ry="60" fill="#d4c4a8" opacity="0.15" />
-          <ellipse cx="1750" cy="850" rx="100" ry="70" fill="#c9b896" opacity="0.12" />
-          
-          <g stroke="#c9b896" strokeWidth="0.5" opacity="0.4">
-            {[...Array(30)].map((_, i) => (
-              <line key={i} x1="100" y1={150 + i * 32} x2="1820" y2={150 + i * 32} />
-            ))}
-          </g>
-          
-          <line x1="150" y1="0" x2="150" y2="1080" stroke="#d4a373" strokeWidth="1" opacity="0.3" />
-        </svg>
-
-        <div 
-          className="absolute inset-0"
-          style={{
-            background: 'radial-gradient(ellipse at center, transparent 40%, rgba(139, 115, 85, 0.08) 100%)',
-          }}
-        />
-      </div>
-
-      <div className="container mx-auto px-6 relative z-10">
-        {/* Header */}
-        <motion.div
-          className="text-center mb-16"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
-        >
-          <motion.div 
-            className="flex items-center justify-center gap-4 mb-6"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.2 }}
-          >
-            <div className="w-16 h-px bg-gradient-to-r from-transparent via-amber-700/50 to-transparent" />
-            <span className="text-amber-800/60 text-sm tracking-widest uppercase">Chronicles</span>
-            <div className="w-16 h-px bg-gradient-to-r from-transparent via-amber-700/50 to-transparent" />
-          </motion.div>
-
-          <h1 className="text-4xl lg:text-5xl font-bold mb-4" style={{ fontFamily: 'Georgia, serif' }}>
-            <span className="text-amber-800">Insights</span>
-          </h1>
-          <p className="text-xl text-stone-600 max-w-2xl mx-auto italic mb-10" style={{ fontFamily: 'Georgia, serif' }}>
-            Thoughts on technology, cloud architecture, and the future of farming
-          </p>
-
-          {/* Filter Buttons */}
-          <div className="flex justify-center flex-wrap gap-4">
-            {[
-              { id: 'all', label: 'All Stories' },
-              { id: 'farming', label: 'Farming & Nature' },
-              { id: 'tech', label: 'Technology & Cloud' }
-            ].map((category) => (
-              <button
-                key={category.id}
-                onClick={() => setFilter(category.id as any)}
-                className={`px-6 py-2 rounded-full text-sm font-medium transition-all duration-300 transform ${
-                  filter === category.id 
-                    ? 'bg-amber-800 text-white shadow-lg scale-105' 
-                    : 'bg-white/80 text-stone-600 hover:bg-white hover:text-amber-800 border border-stone-200'
-                }`}
-              >
-                {category.label}
-              </button>
-            ))}
+    <div className="min-h-screen bg-[var(--ground)] text-[var(--ink)] pt-[88px] pb-20">
+      <div className="dossier-container">
+        {/* Header band */}
+        <header className="pb-10 border-b border-[var(--line)] flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+          <div className="max-w-[64ch]">
+            <p className="dossier-mono-label text-[var(--copper)]">
+              WRITING / 2026
+            </p>
+            <h1 className="dossier-display mt-4 text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.06] font-semibold text-[var(--ink)]">
+              Notes from the work.
+            </h1>
+            <p className="mt-5 text-[17px] leading-[1.65] text-[var(--ink-70)] max-w-[58ch]">
+              Long-form notes on agent memory, agent stacks, MCP tooling and why
+              most of them fail in public.
+            </p>
           </div>
-        </motion.div>
 
-        {/* Blog Posts */}
-        <div className="max-w-4xl mx-auto space-y-8">
-          {filteredPosts.map((post, index) => (
-            <Link key={post.id} href={`/blog/${post.slug}`} className="block">
-              <motion.article
-                layout
-                className={`group relative rounded-lg p-8 cursor-pointer overflow-hidden ${
-                  post.category === 'tech' 
-                    ? 'border-l-4 border-tech-blue-500/50 hover:border-tech-blue-500' 
-                    : 'border-l-4 border-emerald-500/50 hover:border-emerald-500'
-                }`}
-                style={{
-                  backgroundColor: 'rgba(255, 253, 248, 0.95)',
-                  boxShadow: '0 2px 8px rgba(139, 115, 85, 0.1)',
-                }}
-                initial={{ opacity: 0, scale: 0.95 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.95 }}
-                transition={{ duration: 0.3 }}
-                whileHover={{ x: 10, boxShadow: '0 4px 20px rgba(139, 115, 85, 0.15)', transition: { duration: 0.2 } }}
+          <p className="dossier-mono-label tabular-nums text-[var(--ink-50)] shrink-0">
+            {blogPosts.length} essays · 2024–2026
+          </p>
+        </header>
+
+        {/* Featured post (7 cols with SVG cover) */}
+        {featuredPost && featuredCover && (
+          <section
+            aria-label="Featured essay"
+            className="py-12 border-b border-[var(--line)]"
+          >
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+              <Link
+                href={`/blog/${featuredPost.slug}`}
+                className="group lg:col-span-7 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
               >
-              {/* Category-specific decorative background */}
-              {post.category === 'tech' ? (
-                // Circuit pattern for tech posts
-                <div className="absolute top-0 right-0 w-32 h-32 opacity-[0.06] pointer-events-none">
-                  <svg viewBox="0 0 100 100" className="w-full h-full">
-                    <g stroke="#0ea5e9" strokeWidth="1" fill="none">
-                      <path d="M80 10 H60 V30 H40 V10" />
-                      <path d="M90 40 H70 V60" />
-                      <circle cx="60" cy="10" r="3" fill="#0ea5e9" />
-                      <circle cx="40" cy="30" r="3" fill="#0ea5e9" />
-                      <circle cx="70" cy="60" r="3" fill="#0ea5e9" />
-                      <rect x="75" y="25" width="15" height="10" rx="2" />
-                    </g>
-                    <text x="85" y="80" fontSize="20" fill="#0ea5e9" fontFamily="monospace" opacity="0.5">{'{ }'}</text>
-                  </svg>
+                <div className="aspect-[16/10] w-full overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--paper)] p-4 sm:p-6 flex items-center justify-center group-hover:border-[var(--copper)] transition-colors">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={featuredCover.src}
+                    alt={featuredCover.alt}
+                    className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.015]"
+                  />
                 </div>
-              ) : (
-                // Leaf/organic pattern for farming posts
-                <div className="absolute top-0 right-0 w-32 h-32 opacity-[0.08] pointer-events-none">
-                  <svg viewBox="0 0 100 100" className="w-full h-full">
-                    <g stroke="#16a34a" strokeWidth="1.5" fill="none">
-                      <path d="M70 20 Q85 35 70 50 Q55 35 70 20" />
-                      <path d="M70 20 L70 50" strokeWidth="1" />
-                      <path d="M85 50 Q95 65 85 80 Q75 65 85 50" />
-                      <path d="M85 50 L85 80" strokeWidth="1" />
-                    </g>
-                    <g stroke="#22c55e" strokeWidth="1" fill="none" opacity="0.6">
-                      <ellipse cx="50" cy="85" rx="4" ry="10" />
-                      <ellipse cx="45" cy="90" rx="3" ry="8" />
-                      <ellipse cx="55" cy="90" rx="3" ry="8" />
-                      <line x1="50" y1="95" x2="50" y2="100" strokeWidth="1.5" />
-                    </g>
-                  </svg>
+
+                <div className="mt-6 flex flex-wrap items-center gap-3 dossier-mono-label">
+                  <span className="text-[var(--copper)]">
+                    {featuredPost.tags[0] || 'Essay'}
+                  </span>
+                  <span className="text-[var(--ink-50)]">·</span>
+                  <span className="tabular-nums text-[var(--ink-50)]">
+                    {formatDate(featuredPost.date)}
+                  </span>
+                  {featuredPost.readTime && (
+                    <>
+                      <span className="text-[var(--ink-50)]">·</span>
+                      <span className="text-[var(--ink-50)]">
+                        {featuredPost.readTime}
+                      </span>
+                    </>
+                  )}
                 </div>
-              )}
 
-              <div className="flex flex-col md:flex-row md:items-center gap-4 relative z-10">
-                <div className="flex-1">
-                  {/* Category & Date */}
-                  <div className="flex items-center gap-3 mb-2">
-                    <span
-                      className={`px-3 py-1 rounded-full text-xs font-medium flex items-center gap-1.5 ${
-                        post.category === 'tech'
-                          ? 'bg-tech-blue-50 text-tech-blue-700 border border-tech-blue-200'
-                          : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      }`}
-                    >
-                      {post.category === 'tech' ? (
-                        <>
-                          <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M9 3H5a2 2 0 0 0-2 2v4m6-6h10a2 2 0 0 1 2 2v4M9 3v18m0 0h10a2 2 0 0 0 2-2V9M9 21H5a2 2 0 0 1-2-2V9m0 0h18" />
-                          </svg>
-                          Technology
-                        </>
-                      ) : (
-                        <>
-                          <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <path d="M12 2L12 6M12 22L12 18M4.93 4.93L7.76 7.76M19.07 19.07L16.24 16.24M2 12L6 12M22 12L18 12M4.93 19.07L7.76 16.24M19.07 4.93L16.24 7.76" />
-                          </svg>
-                          Farming
-                        </>
-                      )}
-                    </span>
-                    <span className="text-sm text-stone-500">{post.publishedAt}</span>
-                  </div>
+                <h2 className="mt-3 text-[28px] sm:text-[34px] leading-[1.15] font-medium tracking-[-0.02em] text-[var(--ink)] group-hover:text-[var(--copper)] transition-colors">
+                  {featuredPost.title}
+                </h2>
+              </Link>
 
-                  <h2 
-                    className={`text-xl font-semibold mb-2 transition-colors ${
-                      post.category === 'tech'
-                        ? 'text-slate-800 group-hover:text-tech-blue-600'
-                        : 'text-slate-800 group-hover:text-emerald-600'
-                    }`}
+              <div className="lg:col-span-5 lg:pt-2 flex flex-col justify-between gap-6">
+                <div>
+                  <p className="dossier-mono-label text-[var(--ink-50)]">
+                    FEATURED ESSAY
+                  </p>
+                  <p className="mt-3 text-[16px] leading-[1.7] text-[var(--ink-70)]">
+                    {featuredPost.excerpt}
+                  </p>
+                </div>
+
+                <div className="pt-5 border-t border-[var(--line)] flex flex-wrap items-center justify-between gap-4">
+                  <span className="dossier-mono-label text-[var(--ink-50)]">
+                    {featuredPost.tags.slice(0, 3).join(' · ')}
+                  </span>
+                  <Link
+                    href={`/blog/${featuredPost.slug}`}
+                    className="group inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--copper)] hover:text-[var(--ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
                   >
-                    {post.title}
-                  </h2>
-
-                  <p className="text-slate-600">{post.excerpt}</p>
-                </div>
-
-                <div className={`flex items-center gap-2 ${
-                  post.category === 'tech' ? 'text-tech-blue-400' : 'text-emerald-400'
-                }`}>
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <span className="text-sm text-slate-500">{post.readTime}</span>
+                    <span>Read essay</span>
+                    <span
+                      aria-hidden="true"
+                      className="inline-block transition-transform duration-200 group-hover:translate-x-1"
+                    >
+                      →
+                    </span>
+                  </Link>
                 </div>
               </div>
-            </motion.article>
-            </Link>
-          ))}
-        </div>
+            </div>
+          </section>
+        )}
 
-        {/* Decorative footer element */}
-        <motion.div
-          className="flex items-center justify-center gap-4 mt-16"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.6 }}
-        >
-          <div className="w-24 h-px bg-gradient-to-r from-transparent via-amber-700/40 to-transparent" />
-          <span className="text-amber-800/50 text-lg">❦</span>
-          <div className="w-24 h-px bg-gradient-to-r from-transparent via-amber-700/40 to-transparent" />
-        </motion.div>
+        {/* Remaining posts as hairline rows */}
+        <section aria-label="All essays" className="mt-4">
+          <div className="border-t border-[var(--line)]">
+            {remainingPosts.map((post, idx) => (
+              <Link
+                key={post.slug}
+                href={`/blog/${post.slug}`}
+                className="group grid grid-cols-12 items-baseline gap-3 sm:gap-4 py-6 border-b border-[var(--line)] transition-all duration-200 hover:translate-x-1 hover:border-[var(--line-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
+              >
+                <span className="col-span-2 sm:col-span-1 dossier-mono-label tabular-nums text-[var(--ink-50)]">
+                  0{idx + 1}
+                </span>
+
+                <span className="col-span-10 sm:col-span-7 text-[20px] leading-[1.35] font-medium text-[var(--ink)] group-hover:text-[var(--copper)] transition-colors">
+                  {post.title}
+                </span>
+
+                <span className="col-span-12 sm:col-span-4 flex items-center sm:justify-end gap-4 dossier-mono-label pl-[16.666%] sm:pl-0">
+                  <span className="text-[var(--copper)]">
+                    {post.tags[0] || 'Note'}
+                  </span>
+                  <span className="tabular-nums text-[var(--ink-50)]">
+                    {formatDate(post.date)}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="text-[var(--ink-50)] group-hover:text-[var(--copper)] transition-colors"
+                  >
+                    →
+                  </span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
       </div>
     </div>
   );

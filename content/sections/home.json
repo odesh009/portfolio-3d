@@ -1,0 +1,113 @@
+{
+  "hero": {
+    "name": "Om Deshmukh",
+    "role": "Solution architect — agentic AI, Salesforce, cloud",
+    "headline": "Eleven years of enterprise systems. Now I build the agents that run them.",
+    "sub": "Agent stacks, integrations and the memory underneath them. I ship them inside real enterprises, then point the same machinery at agriculture. Associate Specialist at Synechron.",
+    "primaryCta": { "label": "See the work", "href": "/projects" },
+    "secondaryCta": { "label": "Read the writing", "href": "/blog" },
+    "readouts": [
+      { "key": "BASE", "value": "PUNE · IN" },
+      { "key": "ROLE", "value": "SYNECHRON" },
+      { "key": "CERTS", "value": "13 · SF" },
+      { "key": "STACK", "value": "TS · PY · NEXT" }
+    ]
+  },
+  "sections": [
+    {
+      "id": "signal",
+      "index": "01",
+      "label": "Signal",
+      "title": "What it runs on",
+      "kicker": "THE STACK, NOT THE SALES DECK",
+      "body": "TypeScript and Python, Next.js on the surface, FastAPI and LangGraph behind it, Salesforce and AWS underneath, Docker and SQLite when something has to stay up past Friday. I pick boring infrastructure and spend the effort on the part that is actually hard.",
+      "groups": [
+        { "name": "surface", "items": ["Next.js", "React", "TypeScript", "Tailwind"] },
+        { "name": "agents", "items": ["Python", "FastAPI", "LangGraph", "MCP", "OpenRouter"] },
+        { "name": "enterprise", "items": ["Salesforce", "CPQ", "Data Cloud", "Agentforce", "MuleSoft"] },
+        { "name": "infra", "items": ["AWS", "Docker", "SQLite", "Caddy", "GitHub Actions"] }
+      ],
+      "stats": [
+        { "value": "13", "label": "Salesforce certifications" },
+        { "value": "10+", "label": "Systems integrated" },
+        { "value": "11.5", "label": "Years shipping" }
+      ]
+    },
+    {
+      "id": "systems",
+      "index": "02",
+      "label": "Systems",
+      "title": "What I build now",
+      "kicker": "AGENTS WITH REAL EDGES",
+      "body": "Tools that fail, memory that decays, users who lie. Jugaad is live: seven characters guard a code and you talk it out of them in twenty-five messages. Two MCP servers put Bitbucket and JIRA inside an agent's reach. Hindsight is the memory layer underneath — banks, retention, recall that survives a restart.",
+      "points": [
+        "Agent stacks wired to real systems, with tests that fail loudly",
+        "Memory that is retrieved, decayed and repaired rather than accumulated",
+        "Integrations where the boundary is the product, not an afterthought"
+      ],
+      "stats": [
+        { "value": "7", "label": "Characters in Jugaad" },
+        { "value": "114", "label": "Backend tests on Jugaad" },
+        { "value": "2", "label": "MCP servers shipped" }
+      ],
+      "links": [
+        { "label": "Jugaad, live", "href": "https://jugaad.omdeshmukh.com" },
+        { "label": "Bitbucket MCP", "href": "https://github.com/odesh009/bitbucket-mcp" },
+        { "label": "JIRA MCP", "href": "https://github.com/odesh009/jira-mcp" }
+      ]
+    },
+    {
+      "id": "cloud",
+      "index": "03",
+      "label": "Cloud",
+      "title": "Where the discipline comes from",
+      "kicker": "ENTERPRISE SCALE, ENTERPRISE CONSEQUENCES",
+      "body": "Enterprise architecture is the training ground. Salesforce across Sales, Service, Experience and Data Cloud. CPQ rules for a thousand-plus products. More than ten systems stitched together through MuleSoft and event-driven APIs. Reusable assets that gave back five hundred hours of engineering capacity, and a three-week process cut to one.",
+      "stats": [
+        { "value": "500+", "label": "Engineering hours saved" },
+        { "value": "3 wk → 1 wk", "label": "Process turnaround" },
+        { "value": "1k+", "label": "Daily payments handled" },
+        { "value": "100%", "label": "OAuth2-secured surfaces" }
+      ]
+    },
+    {
+      "id": "ground",
+      "index": "04",
+      "label": "Ground",
+      "title": "Where it goes",
+      "kicker": "CIRCUITS TO SOIL",
+      "body": "Same machinery, different ground. Soil-moisture sensing, weather-aware irrigation, multispectral passes from a drone, and an agent that decides what to do about all of it. AgriTech is the direction rather than a shipped product: the prototypes are real, and the claims stop where the demo does.",
+      "points": [
+        "Sensor to decision loop, not a dashboard nobody opens",
+        "Weather and soil data fused before anything is switched on",
+        "Built for the farmer with a phone, not the one with a control room"
+      ]
+    }
+  ],
+  "work": {
+    "title": "Selected work",
+    "kicker": "SHIPPED, LIVE, OR BOTH",
+    "body": "Live projects first. Everything here has code behind it, most of it public.",
+    "cta": { "label": "All projects", "href": "/projects" }
+  },
+  "about": {
+    "title": "About",
+    "body": [
+      "I am a solution architect in Pune. Eleven and a half years, most of it inside enterprise CRM and integration work, the last few turning that experience into agent systems that hold up outside a demo.",
+      "The arc, in one line: hardware and networking, then Java, then cloud architecture, then agents. Same instinct each time, which is wanting to know how the thing underneath actually works.",
+      "I write about agent memory and why most agent stacks fail in public, and I build the ones I write about."
+    ],
+    "originLine": "Hardware → Java → cloud architecture → agent systems → AgriTech",
+    "portrait": "/images/portrait/om-portrait.jpg"
+  },
+  "contact": {
+    "title": "Open to the right conversations",
+    "body": "Agent systems, Salesforce architecture, or AgriTech with a real deadline. Email is fastest.",
+    "email": "odesh009@gmail.com",
+    "links": [
+      { "label": "GitHub", "href": "https://github.com/odesh009" },
+      { "label": "LinkedIn", "href": "https://linkedin.com/in/odesh009" },
+      { "label": "Writing", "href": "/blog" }
+    ]
+  }
+}

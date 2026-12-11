@@ -1,280 +1,162 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { NavItem } from '@/types';
 
-const navItems: NavItem[] = [
-  { label: 'Origins', href: '/', heroLink: '#hero' },
-  { label: 'Creations', href: '/projects' },
-  { label: 'Insights', href: '/blog' },
-  { label: 'Echoes', href: '/recommendations' },
-  { label: 'Signal', href: '/contact' },
+interface NavRoute {
+  label: string;
+  href: string;
+  matchPrefix: string;
+}
+
+const NAV_ROUTES: NavRoute[] = [
+  { label: 'Work', href: '/projects', matchPrefix: '/projects' },
+  { label: 'Journey', href: '/journey', matchPrefix: '/journey' },
+  { label: 'Writing', href: '/blog', matchPrefix: '/blog' },
+  { label: 'Contact', href: '/contact', matchPrefix: '/contact' },
 ];
 
-// Section theme colors for nav contrast
-const sectionNavColors: Record<string, {
-  text: string;
-  muted: string;
-  hover: string;
-  dot: string;
-  dotHover: string;
-}> = {
-  'hero': {
-    text: 'text-white',
-    muted: 'text-slate-300',
-    hover: 'hover:text-emerald-400',
-    dot: 'bg-slate-500',
-    dotHover: 'hover:bg-emerald-400',
-  },
-  'chapter-1': {
-    text: 'text-slate-900',
-    muted: 'text-slate-700',
-    hover: 'hover:text-tech-blue-600',
-    dot: 'bg-tech-blue-400',
-    dotHover: 'hover:bg-tech-blue-600',
-  },
-  'chapter-2': {
-    text: 'text-slate-900',
-    muted: 'text-slate-700',
-    hover: 'hover:text-amber-600',
-    dot: 'bg-amber-400',
-    dotHover: 'hover:bg-amber-600',
-  },
-  'chapter-3': {
-    text: 'text-slate-900',
-    muted: 'text-slate-700',
-    hover: 'hover:text-teal-600',
-    dot: 'bg-teal-400',
-    dotHover: 'hover:bg-teal-600',
-  },
-  'chapter-4': {
-    text: 'text-slate-900',
-    muted: 'text-slate-700',
-    hover: 'hover:text-emerald-600',
-    dot: 'bg-emerald-400',
-    dotHover: 'hover:bg-emerald-600',
-  },
-  'cta': {
-    text: 'text-white',
-    muted: 'text-slate-300',
-    hover: 'hover:text-emerald-400',
-    dot: 'bg-slate-500',
-    dotHover: 'hover:bg-emerald-400',
-  },
-  'light': {
-    text: 'text-slate-900',
-    muted: 'text-slate-600',
-    hover: 'hover:text-emerald-600',
-    dot: 'bg-slate-400',
-    dotHover: 'hover:bg-emerald-600',
-  },
-};
-
 export function Navigation() {
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [currentSection, setCurrentSection] = useState('hero');
-  const pathname = usePathname();
-  const isJourneyPage = pathname === '/';
-
-  const handleScroll = useCallback(() => {
-    setIsScrolled(window.scrollY > 50);
-  }, []);
+  const pathname = usePathname() || '/';
+  const [openForPath, setOpenForPath] = useState<string | null>(null);
+  const isSheetOpen = openForPath === pathname;
 
   useEffect(() => {
-    // Set initial section for non-journey pages
-    if (!isJourneyPage) {
-      setCurrentSection('light');
-      return;
-    }
-
-    // Set up IntersectionObserver for journey page sections
-    const sections = document.querySelectorAll('[data-nav-section]');
-    
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            const sectionId = entry.target.getAttribute('data-nav-section');
-            if (sectionId) {
-              setCurrentSection(sectionId);
-            }
-          }
-        });
-      },
-      {
-        rootMargin: '-50% 0px -50% 0px', // Trigger when section is at center of viewport
-        threshold: 0,
-      }
-    );
-
-    sections.forEach((section) => observer.observe(section));
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('scroll', handleScroll);
+    if (!isSheetOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenForPath(null);
     };
-  }, [isJourneyPage, handleScroll]);
-
-  // Get colors for current section
-  const colors = sectionNavColors[currentSection] || sectionNavColors['light'];
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isSheetOpen]);
 
   return (
     <>
-      <motion.nav
-        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-          isScrolled ? 'py-3' : 'py-5'
-        }`}
-        initial={{ y: -100 }}
-        animate={{ y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        <div className="container mx-auto px-4 sm:px-6 md:px-8 lg:px-12 flex items-center justify-between">
-          {/* Logo */}
-          <Link href={isJourneyPage ? "#hero" : "/"} className="group flex items-center gap-3">
-            <motion.div
-              className="w-10 h-10 rounded-lg bg-gradient-to-br from-tech-blue-500 to-emerald-500 flex items-center justify-center font-bold text-white shadow-md"
-              whileHover={{ scale: 1.1, rotate: 5 }}
-              whileTap={{ scale: 0.95 }}
-            >
+      <header className="sticky top-0 z-50 h-16 bg-[#0B0C0E]/88 backdrop-blur-md border-b border-[#23262B]">
+        <nav
+          aria-label="Primary"
+          className="dossier-container h-full flex items-center justify-between"
+        >
+          <Link
+            href="/"
+            className="group inline-flex items-center gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E]"
+          >
+            <span className="w-8 h-8 bg-[#C97A46] text-[#0B0C0E] flex items-center justify-center font-mono text-xs font-bold tracking-[0.06em] transition-opacity group-hover:opacity-90">
               OM
-            </motion.div>
-            <span className={`hidden sm:block font-semibold transition-colors duration-500 ${colors.text} group-hover:text-emerald-500`}>
-              Om&apos;s Journey
+            </span>
+            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#ECEDEF] group-hover:text-[#C97A46] transition-colors">
+              OM DESHMUKH
             </span>
           </Link>
 
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center gap-1">
-            {navItems.map((item) => (
-              <Link
-                key={item.href}
-                href={isJourneyPage && item.heroLink ? item.heroLink : item.href}
-                className={`relative px-4 py-2 text-sm font-medium transition-colors duration-500 ${colors.muted} ${colors.hover} group`}
-              >
-                {item.label}
-                <motion.span
-                  className="absolute bottom-0 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-gradient-to-r from-tech-blue-500 to-emerald-500 group-hover:w-full transition-all duration-300"
-                  layoutId="navUnderline"
-                />
-              </Link>
-            ))}
+          {/* Desktop links (>= 768px) */}
+          <div className="hidden md:flex items-center gap-7">
+            {NAV_ROUTES.map((item) => {
+              const isActive =
+                pathname === item.href || pathname.startsWith(`${item.matchPrefix}/`);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`relative py-2 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E] ${
+                    isActive
+                      ? 'text-[#ECEDEF]'
+                      : 'text-[#A8ACB3] hover:text-[#ECEDEF]'
+                  }`}
+                >
+                  {item.label}
+                  <span
+                    aria-hidden="true"
+                    className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[#C97A46] transition-transform duration-200 origin-left ${
+                      isActive ? 'scale-x-100' : 'scale-x-0'
+                    }`}
+                  />
+                </Link>
+              );
+            })}
           </div>
 
-          {/* Chapter Progress Indicator - Only on Journey Page */}
-          {isJourneyPage && (
-            <div className="hidden md:flex items-center gap-2">
-              {[1, 2, 3, 4].map((chapter) => (
-                <motion.a
-                  key={chapter}
-                  href={`#chapter-${chapter}`}
-                  className={`w-2 h-2 rounded-full transition-colors duration-500 ${colors.dot} ${colors.dotHover}`}
-                  whileHover={{ scale: 1.5 }}
-                  title={`Chapter ${chapter}`}
-                />
-              ))}
-            </div>
-          )}
-
-          {/* Mobile Menu Button */}
+          {/* Mobile menu toggle (< 768px) */}
           <button
-            className={`md:hidden p-2 transition-colors duration-500 ${colors.muted} ${colors.hover}`}
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            aria-label="Toggle menu"
+            type="button"
+            className="md:hidden inline-flex items-center gap-2 px-2 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-[#ECEDEF] border border-[#23262B] hover:border-[#333840] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E]"
+            onClick={() => setOpenForPath((prev) => (prev === pathname ? null : pathname))}
+            aria-expanded={isSheetOpen}
+            aria-controls="mobile-nav-sheet"
+            aria-label={isSheetOpen ? 'Close navigation menu' : 'Open navigation menu'}
           >
-            <motion.div
-              className="w-6 h-6 flex flex-col justify-center gap-1.5"
-              animate={isMobileMenuOpen ? 'open' : 'closed'}
-            >
-              <motion.span
-                className="w-full h-0.5 bg-current origin-center"
-                variants={{
-                  closed: { rotate: 0, y: 0 },
-                  open: { rotate: 45, y: 4 },
-                }}
+            <span>{isSheetOpen ? 'Close' : 'Menu'}</span>
+            <span className="flex flex-col gap-1 w-4" aria-hidden="true">
+              <span
+                className={`block h-px w-full bg-current transition-transform duration-200 ${
+                  isSheetOpen ? 'translate-y-[2.5px] rotate-45' : ''
+                }`}
               />
-              <motion.span
-                className="w-full h-0.5 bg-current"
-                variants={{
-                  closed: { opacity: 1 },
-                  open: { opacity: 0 },
-                }}
+              <span
+                className={`block h-px w-full bg-current transition-transform duration-200 ${
+                  isSheetOpen ? '-translate-y-[2.5px] -rotate-45' : ''
+                }`}
               />
-              <motion.span
-                className="w-full h-0.5 bg-current origin-center"
-                variants={{
-                  closed: { rotate: 0, y: 0 },
-                  open: { rotate: -45, y: -4 },
-                }}
-              />
-            </motion.div>
+            </span>
           </button>
-        </div>
-      </motion.nav>
+        </nav>
+      </header>
 
-      {/* Mobile Menu Overlay */}
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <motion.div
-            className="fixed inset-0 z-40 md:hidden"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-          >
-            <motion.div
-              className="absolute inset-0 bg-slate-950/95 backdrop-blur-lg"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-            />
-            <motion.div
-              className="relative h-full flex flex-col items-center justify-center gap-6"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 20 }}
-            >
-              {navItems.map((item, idx) => (
-                <motion.div
+      {/* Full-width mobile sheet (< 768px) */}
+      {isSheetOpen && (
+        <div
+          id="mobile-nav-sheet"
+          className="fixed inset-x-0 top-16 bottom-0 z-40 md:hidden bg-[#0B0C0E]/96 backdrop-blur-md border-t border-[#23262B] flex flex-col justify-between px-5 py-8"
+        >
+          <div className="flex flex-col border-t border-[#23262B]">
+            {NAV_ROUTES.map((item, idx) => {
+              const isActive =
+                pathname === item.href || pathname.startsWith(`${item.matchPrefix}/`);
+              return (
+                <Link
                   key={item.href}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
-                  transition={{ delay: idx * 0.1 }}
+                  href={item.href}
+                  onClick={() => setOpenForPath(null)}
+                  aria-current={isActive ? 'page' : undefined}
+                  className="flex items-center justify-between py-5 border-b border-[#23262B] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E]"
                 >
-                  <Link
-                    href={isJourneyPage && item.heroLink ? item.heroLink : item.href}
-                    className="text-2xl font-semibold text-slate-100 hover:text-emerald-400 transition-colors"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  >
-                    {item.label}
-                  </Link>
-                </motion.div>
-              ))}
-
-              {/* Chapter links in mobile - Only on Journey Page */}
-              {isJourneyPage && (
-                <div className="flex gap-4 mt-8">
-                  {[1, 2, 3, 4].map((chapter) => (
-                    <a
-                      key={chapter}
-                      href={`#chapter-${chapter}`}
-                      className="w-10 h-10 rounded-full bg-slate-800/50 backdrop-blur-sm flex items-center justify-center text-slate-300 hover:text-emerald-400 border border-slate-700 transition-colors"
-                      onClick={() => setIsMobileMenuOpen(false)}
+                  <span className="flex items-center gap-4">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink-50)]">
+                      0{idx + 1}
+                    </span>
+                    <span
+                      className={`text-2xl font-medium tracking-tight ${
+                        isActive ? 'text-[#ECEDEF]' : 'text-[#A8ACB3]'
+                      }`}
                     >
-                      {chapter}
-                    </a>
-                  ))}
-                </div>
-              )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                      {item.label}
+                    </span>
+                  </span>
+                  <span
+                    className={`font-mono text-[11px] uppercase tracking-[0.16em] ${
+                      isActive
+                        ? 'text-[#C97A46] border-b-2 border-[#C97A46] pb-0.5'
+                        : 'text-[var(--ink-50)]'
+                    }`}
+                  >
+                    {isActive ? 'Current' : '→'}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+
+          <div className="pt-6 border-t border-[#23262B] flex items-center justify-between font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink-50)]">
+            <span>Pune, India</span>
+            <span className="inline-flex items-center gap-2 text-[#A8ACB3]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#43D98B]" />
+              Available
+            </span>
+          </div>
+        </div>
+      )}
     </>
   );
 }

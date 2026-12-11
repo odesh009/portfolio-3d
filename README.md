@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# portfolio-3d — omdeshmukh.com
 
-## Getting Started
+The rebuild of Om Deshmukh's portfolio: two doors.
 
-First, run the development server:
+- **`/` — the dossier.** A dark, editorial home page with ten sections: hero, Now, the seven-beat arc
+  (school → college → hardware → coding → cloud → agents → modern farming), six selected projects, a
+  paper-proof numbers band, how I work in four moves, stack, writing, off the clock (photography, modern
+  farming, video games, trekking), recommendations, contact.
+- **`/journey` — the ribbon.** The 3D page: a single thin ribbon of light through a dark field, seven
+  nodes with a small object each (book, gear, server, code brackets, cloud, chip, sprout), camera driven
+  by scroll, graphite for the past, copper for now, green for the field. Four hobby trails branch off at
+  the end. Reduced motion and no-WebGL users get a designed vertical timeline instead.
+
+Plus `/projects` (twelve projects, filters, featured grid), `/blog` (index and long-form reading page),
+`/photography` (masonry, designed placeholders until real frames arrive) and `/contact`.
+
+Repo: this one (new). The old `circuits-to-soil-portfolio` repo is an archive. Same Firebase project,
+same domain, static export through GitHub Actions.
+
+## Run it locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The app reads `NEXT_PUBLIC_FIREBASE_*` and `NEXT_PUBLIC_GA_MEASUREMENT_ID` at build time. Locally any
+value works:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+NEXT_PUBLIC_FIREBASE_API_KEY=x NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=x \
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=x NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=x \
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=x NEXT_PUBLIC_FIREBASE_APP_ID=x \
+NEXT_PUBLIC_GA_MEASUREMENT_ID=x npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+`?debug` on the URL turns on the dev perf HUD (fps, draw calls, triangles, device tier).
 
-## Learn More
+## Content lives in JSON, not in components
 
-To learn more about Next.js, take a look at the following resources:
+| path | what it drives |
+|---|---|
+| `content/site.json` | every home-page section: hero, now, arc, numbers, work, process, stack, writing, off-clock hobbies, recommendations, contact |
+| `content/journey.json` | the seven journey events and the four hobby trails |
+| `content/world.json` | the twelve projects (also feeds `/projects`) |
+| `content/projects/projects.json` | legacy project list, kept for compatibility |
+| `content/blog/*.md` | posts, markdown with front-matter |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Editing copy means editing those files, not components.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Code map
 
-## Deploy on Vercel
+| path | what lives there |
+|---|---|
+| `src/styles/tokens.css` | colour, type, spacing, motion tokens — the only place hex lives |
+| `src/components/dossier/` | home sections |
+| `src/components/journey/` | the ribbon scene and its DOM overlay |
+| `src/three/` | shared kit: props, materials, camera rigs, generated canvas textures |
+| `src/hooks/useDeviceTier.ts` | `high` / `low` / `none` from capability + reduced motion |
+| `src/app/` | routes; 3D mounts per route, content always stays in the DOM |
+| `scripts/shots.mjs` | Playwright screenshot harness used to review every change |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Performance rules
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- three.js is lazy: it never sits in the LCP path, and only routes that use 3D load it.
+- ≤ 60 draw calls per frame on `high`, ≤ 35 on `low`; DPR capped at 1.5 (1.0 on phones).
+- Pause the render loop when the tab is hidden or the canvas is off screen; dispose on route change.
+- `prefers-reduced-motion` and no-WebGL both get designed fallbacks, never a "your browser is old" note.
+
+## Deploy
+
+`main` → live channel on Firebase Hosting (`omdeshmukh.com`); pull requests → preview channel.
+Work happens on feature branches, never directly on `main`. The repo needs eight Actions secrets
+(`FIREBASE_SERVICE_ACCOUNT_CIRCUITS_TO_SOIL_PORTFOLIO` plus the six `NEXT_PUBLIC_FIREBASE_*` values and
+`NEXT_PUBLIC_GA_MEASUREMENT_ID`) before CI can deploy.

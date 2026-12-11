@@ -1,47 +1,30 @@
-/*
-Atom One Dark by Daniel Gamage
-Original One Dark Syntax theme from https://github.com/atom/one-dark-syntax
-
-base:    #282c34
-mono-1:  #abb2bf
-mono-2:  #818896
-mono-3:  #5c6370
-hue-1:   #56b6c2
-hue-2:   #61aeee
-hue-3:   #c678dd
-hue-4:   #98c379
-hue-5:   #e06c75
-hue-5-2: #be5046
-hue-6:   #d19a66
-hue-6-2: #e6c07b
-
-*/
+/* Dark-instrument syntax theme aligned with tokens.css (no purple) */
 
 pre code.hljs {
-    display: block;
-    overflow-x: auto;
-    padding: 1em
+  display: block;
+  overflow-x: auto;
+  padding: 1rem 1.25rem;
 }
 
 code.hljs {
-    padding: 3px 5px
+  padding: 0.125rem 0.375rem;
 }
 
 .hljs {
-    color: #abb2bf;
-    background: #282c34
+  color: var(--ink);
+  background: var(--surface);
 }
 
 .hljs-comment,
 .hljs-quote {
-    color: #5c6370;
-    font-style: italic
+  color: var(--ink-50);
+  font-style: italic;
 }
 
 .hljs-doctag,
 .hljs-keyword,
 .hljs-formula {
-    color: #c678dd
+  color: var(--copper);
 }
 
 .hljs-section,
@@ -49,11 +32,11 @@ code.hljs {
 .hljs-selector-tag,
 .hljs-deletion,
 .hljs-subst {
-    color: #e06c75
+  color: var(--ink-70);
 }
 
 .hljs-literal {
-    color: #56b6c2
+  color: var(--blue);
 }
 
 .hljs-string,
@@ -61,7 +44,7 @@ code.hljs {
 .hljs-addition,
 .hljs-attribute,
 .hljs-meta .hljs-string {
-    color: #98c379
+  color: var(--green);
 }
 
 .hljs-attr,
@@ -72,7 +55,7 @@ code.hljs {
 .hljs-selector-attr,
 .hljs-selector-pseudo,
 .hljs-number {
-    color: #d19a66
+  color: var(--copper);
 }
 
 .hljs-symbol,
@@ -81,23 +64,23 @@ code.hljs {
 .hljs-meta,
 .hljs-selector-id,
 .hljs-title {
-    color: #61aeee
+  color: var(--blue);
 }
 
 .hljs-built_in,
 .hljs-title.class_,
 .hljs-class .hljs-title {
-    color: #e6c07b
+  color: var(--ink);
 }
 
 .hljs-emphasis {
-    font-style: italic
+  font-style: italic;
 }
 
 .hljs-strong {
-    font-weight: bold
+  font-weight: 600;
 }
 
 .hljs-link {
-    text-decoration: underline
+  text-decoration: underline;
 }

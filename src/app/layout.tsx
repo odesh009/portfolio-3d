@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import "./syntax-highlighting.css";
 import { Navigation } from "@/components/Navigation/Navigation";
+import { Footer } from "@/components/Navigation/Footer";
 import Analytics from "@/components/Analytics/Analytics";
-import LoadingScreen from "@/components/LoadingScreen/LoadingScreen";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,6 +14,13 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+});
+
+const instrumentSerif = Instrument_Serif({
+  weight: "400",
+  style: "italic",
+  subsets: ["latin"],
+  variable: "--font-instrument-serif",
 });
 
 export const metadata: Metadata = {
@@ -47,11 +54,19 @@ export default function RootLayout({
   return (
     <html lang="en" className="scroll-smooth">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground`}
+        className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} antialiased bg-[var(--ground)] text-[var(--ink)] min-h-screen flex flex-col`}
       >
-        <LoadingScreen />
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-4 focus:z-[100] focus:px-4 focus:py-2 focus:bg-[var(--ground)] focus:text-[var(--ink)] focus:font-mono focus:text-[11px] focus:uppercase focus:tracking-[0.16em] focus:outline-none focus:ring-2 focus:ring-[var(--copper)] focus:ring-offset-2 focus:ring-offset-[var(--ground)]"
+        >
+          Skip to main content
+        </a>
         <Navigation />
-        <main>{children}</main>
+        <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
+          {children}
+        </main>
+        <Footer />
         <Analytics />
       </body>
     </html>

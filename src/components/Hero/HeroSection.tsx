@@ -1,210 +1,122 @@
 'use client';
 
 import { motion, useScroll, useTransform } from 'framer-motion';
-import { useRef, useState, useEffect } from 'react';
+import { useRef } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import dynamic from 'next/dynamic';
+import { worldContent } from '@/lib/worldContent';
 
-// Dynamic import for Three.js component (no SSR)
-const OrbitalScene = dynamic(() => import('./OrbitalScene'), { 
-  ssr: false,
-  loading: () => <div className="w-full h-full flex items-center justify-center">
-    <div className="animate-pulse text-emerald-400">Loading 3D Scene...</div>
-  </div>
-});
+const EXPO_OUT = [0.16, 1, 0.3, 1] as const;
 
 export function HeroSection() {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [typedText, setTypedText] = useState('');
-  const fullText = 'From Circuits to Soil — Tech to Earth';
+  const { hero } = worldContent;
+
+  const commaIdx = hero.role.indexOf(',');
+  const rolePrimary = commaIdx >= 0 ? hero.role.slice(0, commaIdx).trim() : hero.role;
+  const roleSecondary =
+    commaIdx >= 0
+      ? hero.role
+          .slice(commaIdx + 1)
+          .split(',')
+          .map((part) => part.trim())
+          .filter(Boolean)
+          .join(' · ')
+      : '';
 
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ['start start', 'end start'],
   });
 
-  const y = useTransform(scrollYProgress, [0, 1], ['0%', '50%']);
-  const opacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
-
-  // Typing effect
-  useEffect(() => {
-    let timeout: NodeJS.Timeout;
-    let index = 0;
-
-    const typeNextChar = () => {
-      if (index <= fullText.length) {
-        setTypedText(fullText.slice(0, index));
-        index++;
-        timeout = setTimeout(typeNextChar, 80);
-      }
-    };
-
-    const startDelay = setTimeout(() => {
-      typeNextChar();
-    }, 1000);
-
-    return () => {
-      clearTimeout(startDelay);
-      clearTimeout(timeout);
-    };
-  }, []);
+  const opacity = useTransform(scrollYProgress, [0, 0.6], [1, 0]);
+  const translateY = useTransform(scrollYProgress, [0, 0.6], [0, -24]);
 
   return (
     <div
       ref={containerRef}
       id="hero"
       data-nav-section="hero"
-      className="relative h-full w-full flex items-center justify-center overflow-hidden"
+      className="relative min-h-[115vh] w-full flex items-stretch pointer-events-none"
     >
-      {/* Background Image with Parallax */}
-      <motion.div
-        className="absolute inset-0 z-0"
-        style={{ 
-          y,
-          backgroundImage: 'url(/images/hero-background.png)',
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          backgroundRepeat: 'no-repeat'
-        }}
-      >
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background/80" />
-      </motion.div>
-
-
-      {/* Circuit Pattern Overlay */}
-      <div className="absolute inset-0 circuit-pattern opacity-20" />
-
-      {/* Main Content */}
-      <motion.div
-        className="relative z-10 container mx-auto px-4 sm:px-6 md:px-8 pt-24 sm:pt-28 md:pt-20 flex flex-col lg:flex-row items-center gap-8 md:gap-12"
-        style={{ opacity }}
-      >
-        {/* Text Content */}
-        <div className="flex-1 text-center lg:text-left">
-          <motion.div
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.2 }}
-          >
-            {/* Greeting Badge */}
-            <motion.div
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card mb-6"
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: 0.5 }}
-            >
-              <span className="relative flex h-3 w-3">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500" />
-              </span>
-              <span className="text-slate-300 text-sm">Open to opportunities</span>
-            </motion.div>
-
-            {/* Name */}
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-bold mb-4 leading-tight">
-              <span className="text-slate-100">Hi, I&apos;m </span>
-              <span className="gradient-text">Om Deshmukh</span>
-            </h1>
-
-            {/* Typed Tagline */}
-            <div className="h-12 sm:h-14 md:h-16 lg:h-20 mb-4 sm:mb-6">
-              <p className="text-base sm:text-lg md:text-xl lg:text-2xl xl:text-3xl text-slate-300 leading-tight flex items-center">
-                <span className="whitespace-nowrap">{typedText}<motion.span
-                  className="inline-block w-0.5 h-5 sm:h-6 md:h-7 lg:h-8 bg-emerald-500 ml-1"
-                  animate={{ opacity: [1, 0] }}
-                  transition={{ duration: 0.5, repeat: Infinity }}
-                /></span>
-              </p>
-            </div>
-
-            {/* Description */}
-            <motion.p
-              className="text-sm sm:text-base md:text-lg text-slate-400 max-w-xl mx-auto lg:mx-0 mb-6 sm:mb-8 leading-relaxed"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 1.5 }}
-            >
-              A journey through technology — from hardware engineering to cloud architecture, 
-              and now pioneering the future of AI-driven agriculture.
-            </motion.p>
-
-            {/* CTA Buttons */}
-            <motion.div
-              className="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center lg:justify-start w-full sm:w-auto"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 1.8 }}
-            >
-              <motion.a
-                href="#chapter-1"
-                className="w-full sm:w-auto px-6 sm:px-8 py-3 min-h-[44px] flex items-center justify-center rounded-full bg-gradient-to-r from-tech-blue-500 to-emerald-500 text-white font-semibold shadow-lg shadow-emerald-500/30 hover:shadow-emerald-500/50 transition-shadow text-[clamp(0.8rem,1.5vw,1rem)] whitespace-nowrap"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                Start My Journey
-              </motion.a>
-              <motion.a
-                href="/projects"
-                className="w-full sm:w-auto px-6 sm:px-8 py-3 min-h-[44px] flex items-center justify-center rounded-full glass-card text-slate-100 font-semibold border border-slate-700 hover:border-emerald-500/50 transition-colors text-[clamp(0.8rem,1.5vw,1rem)] whitespace-nowrap"
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                View Projects
-              </motion.a>
-            </motion.div>
-          </motion.div>
-        </div>
-
-        {/* 3D Orbital Scene with Character */}
+      {/* Sticky lower-viewport copy & mono stat strip positioned below the giant type */}
+      <div className="sticky top-0 flex h-screen min-h-[600px] sm:min-h-[680px] w-full flex-col justify-end">
         <motion.div
-          className="flex-1 flex justify-center relative mt-8 lg:mt-0"
-          initial={{ opacity: 0, scale: 0.5 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.8, delay: 0.5, type: 'spring' }}
+          className="relative z-10 w-full pb-6 sm:pb-8"
+          style={{ opacity, y: translateY }}
         >
-          <div className="relative w-[280px] h-[280px] sm:w-[400px] sm:h-[400px] md:w-[500px] md:h-[500px] lg:w-[600px] lg:h-[600px] xl:w-[700px] xl:h-[700px]">
-            {/* Glow behind */}
-            <div className="absolute inset-0 blur-3xl bg-gradient-to-tr from-tech-blue-500/20 to-emerald-500/20 rounded-full scale-75" />
-            
-            {/* 3D Three.js Scene */}
-            <OrbitalScene />
+          <div className="mx-auto w-full max-w-[1440px] px-4 sm:px-6 md:px-12 xl:px-[96px]">
+            {/* Full-width on mobile; anchored to 96px left gutter on 1440 desktop, 400px max width, 24px padding */}
+            <motion.div
+              data-hero-card
+              className="pointer-events-auto mb-4 w-full md:max-w-[400px] rounded-xl border border-[#D8D2C7] bg-[#F2EFE9]/92 p-6 backdrop-blur-sm"
+              initial={{ opacity: 0.9, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, ease: EXPO_OUT }}
+            >
+              <div className="flex items-center gap-3 mb-4">
+                <Image
+                  src="/images/portrait/om-portrait-512.jpg"
+                  alt="Om Deshmukh"
+                  width={32}
+                  height={32}
+                  className="h-8 w-8 rounded-full object-cover border border-[#B87333]/60 shrink-0"
+                />
+                <div className="min-w-0 font-mono uppercase leading-snug">
+                  <div className="flex items-center gap-2 whitespace-nowrap text-[10.5px] tracking-[0.16em] text-[#14161A]">
+                    <span className="inline-block h-1.5 w-1.5 rounded-full bg-[#3DDC84] shrink-0" />
+                    <span>{rolePrimary}</span>
+                  </div>
+                  {roleSecondary && (
+                    <div className="mt-0.5 pl-3.5 whitespace-nowrap text-[10.5px] tracking-[0.16em] text-[#14161A]/60">
+                      {roleSecondary}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <p className="text-[15px] text-[#14161A]/60 leading-[1.6] mb-4">
+                {hero.sub}
+              </p>
+
+              <div className="flex flex-nowrap items-center gap-2">
+                {hero.ctas.map((cta, idx) => (
+                  <Link
+                    key={cta.href}
+                    href={cta.href}
+                    className={
+                      idx === 0
+                        ? 'inline-flex items-center justify-center rounded-full bg-[#14161A] px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#F2EFE9] hover:bg-[#B87333] transition-colors whitespace-nowrap shrink-0'
+                        : 'inline-flex items-center justify-center rounded-full border border-[#D8D2C7] bg-[#F2EFE9] px-4 py-2 font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#14161A] hover:border-[#14161A] transition-colors whitespace-nowrap shrink-0'
+                    }
+                  >
+                    {cta.label}
+                  </Link>
+                ))}
+              </div>
+            </motion.div>
+
+            {/* Mono stat strip along the bottom: 2x2 hairline grid on mobile, 1x4 on sm+ */}
+            <div className="pointer-events-auto w-full border-t border-b border-[#D8D2C7] bg-[#D8D2C7]">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-px">
+                {hero.stats.map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="bg-[#F2EFE9]/95 backdrop-blur-sm flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-2 px-4 py-2.5 font-mono"
+                  >
+                    <span className="text-[13px] sm:text-base font-semibold text-[#14161A] tabular-nums leading-none shrink-0">
+                      {stat.value}
+                    </span>
+                    <span className="text-[10.5px] leading-[1.25] uppercase tracking-[0.16em] text-[#14161A]/60">
+                      {stat.label}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </motion.div>
-      </motion.div>
-
-      {/* Scroll Indicator */}
-      <motion.div
-        className="absolute bottom-8 left-1/2 -translate-x-1/2 z-50"
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ delay: 2.5 }}
-      >
-        <motion.div
-          animate={{ y: [0, 10, 0] }}
-          transition={{ duration: 2, repeat: Infinity }}
-        >
-          <Link
-            href="#chapter-1"
-            className="flex flex-col items-center gap-2 text-slate-400 hover:text-emerald-400 transition-colors no-underline"
-          >
-            <span className="text-sm">Scroll to explore</span>
-            <svg
-              className="w-6 h-6"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                strokeWidth={2}
-                d="M19 14l-7 7m0 0l-7-7m7 7V3"
-              />
-            </svg>
-          </Link>
-        </motion.div>
-      </motion.div>
+      </div>
     </div>
   );
 }

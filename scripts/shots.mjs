@@ -1,0 +1,770 @@
+import { chromium } from 'playwright';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+
+const PORT = 3007;
+const DEFAULT_URL = `http://localhost:${PORT}`;
+const FALLBACK_DEV_URL = 'http://localhost:3005';
+const SHOTS_DIR = path.resolve(process.cwd(), '.shots');
+
+function checkServerReady(url) {
+  return new Promise((resolve) => {
+    const req = http.get(url, (res) => {
+      let body = '';
+      res.on('data', (chunk) => {
+        if (body.length < 32_768) body += chunk.toString();
+      });
+      res.on('end', () => {
+        resolve(res.statusCode >= 200 && res.statusCode < 500 && body.includes('Om Deshmukh'));
+      });
+    });
+    req.on('error', () => resolve(false));
+    req.setTimeout(10_000, () => {
+      req.destroy();
+      resolve(false);
+    });
+  });
+}
+
+async function ensureDevServer() {
+  if (process.env.SHOTS_URL && (await checkServerReady(process.env.SHOTS_URL))) {
+    console.log(`[shots] Reusing SHOTS_URL server at ${process.env.SHOTS_URL}`);
+    return { url: process.env.SHOTS_URL, proc: null };
+  }
+  if (await checkServerReady(DEFAULT_URL)) {
+    console.log(`[shots] Reusing running server at ${DEFAULT_URL}`);
+    return { url: DEFAULT_URL, proc: null };
+  }
+  if (await checkServerReady(FALLBACK_DEV_URL)) {
+    console.log(`[shots] Reusing active portfolio-3d dev server at ${FALLBACK_DEV_URL}`);
+    return { url: FALLBACK_DEV_URL, proc: null };
+  }
+
+  console.log(`[shots] Starting Next.js dev server on port ${PORT}...`);
+  const nextBin = path.resolve(process.cwd(), 'node_modules/.bin/next');
+  const child = spawn(nextBin, ['dev', '-p', String(PORT)], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    env: { ...process.env },
+  });
+
+  child.stdout?.on('data', (chunk) => {
+    const text = chunk.toString();
+    if (text.includes('Ready') || text.includes('Error')) {
+      process.stdout.write(`[next] ${text}`);
+    }
+  });
+  child.stderr?.on('data', (chunk) => {
+    process.stderr.write(`[next:err] ${chunk.toString()}`);
+  });
+
+  const deadline = Date.now() + 90_000;
+  while (Date.now() < deadline) {
+    if (await checkServerReady(DEFAULT_URL)) {
+      console.log(`[shots] Dev server ready at ${DEFAULT_URL}`);
+      return { url: DEFAULT_URL, proc: child };
+    }
+    await new Promise((r) => setTimeout(r, 500));
+  }
+
+  child.kill('SIGTERM');
+  throw new Error('Timed out waiting for Next.js dev server');
+}
+
+async function waitForHeroDesk(page) {
+  await page.waitForSelector('h1', { state: 'visible', timeout: 30_000 });
+  await page
+    .waitForFunction(
+      () => {
+        const el = document.querySelector('[data-hero-calls]');
+        return el && Number(el.getAttribute('data-hero-calls') || '0') > 0;
+      },
+      { timeout: 25_000 }
+    )
+    .catch(() => {
+      console.warn('[shots] Hero 3D desk did not report non-zero draw calls within 25s');
+    });
+  await page.waitForTimeout(900);
+}
+
+async function scrollToSection(page, id, offset = 72) {
+  await page.evaluate(
+    ({ targetId, topOffset }) => {
+      const el = document.getElementById(targetId);
+      if (el) {
+        const y = el.getBoundingClientRect().top + window.scrollY - topOffset;
+        window.scrollTo({ top: Math.max(0, y), behavior: 'instant' });
+      }
+    },
+    { targetId: id, topOffset: offset }
+  );
+  await page.waitForTimeout(350);
+}
+
+async function waitForJourneyScene(page) {
+  await page.waitForSelector('[data-journey-calls]', { state: 'attached', timeout: 30_000 });
+  await page
+    .waitForFunction(
+      () => {
+        const el = document.querySelector('[data-journey-calls]');
+        return el && Number(el.getAttribute('data-journey-calls') || '0') > 0;
+      },
+      { timeout: 25_000 }
+    )
+    .catch(() => {
+      console.warn('[shots] Journey 3D scene did not report non-zero draw calls within 25s');
+    });
+  await page.waitForTimeout(1100);
+}
+
+async function scrollJourneyToFraction(page, fraction, expectedIdx = null) {
+  await page.evaluate((frac) => {
+    const stage = document.querySelector('[data-journey-calls]');
+    if (!stage) return;
+    const sticky = stage.firstElementChild;
+    const headerHeight = 64;
+    const stageTopDoc = stage.getBoundingClientRect().top + window.scrollY - headerHeight;
+    const scrollable = Math.max(1, stage.clientHeight - (sticky ? sticky.clientHeight : window.innerHeight - headerHeight));
+    window.scrollTo({
+      top: Math.max(0, Math.round(stageTopDoc + frac * scrollable)),
+      behavior: 'instant',
+    });
+  }, fraction);
+
+  // Let scroll RAF propagate scrollProgressRef before checking settled state
+  await page.waitForTimeout(150);
+
+  // Wait for damped camera easing under SwiftShader to settle onto the target pose
+  await page
+    .waitForFunction(
+      ({ idx }) => {
+        const f = window.__journeyFraming;
+        if (!f || !f.settled) return false;
+        if (idx !== null && f.activeIndex !== idx) return false;
+        return true;
+      },
+      { idx: expectedIdx },
+      { timeout: 20_000 }
+    )
+    .catch(() => {
+      console.warn(`[shots] Camera did not fully settle for fraction=${fraction}`);
+    });
+  await page.waitForTimeout(450);
+}
+
+async function main() {
+  fs.mkdirSync(SHOTS_DIR, { recursive: true });
+  const { url: targetUrl, proc: serverProc } = await ensureDevServer();
+  let browser;
+
+  try {
+    browser = await chromium.launch({
+      headless: true,
+      args: [
+        '--use-gl=angle',
+        '--enable-unsafe-swiftshader',
+        '--ignore-gpu-blocklist',
+      ],
+    });
+
+    const context = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+    });
+
+    const page = await context.newPage();
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        console.log(`[browser:error] ${msg.text()}`);
+      }
+    });
+    page.on('pageerror', (err) => {
+      console.error('[browser:pageerror]', err.message);
+    });
+
+    console.log(`[shots] Navigating to dossier home (${targetUrl}, 1440x900)...`);
+    await page.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await waitForHeroDesk(page);
+
+    const desktopMetrics = await page.evaluate(() => {
+      const header = document.querySelector('header');
+      const h1 = document.querySelector('h1');
+      const calls = document.querySelector('[data-hero-calls]')?.getAttribute('data-hero-calls') ?? '0';
+      const headerRect = header?.getBoundingClientRect();
+      const h1Rect = h1?.getBoundingClientRect();
+      return {
+        drawCalls: Number(calls),
+        overflowX: document.documentElement.scrollWidth > window.innerWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        h1Top: h1Rect ? Math.round(h1Rect.top) : 0,
+        headerBottom: headerRect ? Math.round(headerRect.bottom) : 0,
+        h1ClearsHeader: headerRect && h1Rect ? h1Rect.top >= headerRect.bottom : false,
+      };
+    });
+    console.log('[shots] Desktop metrics:', desktopMetrics);
+
+    // 1. Hero
+    await page.screenshot({
+      path: path.join(SHOTS_DIR, 'home-hero.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    // 2. Selected work
+    await scrollToSection(page, 'work');
+    await page.screenshot({
+      path: path.join(SHOTS_DIR, 'home-work.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    // 3. Numbers + Process
+    await scrollToSection(page, 'numbers', -120);
+    await page.screenshot({
+      path: path.join(SHOTS_DIR, 'home-numbers-process.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    // 4. Stack + Writing
+    await scrollToSection(page, 'stack', 16);
+    await page.screenshot({
+      path: path.join(SHOTS_DIR, 'home-stack-writing.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    // 5. Off the clock (hobbies)
+    await scrollToSection(page, 'off-clock');
+    await page.screenshot({
+      path: path.join(SHOTS_DIR, 'home-hobbies.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    // 6. Recommendations + Contact + Footer
+    await page.evaluate(() => {
+      window.scrollTo({
+        top: Math.max(0, document.documentElement.scrollHeight - window.innerHeight),
+        behavior: 'instant',
+      });
+    });
+    await page.waitForTimeout(350);
+    await page.screenshot({
+      path: path.join(SHOTS_DIR, 'home-contact.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    await page.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await Promise.race([context.close(), new Promise((r) => setTimeout(r, 1500))]);
+
+    // 7. Mobile full page (390x844)
+    const mobileCtx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 1,
+    });
+    const mobilePage = await mobileCtx.newPage();
+    mobilePage.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        console.log(`[mobile:error] ${msg.text()}`);
+      }
+    });
+
+    console.log(`[shots] Navigating to mobile home (${targetUrl}, 390x844)...`);
+    await mobilePage.goto(targetUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await waitForHeroDesk(mobilePage);
+
+    const mobileMetrics = await mobilePage.evaluate(() => ({
+      overflowX: document.documentElement.scrollWidth > window.innerWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+      totalHeight: document.documentElement.scrollHeight,
+    }));
+    console.log('[shots] Mobile metrics:', mobileMetrics);
+
+    await mobilePage.screenshot({
+      path: path.join(SHOTS_DIR, 'home-mobile.png'),
+      fullPage: true,
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    await Promise.race([mobileCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
+
+    // 8. Journey Desktop Corridor (1440x900)
+    const journeyCtx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+    });
+    const journeyPage = await journeyCtx.newPage();
+    journeyPage.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        console.log(`[journey:error] ${msg.text()}`);
+      }
+    });
+    journeyPage.on('pageerror', (err) => {
+      console.error('[journey:pageerror]', err.message);
+    });
+
+    const journeyUrl = `${targetUrl}/journey`;
+    console.log(`[shots] Navigating to journey (${journeyUrl}, 1440x900)...`);
+    await journeyPage.goto(journeyUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await waitForJourneyScene(journeyPage);
+
+    const journeyMetrics = await journeyPage.evaluate(() => {
+      const calls = document.querySelector('[data-journey-calls]')?.getAttribute('data-journey-calls') ?? '0';
+      return {
+        drawCalls: Number(calls),
+        overflowX: document.documentElement.scrollWidth > window.innerWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      };
+    });
+    console.log('[shots] Journey desktop initial metrics:', journeyMetrics);
+
+    // Step through all 7 rooms + mid-corridor photo wall + 100% end card
+    const roomFractions = [0.055, 0.2, 0.345, 0.49, 0.635, 0.78, 0.925];
+    const roomShotNames = new Map([
+      [0, 'journey-room-01.png'],
+      [2, 'journey-room-03.png'],
+      [4, 'journey-room-05.png'],
+      [6, 'journey-room-07.png'],
+    ]);
+
+    for (let r = 0; r < roomFractions.length; r++) {
+      await scrollJourneyToFraction(journeyPage, roomFractions[r], r);
+      const data = await journeyPage.evaluate(() => {
+        const f = window.__journeyFraming;
+        const card = document.querySelector('[data-journey-card]');
+        const endCard = document.querySelector('[data-journey-end-card]');
+        const counter = document.querySelector('[data-journey-counter]')?.textContent ?? '';
+        const cardRect = card?.getBoundingClientRect();
+        return {
+          framing: f,
+          counter,
+          cardOpacity: card ? Number(getComputedStyle(card).opacity) : null,
+          endCardOpacity: endCard ? Number(getComputedStyle(endCard).opacity) : null,
+          cardRect: cardRect
+            ? {
+                left: Math.round(cardRect.left),
+                top: Math.round(cardRect.top),
+                right: Math.round(cardRect.right),
+                bottom: Math.round(cardRect.bottom),
+              }
+            : null,
+        };
+      });
+      const f = data.framing;
+      console.log(
+        `[shots] Room 0${r + 1}: cam=(${f.cameraX}, ${f.cameraY}, ${f.cameraZ}) yaw=${f.cameraYawDeg}deg calls=${f.drawCalls} mounted=[${f.mountedBays.join(',')}] subjectCenter=(${f.subjectRect.centerXPct}%, ${f.subjectRect.centerYPct}%) counter="${data.counter}"`
+      );
+      if (f.drawCalls > 55) {
+        throw new Error(`Room 0${r + 1} exceeded 55 draw call budget on high: ${f.drawCalls}`);
+      }
+      if (data.endCardOpacity > 0.05) {
+        throw new Error(`Room 0${r + 1} end card visible early: endOp=${data.endCardOpacity}`);
+      }
+      const shotFile = roomShotNames.get(r);
+      if (shotFile) {
+        await journeyPage.screenshot({
+          path: path.join(SHOTS_DIR, shotFile),
+          animations: 'disabled',
+          timeout: 60_000,
+        });
+      }
+      if (r === 0) {
+        // Corridor between Room 01 and Room 02 (z=2.5, yaw=0) showing framed photo walls
+        await scrollJourneyToFraction(journeyPage, 0.1275, null);
+        await journeyPage
+          .waitForFunction(
+            () => {
+              const f = window.__journeyFraming;
+              return f && f.settled && Math.abs(f.cameraYawDeg) < 2.5;
+            },
+            { timeout: 30_000 }
+          )
+          .catch(() => {
+            console.warn('[shots] Corridor mid camera did not fully center');
+          });
+        await journeyPage.waitForTimeout(450);
+        const corridorFraming = await journeyPage.evaluate(() => window.__journeyFraming);
+        console.log('[shots] Corridor mid framing:', corridorFraming);
+        await journeyPage.screenshot({
+          path: path.join(SHOTS_DIR, 'journey-corridor.png'),
+          animations: 'disabled',
+          timeout: 60_000,
+        });
+      }
+    }
+
+    // End card at 100%
+    await scrollJourneyToFraction(journeyPage, 1.0, 6);
+    await journeyPage
+      .waitForFunction(
+        () => {
+          const endCard = document.querySelector('[data-journey-end-card]');
+          return endCard && Number(getComputedStyle(endCard).opacity) >= 0.95;
+        },
+        { timeout: 10_000 }
+      )
+      .catch(() => {});
+    const endCheck = await journeyPage.evaluate(() => {
+      const card = document.querySelector('[data-journey-card]');
+      const endCard = document.querySelector('[data-journey-end-card]');
+      return {
+        cardOpacity: card ? Number(getComputedStyle(card).opacity) : null,
+        endCardOpacity: endCard ? Number(getComputedStyle(endCard).opacity) : null,
+      };
+    });
+    console.log('[shots] End card check at 100%:', endCheck);
+    if (endCheck.cardOpacity > 0.05 || endCheck.endCardOpacity < 0.95) {
+      throw new Error(`End card visibility error at 100%: ${JSON.stringify(endCheck)}`);
+    }
+
+    await scrollToSection(journeyPage, 'off-the-ribbon', 64);
+    await journeyPage
+      .waitForFunction(
+        () => {
+          const el = document.querySelector('[data-trails-calls]');
+          return el && Number(el.getAttribute('data-trails-calls') || '0') > 0;
+        },
+        { timeout: 25_000 }
+      )
+      .catch(() => {
+        console.warn('[shots] Off-the-ribbon 3D trails did not report non-zero draw calls within 25s');
+      });
+    await journeyPage.waitForTimeout(900);
+    const trailsCalls = await journeyPage.evaluate(() =>
+      Number(document.querySelector('[data-trails-calls]')?.getAttribute('data-trails-calls') ?? '0')
+    );
+    console.log('[shots] Journey off-the-ribbon draw calls:', trailsCalls);
+    await journeyPage.screenshot({
+      path: path.join(SHOTS_DIR, 'journey-trails.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    await journeyPage.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await Promise.race([journeyCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
+
+    // 9. Journey Mobile (390x844 and 360x800)
+    for (const vp of [
+      { width: 390, height: 844, saveShot: true },
+      { width: 360, height: 800, saveShot: false },
+    ]) {
+      const journeyMobileCtx = await browser.newContext({
+        viewport: { width: vp.width, height: vp.height },
+        deviceScaleFactor: 1,
+      });
+      const journeyMobilePage = await journeyMobileCtx.newPage();
+      journeyMobilePage.on('console', (msg) => {
+        if (msg.type() === 'error') {
+          console.log(`[journey-mobile:${vp.width}x${vp.height}:error] ${msg.text()}`);
+        }
+      });
+
+      console.log(`[shots] Navigating to journey mobile (${journeyUrl}, ${vp.width}x${vp.height})...`);
+      await journeyMobilePage.goto(journeyUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+      await waitForJourneyScene(journeyMobilePage);
+      await scrollJourneyToFraction(journeyMobilePage, 0.345, 2);
+
+      const journeyMobileMetrics = await journeyMobilePage.evaluate(() => {
+        const header = document.querySelector('[data-journey-header]');
+        const card = document.querySelector('[data-journey-card]');
+        const body = document.querySelector('[data-journey-card-body]');
+        const headerRect = header?.getBoundingClientRect();
+        const cardRect = card?.getBoundingClientRect();
+        const bodyRect = body?.getBoundingClientRect();
+        const cardInner = card?.firstElementChild;
+        const padBottom = cardInner ? parseFloat(getComputedStyle(cardInner).paddingBottom) : 0;
+        const framing = window.__journeyFraming;
+        return {
+          overflowX: document.documentElement.scrollWidth > window.innerWidth,
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+          headerBottom: headerRect ? Math.round(headerRect.bottom) : 0,
+          cardTop: cardRect ? Math.round(cardRect.top) : 0,
+          cardBottom: cardRect ? Math.round(cardRect.bottom) : 0,
+          bodyBottom: bodyRect ? Math.round(bodyRect.bottom) : 0,
+          padBottom: Math.round(padBottom),
+          bodyClipped: body ? body.scrollHeight > body.clientHeight + 1 : false,
+          drawCalls: framing?.drawCalls ?? 0,
+          framing,
+        };
+      });
+      console.log(`[shots] Journey mobile ${vp.width}x${vp.height} metrics:`, journeyMobileMetrics);
+
+      if (journeyMobileMetrics.drawCalls > 35) {
+        throw new Error(
+          `Mobile ${vp.width}x${vp.height} exceeded 35 draw calls on low tier: ${journeyMobileMetrics.drawCalls}`
+        );
+      }
+      if (journeyMobileMetrics.cardTop <= journeyMobileMetrics.headerBottom + 16) {
+        throw new Error(
+          `Mobile ${vp.width}x${vp.height} card overlaps header: cardTop=${journeyMobileMetrics.cardTop}, headerBottom=${journeyMobileMetrics.headerBottom}`
+        );
+      }
+      if (journeyMobileMetrics.bodyClipped) {
+        throw new Error(`Mobile ${vp.width}x${vp.height} card body text is clipped`);
+      }
+      if (journeyMobileMetrics.padBottom < 20) {
+        throw new Error(`Mobile ${vp.width}x${vp.height} padBottom < 20: ${journeyMobileMetrics.padBottom}`);
+      }
+
+      if (vp.saveShot) {
+        await journeyMobilePage.screenshot({
+          path: path.join(SHOTS_DIR, 'journey-mobile.png'),
+          animations: 'disabled',
+          timeout: 60_000,
+        });
+      }
+
+      await Promise.race([journeyMobileCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
+    }
+
+    // 9b. Reduced motion check (should render timeline immediately without 3D stage)
+    const rmCtx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+      reducedMotion: 'reduce',
+    });
+    const rmPage = await rmCtx.newPage();
+    await rmPage.goto(journeyUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await rmPage.waitForSelector('h1', { state: 'visible', timeout: 30_000 });
+    const rmHasStage = await rmPage.evaluate(() => Boolean(document.querySelector('[data-journey-calls]')));
+    console.log('[shots] Reduced-motion 3D stage present (should be false):', rmHasStage);
+    if (rmHasStage) {
+      throw new Error('Reduced-motion user received 3D scroll stage instead of immediate timeline');
+    }
+    await Promise.race([rmCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
+
+    // 10. Journey No-WebGL fallback timeline (1440x900)
+    const noWebglCtx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+    });
+    await noWebglCtx.addInitScript(() => {
+      const origGetContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+        if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') {
+          return null;
+        }
+        return origGetContext.call(this, type, ...args);
+      };
+    });
+    const noWebglPage = await noWebglCtx.newPage();
+    console.log(`[shots] Navigating to journey no-WebGL (${journeyUrl}, 1440x900)...`);
+    await noWebglPage.goto(journeyUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await noWebglPage.waitForSelector('h1', { state: 'visible', timeout: 30_000 });
+    await noWebglPage.waitForTimeout(500);
+
+    await noWebglPage.screenshot({
+      path: path.join(SHOTS_DIR, 'journey-no-webgl.png'),
+      fullPage: true,
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    await Promise.race([noWebglCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
+
+    // 11. Four restyled routes (1440x900 + 390x844)
+    const routesCtx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+    });
+    const routesPage = await routesCtx.newPage();
+    routesPage.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        console.log(`[routes:error] ${msg.text()}`);
+      }
+    });
+    routesPage.on('pageerror', (err) => {
+      console.error('[routes:pageerror]', err.message);
+    });
+
+    const assertPageMetrics = async (pageObj, label) => {
+      const m = await pageObj.evaluate(() => {
+        const header = document.querySelector('header');
+        const h1 = document.querySelector('h1');
+        const headerRect = header?.getBoundingClientRect();
+        const h1Rect = h1?.getBoundingClientRect();
+        return {
+          overflowX: document.documentElement.scrollWidth > window.innerWidth,
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+          headerBottom: headerRect ? Math.round(headerRect.bottom) : 0,
+          h1Top: h1Rect ? Math.round(h1Rect.top) : 0,
+          h1ClearsHeader: headerRect && h1Rect ? h1Rect.top >= headerRect.bottom + 16 : false,
+        };
+      });
+      console.log(`[shots] ${label} metrics:`, m);
+      if (m.overflowX) {
+        throw new Error(`${label} has horizontal overflow: ${m.scrollWidth} > ${m.innerWidth}`);
+      }
+      if (!m.h1ClearsHeader) {
+        throw new Error(`${label} h1 overlaps header: h1Top=${m.h1Top}, headerBottom=${m.headerBottom}`);
+      }
+    };
+
+    // 11a. /projects
+    console.log(`[shots] Navigating to /projects (1440x900)...`);
+    await routesPage.goto(`${targetUrl}/projects`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await routesPage.waitForSelector('h1', { state: 'visible', timeout: 30_000 });
+    await routesPage.waitForTimeout(400);
+    await assertPageMetrics(routesPage, 'projects-desktop');
+    const allCount = await routesPage.locator('article').count();
+    console.log(`[shots] /projects all count: ${allCount}`);
+    await routesPage.screenshot({
+      path: path.join(SHOTS_DIR, 'page-projects.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    // 11b. /projects filtered (?f=ai)
+    await routesPage.getByRole('button', { name: 'AI', exact: true }).click();
+    await routesPage.waitForTimeout(250);
+    const filteredCount = await routesPage.locator('article').count();
+    const filteredUrl = routesPage.url();
+    console.log(`[shots] /projects filtered (AI): count=${filteredCount}, url=${filteredUrl}`);
+    if (!filteredUrl.includes('?f=ai') || filteredCount >= allCount) {
+      throw new Error(`/projects filter failed: url=${filteredUrl}, count=${filteredCount}/${allCount}`);
+    }
+    await routesPage.screenshot({
+      path: path.join(SHOTS_DIR, 'page-projects-filtered.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    // 11c. /blog
+    console.log(`[shots] Navigating to /blog (1440x900)...`);
+    await routesPage.goto(`${targetUrl}/blog`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await routesPage.waitForSelector('h1', { state: 'visible', timeout: 30_000 });
+    await routesPage.waitForTimeout(400);
+    await assertPageMetrics(routesPage, 'blog-desktop');
+    await routesPage.screenshot({
+      path: path.join(SHOTS_DIR, 'page-blog.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    // 11d. /blog/personal-ai-agent-stack (and verify code block + progress bar on scroll)
+    console.log(`[shots] Navigating to /blog/personal-ai-agent-stack (1440x900)...`);
+    await routesPage.goto(`${targetUrl}/blog/personal-ai-agent-stack`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await routesPage.waitForSelector('h1', { state: 'visible', timeout: 30_000 });
+    await routesPage.waitForTimeout(400);
+    await assertPageMetrics(routesPage, 'post-desktop');
+    const postLayout = await routesPage.evaluate(() => {
+      const prose = document.querySelector('.prose');
+      const proseWidth = prose ? prose.getBoundingClientRect().width : 0;
+      const bodyStyle = prose ? getComputedStyle(prose) : null;
+      return {
+        proseWidth: Math.round(proseWidth),
+        fontSize: bodyStyle?.fontSize,
+        lineHeight: bodyStyle?.lineHeight,
+      };
+    });
+    console.log('[shots] post-desktop prose:', postLayout);
+    await routesPage.screenshot({
+      path: path.join(SHOTS_DIR, 'page-post.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    // Quick verify of code highlighting palette (no purple) on bitbucket-mcp-server
+    await routesPage.goto(`${targetUrl}/blog/bitbucket-mcp-server`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await routesPage.waitForSelector('pre', { state: 'visible', timeout: 30_000 });
+    const codeCheck = await routesPage.evaluate(() => {
+      const spans = Array.from(document.querySelectorAll('pre span'));
+      const hasPurple = spans.some((s) => getComputedStyle(s).color === 'rgb(198, 120, 221)');
+      return { spanCount: spans.length, hasPurple };
+    });
+    console.log('[shots] bitbucket-mcp-server code check:', codeCheck);
+    if (codeCheck.hasPurple) {
+      throw new Error('Detected forbidden purple syntax color in CodeBlock');
+    }
+
+    // 11e. /photography
+    console.log(`[shots] Navigating to /photography (1440x900)...`);
+    await routesPage.goto(`${targetUrl}/photography`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await routesPage.waitForSelector('h1', { state: 'visible', timeout: 30_000 });
+    await routesPage.waitForTimeout(400);
+    await assertPageMetrics(routesPage, 'photography-desktop');
+    await routesPage.screenshot({
+      path: path.join(SHOTS_DIR, 'page-photography.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    // 11f. /contact
+    console.log(`[shots] Navigating to /contact (1440x900)...`);
+    await routesPage.goto(`${targetUrl}/contact`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await routesPage.waitForSelector('h1', { state: 'visible', timeout: 30_000 });
+    await routesPage.waitForTimeout(400);
+    await assertPageMetrics(routesPage, 'contact-desktop');
+    await routesPage.screenshot({
+      path: path.join(SHOTS_DIR, 'page-contact.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    await Promise.race([routesCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
+
+    // 11g. Mobile (390x844) for /projects and /blog/personal-ai-agent-stack
+    const routesMobileCtx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 1,
+    });
+    const routesMobilePage = await routesMobileCtx.newPage();
+    routesMobilePage.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        console.log(`[routes-mobile:error] ${msg.text()}`);
+      }
+    });
+
+    console.log(`[shots] Navigating to /projects mobile (390x844)...`);
+    await routesMobilePage.goto(`${targetUrl}/projects`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await routesMobilePage.waitForSelector('h1', { state: 'visible', timeout: 30_000 });
+    await routesMobilePage.waitForTimeout(400);
+    await assertPageMetrics(routesMobilePage, 'projects-mobile');
+    await routesMobilePage.screenshot({
+      path: path.join(SHOTS_DIR, 'page-projects-mobile.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    console.log(`[shots] Navigating to /blog/personal-ai-agent-stack mobile (390x844)...`);
+    await routesMobilePage.goto(`${targetUrl}/blog/personal-ai-agent-stack`, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await routesMobilePage.waitForSelector('h1', { state: 'visible', timeout: 30_000 });
+    await routesMobilePage.waitForTimeout(400);
+    await assertPageMetrics(routesMobilePage, 'post-mobile');
+    await routesMobilePage.screenshot({
+      path: path.join(SHOTS_DIR, 'page-post-mobile.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    await Promise.race([routesMobileCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
+    console.log('[shots] Saved all screenshots to .shots/');
+  } finally {
+    if (browser) await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 2000))]);
+    if (serverProc) serverProc.kill('SIGTERM');
+  }
+}
+
+main()
+  .then(() => {
+    process.exit(0);
+  })
+  .catch((err) => {
+    console.error('[shots] Fatal error:', err);
+    process.exit(1);
+  });

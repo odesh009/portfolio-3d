@@ -1,15 +1,51 @@
-import { getAllProjects } from '@/lib/projects';
+import type { Metadata } from 'next';
+import { worldContent } from '@/lib/worldContent';
+import { buildProjectsJsonLd } from '@/lib/structured-data';
 import ProjectsClient from './ProjectsClient';
-import { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Projects | Om Deshmukh',
-  description: 'Explore my portfolio of cloud architecture, AgriTech innovations, full-stack development, and playable AI games.',
+  description:
+    'Enterprise architecture, agent tooling and AgriTech prototypes — live, shipped, or both.',
+  alternates: { canonical: '/projects' },
+  openGraph: {
+    title: 'Projects | Om Deshmukh',
+    description:
+      'Enterprise architecture, agent tooling and AgriTech prototypes — live, shipped, or both.',
+    url: '/projects',
+    siteName: 'Om Deshmukh',
+    type: 'website',
+    images: [
+      {
+        url: '/blog/images/og/default.png',
+        width: 1200,
+        height: 630,
+        alt: 'Om Deshmukh — Projects',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Projects | Om Deshmukh',
+    description:
+      'Enterprise architecture, agent tooling and AgriTech prototypes — live, shipped, or both.',
+    images: ['/blog/images/og/default.png'],
+  },
 };
 
 export default function ProjectsPage() {
-  // Load projects on the server
-  const projects = getAllProjects();
+  const { projects } = worldContent;
+  const jsonLd = buildProjectsJsonLd(projects);
 
-  return <ProjectsClient initialProjects={projects} />;
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
+        }}
+      />
+      <ProjectsClient projects={projects} />
+    </>
+  );
 }

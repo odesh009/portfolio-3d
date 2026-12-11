@@ -21,13 +21,13 @@ export default function RecommendationsPage() {
   }));
 
   return (
-    <main className="min-h-screen bg-slate-950">
+    <div className="min-h-screen bg-slate-950">
       <TestimonialsSection 
         title="The Network Echoes"
         description="Trusted by Peers, Leaders & Mentors"
         testimonials={testimonials}
         className=""
       />
-    </main>
+    </div>
   );
 }

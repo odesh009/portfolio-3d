@@ -1,4 +1,5 @@
-import type { BlogPost } from './markdown';
+import type { BlogPost, BlogPostMetadata } from './markdown';
+import type { WorldProject } from './worldContent';
 
 const SITE_URL = 'https://omdeshmukh.com';
 const AUTHOR_NAME = 'Om Deshmukh';
@@ -76,5 +77,105 @@ export function buildBlogPostingJsonLd(post: BlogPost): BlogPostingJsonLd {
       '@id': postUrl,
     },
     keywords: post.tags,
+  };
+}
+
+export interface ProjectsCollectionJsonLd {
+  '@context': 'https://schema.org';
+  '@type': 'CollectionPage';
+  name: string;
+  description: string;
+  url: string;
+  mainEntity: {
+    '@type': 'ItemList';
+    numberOfItems: number;
+    itemListElement: Array<{
+      '@type': 'ListItem';
+      position: number;
+      item: {
+        '@type': 'CreativeWork';
+        name: string;
+        description: string;
+        dateCreated: string;
+        keywords: string;
+        url?: string;
+      };
+    }>;
+  };
+}
+
+/**
+ * Build schema.org CollectionPage + ItemList JSON-LD for the projects archive.
+ */
+export function buildProjectsJsonLd(projects: WorldProject[]): ProjectsCollectionJsonLd {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: 'Projects | Om Deshmukh',
+    description:
+      'Enterprise architecture, agent tooling and AgriTech prototypes — live, shipped, or both.',
+    url: `${SITE_URL}/projects`,
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: projects.length,
+      itemListElement: projects.map((project, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        item: {
+          '@type': 'CreativeWork',
+          name: project.title,
+          description: project.blurb,
+          dateCreated: project.year,
+          keywords: project.tech.join(', '),
+          url: project.liveUrl || project.githubUrl || `${SITE_URL}/projects`,
+        },
+      })),
+    },
+  };
+}
+
+export interface BlogCollectionJsonLd {
+  '@context': 'https://schema.org';
+  '@type': 'Blog';
+  name: string;
+  description: string;
+  url: string;
+  author: {
+    '@type': 'Person';
+    name: string;
+    url: string;
+  };
+  blogPost: Array<{
+    '@type': 'BlogPosting';
+    headline: string;
+    description: string;
+    datePublished: string;
+    url: string;
+  }>;
+}
+
+/**
+ * Build schema.org Blog JSON-LD for the writing index.
+ */
+export function buildBlogIndexJsonLd(posts: BlogPostMetadata[]): BlogCollectionJsonLd {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Blog',
+    name: 'Writing | Om Deshmukh',
+    description:
+      'Long-form notes on agent memory, agent stacks, MCP tooling, cloud architecture and AgriTech.',
+    url: `${SITE_URL}/blog`,
+    author: {
+      '@type': 'Person',
+      name: AUTHOR_NAME,
+      url: AUTHOR_URL,
+    },
+    blogPost: posts.map((post) => ({
+      '@type': 'BlogPosting',
+      headline: post.title,
+      description: post.excerpt,
+      datePublished: post.date,
+      url: `${SITE_URL}/blog/${post.slug}`,
+    })),
   };
 }
