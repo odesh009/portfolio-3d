@@ -101,6 +101,39 @@ async function scrollToSection(page, id, offset = 72) {
   await page.waitForTimeout(350);
 }
 
+async function waitForJourneyScene(page) {
+  await page.waitForSelector('[data-journey-calls]', { state: 'attached', timeout: 30_000 });
+  await page
+    .waitForFunction(
+      () => {
+        const el = document.querySelector('[data-journey-calls]');
+        return el && Number(el.getAttribute('data-journey-calls') || '0') > 0;
+      },
+      { timeout: 25_000 }
+    )
+    .catch(() => {
+      console.warn('[shots] Journey 3D scene did not report non-zero draw calls within 25s');
+    });
+  await page.waitForTimeout(1100);
+}
+
+async function scrollJourneyToFraction(page, fraction) {
+  await page.evaluate((frac) => {
+    const stage = document.querySelector('[data-journey-calls]');
+    if (!stage) return;
+    const sticky = stage.firstElementChild;
+    const headerHeight = 64;
+    const stageTopDoc = stage.getBoundingClientRect().top + window.scrollY - headerHeight;
+    const scrollable = Math.max(1, stage.clientHeight - (sticky ? sticky.clientHeight : window.innerHeight - headerHeight));
+    window.scrollTo({
+      top: Math.max(0, Math.round(stageTopDoc + frac * scrollable)),
+      behavior: 'instant',
+    });
+  }, fraction);
+  // Allow damped camera easing to settle smoothly onto the target node
+  await page.waitForTimeout(1300);
+}
+
 async function main() {
   fs.mkdirSync(SHOTS_DIR, { recursive: true });
   const { url: targetUrl, proc: serverProc } = await ensureDevServer();
@@ -244,6 +277,131 @@ async function main() {
     });
 
     await Promise.race([mobileCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
+
+    // 8. Journey Desktop (1440x900)
+    const journeyCtx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+    });
+    const journeyPage = await journeyCtx.newPage();
+    journeyPage.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        console.log(`[journey:error] ${msg.text()}`);
+      }
+    });
+    journeyPage.on('pageerror', (err) => {
+      console.error('[journey:pageerror]', err.message);
+    });
+
+    const journeyUrl = `${targetUrl}/journey`;
+    console.log(`[shots] Navigating to journey (${journeyUrl}, 1440x900)...`);
+    await journeyPage.goto(journeyUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await waitForJourneyScene(journeyPage);
+
+    const journeyMetrics = await journeyPage.evaluate(() => {
+      const calls = document.querySelector('[data-journey-calls]')?.getAttribute('data-journey-calls') ?? '0';
+      return {
+        drawCalls: Number(calls),
+        overflowX: document.documentElement.scrollWidth > window.innerWidth,
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+      };
+    });
+    console.log('[shots] Journey desktop metrics:', journeyMetrics);
+
+    await journeyPage.screenshot({
+      path: path.join(SHOTS_DIR, 'journey-start.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    await scrollJourneyToFraction(journeyPage, 0.5);
+    await journeyPage.screenshot({
+      path: path.join(SHOTS_DIR, 'journey-mid.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    await scrollJourneyToFraction(journeyPage, 1.0);
+    await journeyPage.screenshot({
+      path: path.join(SHOTS_DIR, 'journey-farming.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    await scrollToSection(journeyPage, 'off-the-ribbon', 64);
+    await journeyPage.screenshot({
+      path: path.join(SHOTS_DIR, 'journey-trails.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    await journeyPage.evaluate(() => {
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await Promise.race([journeyCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
+
+    // 9. Journey Mobile (390x844)
+    const journeyMobileCtx = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 1,
+    });
+    const journeyMobilePage = await journeyMobileCtx.newPage();
+    journeyMobilePage.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        console.log(`[journey-mobile:error] ${msg.text()}`);
+      }
+    });
+
+    console.log(`[shots] Navigating to journey mobile (${journeyUrl}, 390x844)...`);
+    await journeyMobilePage.goto(journeyUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await waitForJourneyScene(journeyMobilePage);
+    await scrollJourneyToFraction(journeyMobilePage, 0.833);
+
+    const journeyMobileMetrics = await journeyMobilePage.evaluate(() => ({
+      overflowX: document.documentElement.scrollWidth > window.innerWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    console.log('[shots] Journey mobile metrics:', journeyMobileMetrics);
+
+    await journeyMobilePage.screenshot({
+      path: path.join(SHOTS_DIR, 'journey-mobile.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    await Promise.race([journeyMobileCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
+
+    // 10. Journey No-WebGL fallback timeline (1440x900)
+    const noWebglCtx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+    });
+    await noWebglCtx.addInitScript(() => {
+      const origGetContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+        if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') {
+          return null;
+        }
+        return origGetContext.call(this, type, ...args);
+      };
+    });
+    const noWebglPage = await noWebglCtx.newPage();
+    console.log(`[shots] Navigating to journey no-WebGL (${journeyUrl}, 1440x900)...`);
+    await noWebglPage.goto(journeyUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await noWebglPage.waitForSelector('h1', { state: 'visible', timeout: 30_000 });
+    await noWebglPage.waitForTimeout(500);
+
+    await noWebglPage.screenshot({
+      path: path.join(SHOTS_DIR, 'journey-no-webgl.png'),
+      fullPage: true,
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    await Promise.race([noWebglCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
     console.log('[shots] Saved all screenshots to .shots/');
   } finally {
     if (browser) await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 2000))]);

@@ -11,7 +11,7 @@ export default function LoadingScreen() {
   const [shouldShow, setShouldShow] = useState(false);
 
   useEffect(() => {
-    if (pathname === '/') {
+    if (pathname === '/' || pathname.startsWith('/journey')) {
       setIsLoading(false);
       setShouldShow(false);
       return;
@@ -94,7 +94,7 @@ export default function LoadingScreen() {
     loadAllImages();
   }, [pathname]);
 
-  if (pathname === '/') return null;
+  if (pathname === '/' || pathname.startsWith('/journey')) return null;
 
   return (
     <AnimatePresence>
