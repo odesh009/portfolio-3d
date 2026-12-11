@@ -26,6 +26,8 @@
   "now": {
     "title": "Now",
     "kicker": "UPDATED DECEMBER 2026",
+    "portraitCutout": null,
+    "portraitCaption": "PUNE, 2026",
     "body": "Associate Specialist at Synechron, leading CRM modernisation architecture for a financial-services client. Outside office hours: an agent stack of my own, two MCP servers, a live word game, and a greenhouse tray on the bench.",
     "status": [
       { "key": "AT", "value": "Synechron · Salesforce architecture" },
