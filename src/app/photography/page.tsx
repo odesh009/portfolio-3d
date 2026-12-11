@@ -44,7 +44,7 @@ export default function PhotographyPage() {
                 className="group break-inside-avoid mb-[12px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
               >
                 <div
-                  className={`relative ${ratioClass} w-full rounded-[var(--radius-card)] bg-[var(--surface-2)] border border-[var(--line)] group-hover:border-[var(--line-strong)] transition-colors overflow-hidden`}
+                  className={`relative ${ratioClass} w-full rounded-[var(--radius-photo)] overflow-hidden`}
                 >
                   <PictureFrame
                     src={frame.src}

@@ -232,13 +232,25 @@ async function main() {
 
     // 2. Selected work
     await scrollToSection(page, 'work');
+    const workCheck = await page.evaluate(() => {
+      const covers = Array.from(document.querySelectorAll('#work a svg')).map((svg) => {
+        const r = svg.parentElement.getBoundingClientRect();
+        return { w: Math.round(r.width), h: Math.round(r.height), top: Math.round(r.top) };
+      });
+      return {
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        covers,
+      };
+    });
+    console.log('[shots] home-work metrics:', JSON.stringify(workCheck));
     await page.screenshot({
       path: path.join(SHOTS_DIR, 'home-work.png'),
       animations: 'disabled',
       timeout: 60_000,
     });
 
-    // 3. Numbers + Process + Credentials
+    // 3. Numbers + Process + Credentials / Record
     await scrollToSection(page, 'numbers', -120);
     await page.screenshot({
       path: path.join(SHOTS_DIR, 'home-numbers-process.png'),
@@ -247,8 +259,18 @@ async function main() {
     });
 
     await scrollToSection(page, 'credentials');
+    const recordCheck = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+    }));
+    console.log('[shots] home-record metrics:', JSON.stringify(recordCheck));
     await page.screenshot({
       path: path.join(SHOTS_DIR, 'home-credentials.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+    await page.screenshot({
+      path: path.join(SHOTS_DIR, 'home-record.png'),
       animations: 'disabled',
       timeout: 60_000,
     });
@@ -276,44 +298,82 @@ async function main() {
     const hobbiesCheck = await page.evaluate(() => {
       const sec = document.querySelector('#off-clock');
       const placeholders = sec ? sec.querySelectorAll('[data-placeholder]').length : -1;
-      const imgs = sec ? Array.from(sec.querySelectorAll('img')).map((img) => ({
-        src: img.getAttribute('src'),
-        complete: img.complete,
-        naturalWidth: img.naturalWidth,
-      })) : [];
-      return { placeholders, imgs };
+      const imgs = sec ? Array.from(sec.querySelectorAll('img')).map((img) => {
+        const box = img.closest('div');
+        const r = box ? box.getBoundingClientRect() : img.getBoundingClientRect();
+        return {
+          src: img.getAttribute('src'),
+          complete: img.complete,
+          naturalWidth: img.naturalWidth,
+          w: Math.round(r.width),
+          h: Math.round(r.height),
+          top: Math.round(r.top),
+        };
+      }) : [];
+      const captions = sec ? Array.from(sec.querySelectorAll('figcaption')).map((c) => {
+        const r = c.getBoundingClientRect();
+        return { text: c.textContent?.trim(), top: Math.round(r.top), h: Math.round(r.height) };
+      }) : [];
+      return {
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        placeholders,
+        imgs,
+        captions,
+      };
     });
-    console.log('[shots] Hobbies check:', hobbiesCheck);
+    console.log('[shots] home-hobbies metrics:', JSON.stringify(hobbiesCheck));
     await page.screenshot({
       path: path.join(SHOTS_DIR, 'home-hobbies.png'),
       animations: 'disabled',
       timeout: 60_000,
     });
 
-    // 5b. Laptop viewports (1280x800 and 1366x768) for home-hero and home-hobbies
+    // 5b. Laptop & desktop viewports (1280x800, 1288x800, 1366x768, 1920x1080)
     for (const vp of [
-      { width: 1280, height: 800, tag: '1280' },
-      { width: 1366, height: 768, tag: '1366' },
+      { width: 1280, height: 800, tag: '1280', shotWork: false, shotHeroHobbies: true },
+      { width: 1288, height: 800, tag: '1288', shotWork: true, shotHeroHobbies: false },
+      { width: 1366, height: 768, tag: '1366', shotWork: false, shotHeroHobbies: true },
+      { width: 1920, height: 1080, tag: '1920', shotWork: false, shotHeroHobbies: false },
     ]) {
       await page.setViewportSize({ width: vp.width, height: vp.height });
       await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       await page.waitForTimeout(300);
-      const vpOverflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
-      console.log(`[shots] Home ${vp.width}x${vp.height} overflowX:`, vpOverflow);
-      if (vpOverflow) {
-        throw new Error(`Home has horizontal overflow at ${vp.width}x${vp.height}`);
+      const vpMetrics = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        innerWidth: window.innerWidth,
+        overflowX: document.documentElement.scrollWidth > window.innerWidth,
+      }));
+      console.log(`[shots] Home ${vp.width}x${vp.height}:`, JSON.stringify(vpMetrics));
+      if (vpMetrics.overflowX) {
+        throw new Error(`Home has horizontal overflow at ${vp.width}x${vp.height}: ${vpMetrics.scrollWidth} > ${vpMetrics.innerWidth}`);
       }
-      await page.screenshot({
-        path: path.join(SHOTS_DIR, `home-hero-${vp.tag}.png`),
-        animations: 'disabled',
-        timeout: 60_000,
-      });
-      await scrollToSection(page, 'off-clock');
-      await page.screenshot({
-        path: path.join(SHOTS_DIR, `home-hobbies-${vp.tag}.png`),
-        animations: 'disabled',
-        timeout: 60_000,
-      });
+      if (vp.shotHeroHobbies) {
+        await page.screenshot({
+          path: path.join(SHOTS_DIR, `home-hero-${vp.tag}.png`),
+          animations: 'disabled',
+          timeout: 60_000,
+        });
+        await scrollToSection(page, 'off-clock');
+        await page.screenshot({
+          path: path.join(SHOTS_DIR, `home-hobbies-${vp.tag}.png`),
+          animations: 'disabled',
+          timeout: 60_000,
+        });
+      }
+      if (vp.shotWork) {
+        await scrollToSection(page, 'work');
+        const workVpMetrics = await page.evaluate(() => ({
+          scrollWidth: document.documentElement.scrollWidth,
+          innerWidth: window.innerWidth,
+        }));
+        console.log(`[shots] home-work-${vp.tag} metrics:`, JSON.stringify(workVpMetrics));
+        await page.screenshot({
+          path: path.join(SHOTS_DIR, `home-work-${vp.tag}.png`),
+          animations: 'disabled',
+          timeout: 60_000,
+        });
+      }
     }
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.waitForTimeout(200);

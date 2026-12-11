@@ -42,7 +42,7 @@ export function HeroSection({ hero }: HeroSectionProps) {
             <div className="mt-7 sm:mt-9 flex flex-wrap items-center gap-6">
               <Link
                 href={hero.primary.href}
-                className="inline-flex items-center justify-center px-6 py-3.5 rounded-[4px] bg-[var(--copper)] text-[var(--ground)] font-mono text-[11px] uppercase tracking-[0.16em] font-semibold hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
+                className="inline-flex items-center justify-center px-6 py-3.5 rounded-none bg-[var(--copper)] text-[var(--ground)] font-mono text-[11px] uppercase tracking-[0.16em] font-semibold hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
               >
                 {hero.primary.label}
               </Link>

@@ -119,11 +119,11 @@ export function JourneyTimelineFallback({ content }: JourneyTimelineFallbackProp
               return (
                 <li
                   key={room.id}
-                  className="relative border border-[#23262B] bg-[#121417]/85 p-5 sm:p-7"
+                  className="relative border-t border-[var(--line)] pt-6 pb-2"
                 >
                   <span
                     aria-hidden="true"
-                    className="absolute -left-8 sm:-left-12 top-7 w-6 h-6 sm:w-8 sm:h-8 rounded-full border bg-[#0B0C0E] flex items-center justify-center"
+                    className="absolute -left-8 sm:-left-12 top-6 w-6 h-6 sm:w-8 sm:h-8 rounded-full border bg-[var(--ground)] flex items-center justify-center"
                     style={{ borderColor: accentColor }}
                   >
                     <span
@@ -169,24 +169,24 @@ export function JourneyTimelineFallback({ content }: JourneyTimelineFallbackProp
                         ))}
                       </div>
 
-                      <div className="mt-5 pt-3.5 border-t border-[#23262B] flex flex-wrap items-baseline gap-3">
+                      <div className="mt-5 pt-3.5 border-t border-[var(--line)] flex flex-wrap items-baseline gap-3">
                         <span
                           className="text-[28px] leading-none font-medium tabular-nums"
                           style={{ color: accentColor }}
                         >
                           {room.stat.value}
                         </span>
-                        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[#8D939E]">
+                        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-70)]">
                           {room.stat.label}
                         </span>
                       </div>
 
-                      <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-[#7D828B]">
+                      <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-50)]">
                         IN THIS ROOM — {room.objects.join(' · ')}
                       </p>
                     </div>
 
-                    <div className="shrink-0 w-10 h-10 border border-[#23262B] bg-[#0B0C0E] flex items-center justify-center">
+                    <div className="shrink-0 w-10 h-10 flex items-center justify-center">
                       <StageGlyph id={room.id} />
                     </div>
                   </div>
@@ -196,26 +196,26 @@ export function JourneyTimelineFallback({ content }: JourneyTimelineFallbackProp
           </ol>
 
           {/* End card */}
-          <div className="relative mt-10 sm:mt-12 border border-[#23262B] border-l-2 border-l-[#43D98B] bg-[#121417] p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="relative mt-10 sm:mt-12 border-t border-[var(--line)] border-l-2 border-l-[var(--green)] pt-6 pl-6 sm:pt-8 sm:pl-8 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
             <span
               aria-hidden="true"
-              className="absolute -left-8 sm:-left-12 top-8 w-6 h-6 sm:w-8 sm:h-8 rounded-full border border-[#43D98B] bg-[#0B0C0E] flex items-center justify-center"
+              className="absolute -left-8 sm:-left-12 top-8 w-6 h-6 sm:w-8 sm:h-8 rounded-full border border-[var(--green)] bg-[var(--ground)] flex items-center justify-center"
             >
-              <span className="w-2.5 h-2.5 rounded-full bg-[#43D98B]" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[var(--green)]" />
             </span>
 
             <div className="max-w-[46ch]">
-              <p className="dossier-mono-label text-[#43D98B]">
+              <p className="dossier-mono-label text-[var(--green)]">
                 {meta.end.title}
               </p>
-              <p className="mt-2.5 text-[16px] leading-[1.65] text-[#ECEDEF]">
+              <p className="mt-2.5 text-[16px] leading-[1.65] text-[var(--ink)]">
                 {meta.end.body}
               </p>
             </div>
 
             <Link
               href={meta.end.href}
-              className="group inline-flex items-center gap-2.5 shrink-0 px-4 py-2.5 border border-[#C97A46] font-mono text-[11px] uppercase tracking-[0.16em] text-[#ECEDEF] hover:bg-[#C97A46] hover:text-[#0B0C0E] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E]"
+              className="group inline-flex items-center gap-2.5 shrink-0 px-4 py-2.5 border border-[var(--copper)] font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink)] hover:bg-[var(--copper)] hover:text-[var(--ground)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
             >
               <span>{meta.end.label}</span>
               <span

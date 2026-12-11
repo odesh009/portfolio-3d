@@ -63,7 +63,7 @@ export default function Home() {
   };
 
   return (
-    <div className="relative min-h-screen bg-[#0B0C0E] text-[#ECEDEF]">
+    <div className="relative min-h-screen bg-[var(--ground)] text-[var(--ink)]">
       {/* Subtle 3% grain over dark ground */}
       <div
         aria-hidden="true"

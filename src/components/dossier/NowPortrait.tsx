@@ -44,7 +44,7 @@ export function NowPortrait({ cutoutSrc, caption }: NowPortraitProps) {
           />
         </div>
       ) : (
-        <div className="relative aspect-[4/5] w-full rounded-[var(--radius-photo)] border border-[var(--line)] overflow-hidden bg-[var(--surface)]">
+        <div className="relative aspect-[4/5] w-full rounded-[var(--radius-photo)] overflow-hidden">
           <PictureFrame
             src="/images/portrait/om-2026.jpg"
             webp="/images/portrait/om-2026.webp"
