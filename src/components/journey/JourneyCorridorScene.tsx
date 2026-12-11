@@ -86,8 +86,9 @@ function getLargestPropLocalBox(roomId: string, side: 1 | -1, out: THREE.Box3): 
       return;
     case 'farming':
     default:
-      out.min.set(-s * 0.42 - 0.97, 0, -1.40 - 0.68);
-      out.max.set(-s * 0.42 + 0.97, 2.02, -1.40 + 0.68);
+      // 2.6m wide x 3.0m tall hydroponic steel rack
+      out.min.set(-s * 0.32 - 1.3, 0, -1.68 - 0.43);
+      out.max.set(-s * 0.32 + 1.3, 3.0, -1.68 + 0.43);
       return;
   }
 }
@@ -148,6 +149,7 @@ interface CorridorWorldProps {
   rooms: JourneyRoom[];
   scrollProgressRef: React.MutableRefObject<number>;
   isMobile: boolean;
+  isUnder1100: boolean;
   isHighTier: boolean;
   reducedMotion: boolean;
   onFirstFrame: () => void;
@@ -158,6 +160,7 @@ function CorridorWorld({
   rooms,
   scrollProgressRef,
   isMobile,
+  isUnder1100,
   isHighTier,
   reducedMotion,
   onFirstFrame,
@@ -178,6 +181,7 @@ function CorridorWorld({
     initialized: false,
     progress: 0,
     lastMobile: isMobile,
+    lastUnder1100: isUnder1100,
   });
 
   const scratch = useMemo(
@@ -294,9 +298,14 @@ function CorridorWorld({
     }
 
     const targetProgress = scrollProgressRef.current;
-    if (!smoothState.current.initialized || smoothState.current.lastMobile !== isMobile) {
+    if (
+      !smoothState.current.initialized ||
+      smoothState.current.lastMobile !== isMobile ||
+      smoothState.current.lastUnder1100 !== isUnder1100
+    ) {
       smoothState.current.progress = targetProgress;
       smoothState.current.lastMobile = isMobile;
+      smoothState.current.lastUnder1100 = isUnder1100;
       smoothState.current.initialized = true;
     } else if (reducedMotion) {
       smoothState.current.progress = targetProgress;
@@ -313,7 +322,8 @@ function CorridorWorld({
       smoothState.current.progress,
       isMobile,
       scratch.camPos,
-      scratch.lookAt
+      scratch.lookAt,
+      isUnder1100
     );
 
     state.camera.position.copy(scratch.camPos);
@@ -463,7 +473,7 @@ function CorridorWorld({
         decay={1.35}
       />
 
-      <CorridorShell isHighTier={isHighTier} />
+      <CorridorShell isHighTier={isHighTier} showPhotoWalls={isHighTier && !isUnder1100} />
       <points geometry={motesGeo} material={motesMat} />
 
       {mountedIndices.map((idx) => {
@@ -491,6 +501,7 @@ export interface JourneyCorridorSceneProps {
   rooms: JourneyRoom[];
   scrollProgressRef: React.MutableRefObject<number>;
   isMobile: boolean;
+  isUnder1100: boolean;
   isHighTier: boolean;
   paused: boolean;
   reducedMotion: boolean;
@@ -503,6 +514,7 @@ export default function JourneyCorridorScene({
   rooms,
   scrollProgressRef,
   isMobile,
+  isUnder1100,
   isHighTier,
   paused,
   reducedMotion,
@@ -547,6 +559,7 @@ export default function JourneyCorridorScene({
         rooms={rooms}
         scrollProgressRef={scrollProgressRef}
         isMobile={isMobile}
+        isUnder1100={isUnder1100}
         isHighTier={isHighTier}
         reducedMotion={reducedMotion}
         onFirstFrame={onFirstFrame}

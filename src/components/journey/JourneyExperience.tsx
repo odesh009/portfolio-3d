@@ -61,6 +61,16 @@ function getIsMobile(): boolean {
   return window.innerWidth < 768;
 }
 
+function getIsUnder1100(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.innerWidth < 1100;
+}
+
+function getIsUnder1400(): boolean {
+  if (typeof window === 'undefined') return false;
+  return window.innerWidth < 1400;
+}
+
 function subscribeResize(cb: () => void): () => void {
   if (typeof window === 'undefined') return () => {};
   window.addEventListener('resize', cb, { passive: true });
@@ -76,7 +86,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
 
   const stageRef = useRef<HTMLElement>(null);
   const stickyRef = useRef<HTMLDivElement>(null);
-  const mobileBarRef = useRef<HTMLDivElement>(null);
+  const compactRailBarRef = useRef<HTMLDivElement>(null);
   const desktopRailBarRef = useRef<HTMLDivElement>(null);
   const roomCardRef = useRef<HTMLDivElement>(null);
   const railButtonRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -85,6 +95,8 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
   const tier = useDeviceTier();
   const isHidden = useSyncExternalStore(subscribeDocHidden, getDocHidden, () => false);
   const isMobile = useSyncExternalStore(subscribeResize, getIsMobile, () => false);
+  const isUnder1100 = useSyncExternalStore(subscribeResize, getIsUnder1100, () => false);
+  const isUnder1400 = useSyncExternalStore(subscribeResize, getIsUnder1400, () => false);
 
   const [shouldMount, setShouldMount] = useState(false);
   const [hasFirstFrame, setHasFirstFrame] = useState(false);
@@ -95,6 +107,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [prevIndex, setPrevIndex] = useState<number | null>(null);
   const [showEndCard, setShowEndCard] = useState(false);
+  const [expandedRoomId, setExpandedRoomId] = useState<string | null>(null);
 
   const use3D = tier !== 'none' && !hasError;
   // Desktop always renders full high-tier dioramas + photo walls (<= 55 draw calls); mobile uses low-tier (<= 35)
@@ -166,9 +179,9 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
 
       scrollProgressRef.current = raw;
 
-      if (mobileBarRef.current) {
+      if (compactRailBarRef.current) {
         const visualScale = Math.max(0.04, raw);
-        mobileBarRef.current.style.transform = `scaleX(${visualScale})`;
+        compactRailBarRef.current.style.transform = `scaleX(${visualScale})`;
       }
 
       if (desktopRailBarRef.current) {
@@ -335,6 +348,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                       rooms={rooms}
                       scrollProgressRef={scrollProgressRef}
                       isMobile={isMobile}
+                      isUnder1100={isUnder1100}
                       isHighTier={isHighTier}
                       paused={!isInView || isHidden}
                       reducedMotion={false}
@@ -347,33 +361,36 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
               )}
 
               {/* DOM Overlay */}
-              <div className="pointer-events-none relative z-10 h-full w-full flex flex-col justify-between px-3.5 py-2.5 md:px-8 md:py-5">
+              <div className="pointer-events-none relative z-10 h-full w-full flex flex-col justify-between pt-2.5 md:px-8 md:py-5">
                 {/* Top block: Header + Desktop Left Rail */}
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-2 px-3.5 md:px-0">
                   <header data-journey-header className="max-w-[52ch]">
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                       <p className="dossier-mono-label text-[#C97A46]">THE JOURNEY</p>
                       <span
                         data-journey-counter
-                        className="dossier-mono-label tabular-nums transition-colors duration-200"
+                        className="journey-counter dossier-mono-label tabular-nums transition-colors duration-200"
                         style={{ color: activeAccent }}
                       >
                         ROOM {activeIndex + 1} / {rooms.length}
                       </span>
                     </div>
                     <h1 className="sr-only">{meta.title}</h1>
-                    <p className="mt-1 text-[12.5px] md:text-[14.5px] leading-[1.4] md:leading-[1.45] text-[#A8ACB3]">
+                    <p className="mt-1 text-[12.5px] md:text-[13.5px] min-[1400px]:text-[14.5px] leading-[1.4] md:leading-[1.45] text-[#A8ACB3]">
                       {meta.standfirst}
                     </p>
 
-                    {/* Mobile progress line */}
-                    <div className="md:hidden mt-2 pointer-events-auto">
+                    {/* Mobile & Compact Laptop (< 1400px) progress line with current room label */}
+                    <div
+                      data-journey-compact-rail
+                      className="journey-rail-compact mt-2 pointer-events-auto md:w-[380px] md:max-w-[380px]"
+                    >
                       <div className="flex items-center justify-between gap-2">
                         <span
                           className="dossier-mono-label"
                           style={{ color: activeAccent }}
                         >
-                          {activeRoom.index} · {activeRoom.title}
+                          {activeRoom.index} / {String(rooms.length).padStart(2, '0')} · {activeRoom.title}
                         </span>
                         <span className="dossier-mono-label text-[var(--ink-50)]">
                           {activeRoom.year}
@@ -381,7 +398,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                       </div>
                       <div className="mt-1 h-[2px] w-full bg-[#23262B] overflow-hidden">
                         <div
-                          ref={mobileBarRef}
+                          ref={compactRailBarRef}
                           className="h-full w-full origin-left"
                           style={{
                             transform: 'scaleX(0.04)',
@@ -393,10 +410,10 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                     </div>
                   </header>
 
-                  {/* Desktop Left Rail: 7 rooms (index + title), active in room accent, hairline progress fill */}
+                  {/* Full Desktop Left Rail (>= 1400px): 7 rooms (index + title), active in room accent, hairline progress fill */}
                   <nav
                     aria-label="Journey rooms"
-                    className="pointer-events-auto hidden md:block self-start"
+                    className="journey-rail-full pointer-events-auto self-start"
                   >
                     <div className="relative flex flex-col gap-1">
                       <div
@@ -483,24 +500,24 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                   </nav>
                 </div>
 
-                {/* Bottom-left cross-fading Room Card (max 460px) */}
+                {/* Bottom-left cross-fading Room Card (380px under 1400px, 460px >= 1400px, full-width bottom sheet on mobile) */}
                 <div
                   ref={roomCardRef}
                   aria-live="polite"
                   aria-hidden={showEndCard}
                   data-journey-card
-                  className="pointer-events-auto w-full md:w-[460px] md:max-w-[460px]"
+                  className="journey-card pointer-events-auto"
                 >
                   <div
-                    className="relative border border-[#23262B] bg-[#0B0C0E]/88 backdrop-blur-md px-3.5 pt-2.5 md:px-6 md:pt-4"
+                    className="journey-card-surface relative rounded-t-[10px] md:rounded-none border-t border-x md:border border-[#23262B] px-4 pt-3 md:px-5 md:pt-4 min-[1400px]:px-6"
                     style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom))' }}
                   >
                     {/* Outgoing cross-fade layer */}
                     {prevRoom && (
                       <div
                         aria-hidden="true"
-                        className="pointer-events-none absolute inset-0 px-3.5 pt-3 md:px-6 md:pt-5 animate-[journeyFadeOut_200ms_ease-out_forwards]"
-                        style={{ paddingBottom: 'max(24px, env(safe-area-inset-bottom))' }}
+                        className="pointer-events-none absolute inset-0 px-4 pt-3 md:px-5 md:pt-4 min-[1400px]:px-6 animate-[journeyFadeOut_200ms_ease-out_forwards]"
+                        style={{ paddingBottom: 'max(20px, env(safe-area-inset-bottom))' }}
                       >
                         <div className="flex items-center justify-between gap-4">
                           <span className="dossier-mono-label" style={{ color: prevAccent }}>
@@ -510,10 +527,10 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                             {prevRoom.year}
                           </span>
                         </div>
-                        <p className="mt-1.5 md:mt-2 text-[22px] md:text-[34px] leading-[1.12] font-medium tracking-[-0.02em] text-[#ECEDEF]">
+                        <p className="mt-1.5 md:mt-2 text-[21px] md:text-[28px] min-[1400px]:text-[34px] leading-[1.12] font-medium tracking-[-0.02em] text-[#ECEDEF]">
                           {prevRoom.title}
                         </p>
-                        <p className="mt-1 font-serif italic text-[17px] md:text-[20px] leading-[1.28] text-[#C8CCD4]">
+                        <p className="mt-1 font-serif italic text-[16px] md:text-[18px] min-[1400px]:text-[20px] leading-[1.28] text-[#C8CCD4]">
                           {prevRoom.subtitle}
                         </p>
                       </div>
@@ -530,26 +547,49 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                         </span>
                       </div>
 
-                      <h2 className="mt-1.5 md:mt-2 text-[22px] md:text-[34px] leading-[1.12] font-medium tracking-[-0.02em] text-[#ECEDEF]">
+                      <h2 className="mt-1.5 md:mt-2 text-[21px] md:text-[28px] min-[1400px]:text-[34px] leading-[1.12] font-medium tracking-[-0.02em] text-[#ECEDEF]">
                         {activeRoom.title}
                       </h2>
 
-                      <p className="mt-1 font-serif italic text-[17px] md:text-[20px] leading-[1.28] text-[#C8CCD4]">
+                      <p className="mt-1 font-serif italic text-[16px] md:text-[18px] min-[1400px]:text-[20px] leading-[1.28] text-[#C8CCD4]">
                         {activeRoom.subtitle}
                       </p>
 
                       <div
                         data-journey-card-body
-                        className="mt-2 md:mt-3 space-y-1.5 md:space-y-2.5 text-[13px] md:text-[16px] leading-[1.48] md:leading-[1.65] text-[#A8ACB3]"
+                        className="journey-card-body mt-2 md:mt-2.5 min-[1400px]:mt-3 space-y-1.5 md:space-y-2 min-[1400px]:space-y-2.5 text-[#A8ACB3]"
                       >
-                        {activeRoom.body.map((paragraph, pIdx) => (
-                          <p key={pIdx}>{paragraph}</p>
-                        ))}
+                        {activeRoom.body.map((paragraph, pIdx) => {
+                          const isSecondOnLaptop = !isMobile && isUnder1400 && pIdx === 1;
+                          const isExpanded = expandedRoomId === activeRoom.id;
+                          return (
+                            <div key={pIdx}>
+                              <p className={isSecondOnLaptop && !isExpanded ? 'line-clamp-2' : undefined}>
+                                {paragraph}
+                              </p>
+                              {isSecondOnLaptop && (
+                                <button
+                                  type="button"
+                                  aria-expanded={isExpanded}
+                                  onClick={() =>
+                                    setExpandedRoomId((prev) =>
+                                      prev === activeRoom.id ? null : activeRoom.id
+                                    )
+                                  }
+                                  className="mt-1 font-mono text-[10.5px] uppercase tracking-[0.14em] transition-colors hover:text-[#ECEDEF] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46]"
+                                  style={{ color: activeAccent }}
+                                >
+                                  {isExpanded ? 'read less' : 'read more'}
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
                       </div>
 
-                      <div className="mt-2.5 md:mt-3.5 pt-2.5 md:pt-3 border-t border-[#23262B] flex items-baseline gap-3">
+                      <div className="mt-2.5 md:mt-3 min-[1400px]:mt-3.5 pt-2.5 md:pt-3 border-t border-[#23262B] flex items-baseline gap-3">
                         <span
-                          className="text-[22px] md:text-[28px] leading-none font-medium tabular-nums shrink-0"
+                          className="text-[22px] md:text-[24px] min-[1400px]:text-[28px] leading-none font-medium tabular-nums shrink-0"
                           style={{ color: activeAccent }}
                         >
                           {activeRoom.stat.value}
@@ -576,7 +616,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                 aria-hidden={!showEndCard}
               >
                 <div
-                  className="border border-[#23262B] border-l-2 border-l-[#43D98B] bg-[#0B0C0E]/92 backdrop-blur-md px-4 pt-4 md:px-5 md:pt-5"
+                  className="border border-[#23262B] border-l-2 border-l-[#43D98B] bg-[#121417] min-[1100px]:bg-[#0B0C0E]/92 min-[1100px]:backdrop-blur-md px-4 pt-4 md:px-5 md:pt-5"
                   style={{ paddingBottom: 'max(28px, env(safe-area-inset-bottom))' }}
                 >
                   <p className="dossier-mono-label text-[#43D98B]">{meta.end.title}</p>

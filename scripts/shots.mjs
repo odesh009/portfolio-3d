@@ -418,28 +418,72 @@ async function main() {
       }
     }
 
-    // Verify plate safe margins (>= 60px) for Room 01 and Room 07 at 1280x800 and 1366x768
+    // Verify plate safe margins (>= 60px) and laptop/desktop layout across 1280x800, 1366x768, 1920x1080 (+ 1024x768 <1100px check)
     for (const vp of [
-      { width: 1280, height: 800 },
-      { width: 1366, height: 768 },
+      { width: 1024, height: 768, tag: '1024', checkPlates: false },
+      { width: 1280, height: 800, tag: '1280', checkPlates: true },
+      { width: 1366, height: 768, tag: '1366', checkPlates: true },
+      { width: 1920, height: 1080, tag: '1920', checkPlates: false },
     ]) {
-      await journeyPage.setViewportSize(vp);
-      await journeyPage.waitForTimeout(200);
+      await journeyPage.setViewportSize({ width: vp.width, height: vp.height });
+      await journeyPage.waitForTimeout(250);
       for (const [roomIdx, frac] of [
         [0, 0.055],
+        [2, 0.345],
         [6, 0.925],
       ]) {
+        if (!vp.checkPlates && roomIdx === 0) continue;
         await scrollJourneyToFraction(journeyPage, frac, roomIdx);
-        const pf = await journeyPage.evaluate(() => window.__journeyFraming);
+        const pf = await journeyPage.evaluate(() => {
+          const f = window.__journeyFraming;
+          const header = document.querySelector('[data-journey-header]');
+          const counter = document.querySelector('[data-journey-counter]');
+          const nav = document.querySelector('nav[aria-label="Journey rooms"]');
+          const card = document.querySelector('[data-journey-card]');
+          const cardInner = card?.firstElementChild;
+          const hRect = header?.getBoundingClientRect();
+          const nRect = nav && getComputedStyle(nav).display !== 'none' ? nav.getBoundingClientRect() : null;
+          const cRect = card?.getBoundingClientRect();
+          return {
+            framing: f,
+            counterVisible: counter ? getComputedStyle(counter).display !== 'none' : false,
+            cardBg: cardInner ? getComputedStyle(cardInner).backgroundColor : '',
+            headerBottom: hRect ? Math.round(hRect.bottom) : 0,
+            railBottom: nRect ? Math.round(nRect.bottom) : 0,
+            cardTop: cRect ? Math.round(cRect.top) : 0,
+            cardWidth: cRect ? Math.round(cRect.width) : 0,
+          };
+        });
+        const f = pf.framing;
         console.log(
-          `[shots] Room 0${roomIdx + 1} (${vp.width}x${vp.height}) plates: num=${JSON.stringify(pf.numberPlateRect)} title=${JSON.stringify(pf.titlePlateRect)}`
+          `[shots] Room 0${roomIdx + 1} (${vp.width}x${vp.height}) card=${pf.cardWidth}px top=${pf.cardTop} headerBot=${pf.headerBottom} railBot=${pf.railBottom} counter=${pf.counterVisible} propX=${f.largestPropRect.centerXPct}% calls=${f.drawCalls} plates: num=${JSON.stringify(f.numberPlateRect)} title=${JSON.stringify(f.titlePlateRect)}`
         );
-        const maxRight = Math.max(pf.numberPlateRect.right, pf.titlePlateRect.right);
-        const minLeft = Math.min(pf.numberPlateRect.left, pf.titlePlateRect.left);
-        if (minLeft < 60 || maxRight > vp.width - 60) {
+        const expectedCardWidth = vp.width >= 1400 ? 460 : 380;
+        if (pf.cardWidth !== expectedCardWidth) {
           throw new Error(
-            `Room 0${roomIdx + 1} plate violates 60px margin at ${vp.width}x${vp.height}: left=${minLeft}, right=${maxRight}`
+            `Room 0${roomIdx + 1} (${vp.width}x${vp.height}) expected card=${expectedCardWidth}px, got ${pf.cardWidth}px`
           );
+        }
+        if (pf.cardTop <= Math.max(pf.headerBottom, pf.railBottom) + 8) {
+          throw new Error(
+            `Room 0${roomIdx + 1} (${vp.width}x${vp.height}) card overlaps header/rail: cardTop=${pf.cardTop}, headerBot=${pf.headerBottom}, railBot=${pf.railBottom}`
+          );
+        }
+        if (vp.checkPlates && (roomIdx === 0 || roomIdx === 6)) {
+          const maxRight = Math.max(f.numberPlateRect.right, f.titlePlateRect.right);
+          const minLeft = Math.min(f.numberPlateRect.left, f.titlePlateRect.left);
+          if (minLeft < 60 || maxRight > vp.width - 60) {
+            throw new Error(
+              `Room 0${roomIdx + 1} plate violates 60px margin at ${vp.width}x${vp.height}: left=${minLeft}, right=${maxRight}`
+            );
+          }
+        }
+        if ((roomIdx === 2 && vp.tag !== '1024') || roomIdx === 6) {
+          await journeyPage.screenshot({
+            path: path.join(SHOTS_DIR, `journey-room-0${roomIdx + 1}-${vp.tag}.png`),
+            animations: 'disabled',
+            timeout: 60_000,
+          });
         }
       }
     }
@@ -547,6 +591,33 @@ async function main() {
       if (vp.saveShot) {
         await journeyMobilePage.screenshot({
           path: path.join(SHOTS_DIR, 'journey-mobile.png'),
+          animations: 'disabled',
+          timeout: 60_000,
+        });
+        // Also verify Room 07 fits cleanly on 390x844 without clipped lines or header overlap
+        await scrollJourneyToFraction(journeyMobilePage, 0.925, 6);
+        const r7m = await journeyMobilePage.evaluate(() => {
+          const header = document.querySelector('[data-journey-header]');
+          const card = document.querySelector('[data-journey-card]');
+          const body = document.querySelector('[data-journey-card-body]');
+          const hRect = header?.getBoundingClientRect();
+          const cRect = card?.getBoundingClientRect();
+          return {
+            headerBottom: hRect ? Math.round(hRect.bottom) : 0,
+            cardTop: cRect ? Math.round(cRect.top) : 0,
+            bodyClipped: body ? body.scrollHeight > body.clientHeight + 1 : false,
+            drawCalls: window.__journeyFraming?.drawCalls ?? 0,
+          };
+        });
+        console.log('[shots] Journey mobile 390x844 Room 07 metrics:', r7m);
+        if (r7m.cardTop <= r7m.headerBottom + 16) {
+          throw new Error(`Mobile 390x844 Room 07 card overlaps header: cardTop=${r7m.cardTop}, headerBottom=${r7m.headerBottom}`);
+        }
+        if (r7m.bodyClipped) {
+          throw new Error('Mobile 390x844 Room 07 card body text is clipped');
+        }
+        await journeyMobilePage.screenshot({
+          path: path.join(SHOTS_DIR, 'journey-mobile-07.png'),
           animations: 'disabled',
           timeout: 60_000,
         });

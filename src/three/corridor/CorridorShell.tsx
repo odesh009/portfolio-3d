@@ -303,7 +303,13 @@ function buildPhotoFramesGeometry(): THREE.BufferGeometry {
   return mergeColoredParts(parts);
 }
 
-export function CorridorShell({ isHighTier }: { isHighTier: boolean }) {
+export function CorridorShell({
+  isHighTier,
+  showPhotoWalls = isHighTier,
+}: {
+  isHighTier: boolean;
+  showPhotoWalls?: boolean;
+}) {
   const length = CORRIDOR_Z_END - CORRIDOR_Z_START;
   const zMid = (CORRIDOR_Z_START + CORRIDOR_Z_END) * 0.5;
   const poolMeshRef = useRef<THREE.InstancedMesh>(null);
@@ -312,7 +318,7 @@ export function CorridorShell({ isHighTier }: { isHighTier: boolean }) {
   const floorRoughTex = useMemo(() => createFloorRoughnessTexture(), []);
   const floorPoolTex = useMemo(() => createFloorLightPoolTexture(), []);
   const poolPlaneGeo = useMemo(() => new THREE.PlaneGeometry(2.8, 2.8), []);
-  const photoAtlasTex = useMemo(() => (isHighTier ? createPhotoAtlasTexture() : null), [isHighTier]);
+  const photoAtlasTex = useMemo(() => (showPhotoWalls ? createPhotoAtlasTexture() : null), [showPhotoWalls]);
 
   useEffect(() => {
     const mesh = poolMeshRef.current;
@@ -418,8 +424,8 @@ export function CorridorShell({ isHighTier }: { isHighTier: boolean }) {
     return mergeColoredParts(parts);
   }, [length, zMid]);
 
-  const photoQuadsGeo = useMemo(() => (isHighTier ? buildPhotoWallQuads() : null), [isHighTier]);
-  const photoFramesGeo = useMemo(() => (isHighTier ? buildPhotoFramesGeometry() : null), [isHighTier]);
+  const photoQuadsGeo = useMemo(() => (showPhotoWalls ? buildPhotoWallQuads() : null), [showPhotoWalls]);
+  const photoFramesGeo = useMemo(() => (showPhotoWalls ? buildPhotoFramesGeometry() : null), [showPhotoWalls]);
 
   useEffect(() => {
     return () => {
@@ -490,8 +496,8 @@ export function CorridorShell({ isHighTier }: { isHighTier: boolean }) {
         <meshBasicMaterial vertexColors toneMapped={false} />
       </mesh>
 
-      {/* Framed photography walls (high tier only) */}
-      {isHighTier && photoFramesGeo && photoQuadsGeo && photoAtlasTex && (
+      {/* Framed photography walls (high tier and >= 1100px only) */}
+      {showPhotoWalls && photoFramesGeo && photoQuadsGeo && photoAtlasTex && (
         <group>
           <mesh geometry={photoFramesGeo}>
             <meshStandardMaterial vertexColors roughness={0.5} metalness={0.3} />

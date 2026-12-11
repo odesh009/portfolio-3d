@@ -10,6 +10,7 @@ import {
   DualMonitorScreens,
   EvalBoardScreen,
   FloatingRack,
+  GrowRoomDiorama,
   KeyboardGlb,
   LogWallScreen,
   MugGlb,
@@ -17,7 +18,6 @@ import {
   PROP_TOKENS,
   PlatesScreens,
   Rack,
-  SeedlingTray,
   Stickies,
   TerminalScreen,
   WhiteboardSurface,
@@ -33,13 +33,11 @@ import {
   getCrimpToolParts,
   getCrtParts,
   getDeskParts,
-  getDroneParts,
   getDualMonitorsParts,
   getEvalBoardParts,
   getFloorCableRunParts,
   getFloorFanParts,
   getGeometryBoxParts,
-  getGreenhouseFrameParts,
   getHeadphonesParts,
   getKeyboardProceduralParts,
   getLogWallParts,
@@ -49,23 +47,17 @@ import {
   getPatchPanelParts,
   getPendantLampParts,
   getPlantParts,
-  getPlanterParts,
   getPlatesParts,
   getPrintoutStackParts,
   getProjectBoardParts,
   getRackLedWashBarParts,
   getSchoolBagParts,
   getSecondMugParts,
-  getSensorBoxParts,
-  getSoilProbeParts,
-  getSoilSackParts,
   getSpareDrivesBoxParts,
   getStripLightFixtureParts,
   getTerminalParts,
   getUpsParts,
   getWaterBottleParts,
-  getWateringCanParts,
-  getWeatherMastParts,
   getWhiteboardParts,
   getTaskChairParts,
   rbox,
@@ -739,94 +731,6 @@ function AgentsDiorama({
   );
 }
 
-function FarmingDiorama({
-  s,
-  deskYaw,
-  camZ,
-  currentCamZRef,
-}: {
-  s: 1 | -1;
-  deskYaw: number;
-  camZ: number;
-  currentCamZRef: React.MutableRefObject<number>;
-}) {
-  const planterPos = useMemo<[number, number, number]>(() => [-s * 0.42, 0, -1.32], [s]);
-  const ghPos = useMemo<[number, number, number]>(() => [-s * 0.42, 0, -1.40], [s]);
-  const rot = useMemo<[number, number, number]>(() => [0, deskYaw, 0], [deskYaw]);
-
-  const staticParts = useMemo<ColoredGeometryPart[]>(() => {
-    const planterBundle = [
-      ...getPlanterParts(),
-      ...transformParts(getSoilProbeParts(), [-0.22, 0.56, 0.08]),
-      ...transformParts(getSoilProbeParts(), [0.24, 0.56, -0.04]),
-      ...transformParts(getSensorBoxParts(), [0.52, 0.64, 0.24], [0, -0.25, 0]),
-    ];
-
-    return [
-      ...transformParts(getGreenhouseFrameParts(), ghPos, rot),
-      ...transformParts(planterBundle, planterPos, rot),
-      // Drone + slim landing pad on floor front-left
-      {
-        geometry: rbox(0.54, 0.016, 0.54, 0.005),
-        color: PROP_TOKENS.chassis,
-        position: [-s * 1.38, 0.008, -0.84],
-        rotation: [0, s * 0.38, 0],
-      },
-      ...transformParts(getDroneParts(), [-s * 1.38, 0.018, -0.84], [0, s * 0.38, 0]),
-      ...transformParts(getWeatherMastParts(), [-s * 1.48, 0, -2.14]),
-      // Extra life props: watering can & sack of soil on floor front-right
-      ...transformParts(getWateringCanParts(), [s * 0.56, 0, -0.98], [0, -s * 0.45, 0]),
-      ...transformParts(getSoilSackParts(), [s * 0.68, 0, -1.56], [0, -s * 0.30, 0]),
-    ];
-  }, [s, ghPos, planterPos, rot]);
-
-  return (
-    <group>
-      <MergedPartsMesh parts={staticParts} roughness={0.58} metalness={0.22} />
-      {/* Translucent greenhouse roof & back panels catching warm dawn light */}
-      <group position={ghPos} rotation={rot}>
-        <mesh position={[0, 1.77, -0.34]} rotation={[0.92, 0, 0]}>
-          <planeGeometry args={[1.88, 0.80]} />
-          <meshStandardMaterial
-            color="#FFE2BA"
-            emissive="#F4B886"
-            emissiveIntensity={0.22}
-            transparent
-            opacity={0.16}
-            side={THREE.DoubleSide}
-            depthWrite={false}
-          />
-        </mesh>
-        <mesh position={[0, 0.85, -0.68]}>
-          <planeGeometry args={[1.88, 1.36]} />
-          <meshStandardMaterial
-            color="#FFE2BA"
-            emissive="#F4B886"
-            emissiveIntensity={0.18}
-            transparent
-            opacity={0.12}
-            side={THREE.DoubleSide}
-            depthWrite={false}
-          />
-        </mesh>
-      </group>
-      <group position={planterPos} rotation={rot}>
-        <SeedlingTray position={[-0.28, 0.64, 0.06]} />
-        <SeedlingTray position={[0.18, 0.64, 0.04]} />
-      </group>
-      {/* Practical: warm dawn sunlight shining through the greenhouse panels */}
-      <PracticalPointLight
-        camZ={camZ}
-        currentCamZRef={currentCamZRef}
-        position={[-s * 1.60, 2.02, -2.28]}
-        color="#F7C58E"
-        intensity={10.0}
-        distance={6.2}
-      />
-    </group>
-  );
-}
-
 export function RoomDiorama({
   roomId,
   side,
@@ -886,6 +790,13 @@ export function RoomDiorama({
       );
     case 'farming':
     default:
-      return <FarmingDiorama s={s} deskYaw={deskYaw} camZ={camZ} currentCamZRef={currentCamZRef} />;
+      return (
+        <GrowRoomDiorama
+          s={s}
+          camZ={camZ}
+          currentCamZRef={currentCamZRef}
+          reducedMotion={reducedMotion}
+        />
+      );
   }
 }

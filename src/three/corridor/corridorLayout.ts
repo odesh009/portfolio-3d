@@ -103,8 +103,8 @@ export const BAY_SPECS: BaySpec[] = [
     bayZ: 33.6,
     plateauCenter: 0.925,
     accent: 'green',
-    lightColor: '#88EAB4',
-    lightIntensity: 44.0,
+    lightColor: '#E2F5EB',
+    lightIntensity: 48.0,
   },
 ];
 
@@ -184,7 +184,8 @@ export function computeCorridorCameraPose(
   raw: number,
   isMobile: boolean,
   outPos = _camPos,
-  outLook = _lookAt
+  outLook = _lookAt,
+  isUnder1100 = false
 ): { yawDeg: number; activeBayIndex: number } {
   const u = mapScrollToCorridorU(raw);
   const zCam = THREE.MathUtils.lerp(CAMERA_Z_START, CAMERA_Z_MAX, u);
@@ -205,7 +206,7 @@ export function computeCorridorCameraPose(
       activeBayIndex = i;
     }
 
-    const bayX = isMobile ? -bay.side * 1.8 : -bay.side * 0.9;
+    const bayX = isMobile ? -bay.side * 1.8 : isUnder1100 ? -bay.side * 0.5 : -bay.side * 0.9;
     swayX += (bayX - CORRIDOR_LATERAL_OFFSET) * weight;
     yawRad += bay.side * THREE.MathUtils.degToRad(80.0) * weight;
   }
