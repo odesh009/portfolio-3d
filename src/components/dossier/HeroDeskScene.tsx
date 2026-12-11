@@ -5,6 +5,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { StillFrameTrigger } from '../three/StillFrameTrigger';
 import { worldContent } from '@/lib/worldContent';
 import { ColoredGeometryPart, mergeColoredParts } from '@/three/Studio/geometryHelpers';
 import { createScreenTexture } from '@/three/Studio/studioTextures';
@@ -898,6 +899,7 @@ function FirstFrameProbe({
 
 export interface HeroDeskSceneProps {
   paused: boolean;
+  isStill?: boolean;
   reducedMotion: boolean;
   onFirstFrame: () => void;
   onDrawCalls: (calls: number) => void;
@@ -906,12 +908,14 @@ export interface HeroDeskSceneProps {
 
 export default function HeroDeskScene({
   paused,
+  isStill = false,
   reducedMotion,
   onFirstFrame,
   onDrawCalls,
   onError,
 }: HeroDeskSceneProps) {
-  const frameloop = paused ? 'never' : reducedMotion ? 'demand' : 'always';
+  const motionSuppressed = reducedMotion || isStill;
+  const frameloop = paused || motionSuppressed ? 'never' : 'always';
 
   return (
     <Canvas
@@ -919,7 +923,7 @@ export default function HeroDeskScene({
       frameloop={frameloop}
       shadows={false}
       camera={{
-        position: [2.15, 1.56, 2.55],
+        position: [2.32, 1.68, 2.75],
         fov: 32,
         near: 0.1,
         far: 20,
@@ -969,7 +973,8 @@ export default function HeroDeskScene({
       <directionalLight position={[3.6, 2.4, 1.6]} intensity={1.1} color="#C4D6FF" />
       <directionalLight position={[2.2, 2.4, -2.8]} intensity={1.4} color="#FFB375" />
 
-      <HeroDeskCluster reducedMotion={reducedMotion} />
+      <HeroDeskCluster reducedMotion={motionSuppressed} />
+      <StillFrameTrigger active={motionSuppressed && !paused} />
       <FirstFrameProbe onFirstFrame={onFirstFrame} onDrawCalls={onDrawCalls} />
     </Canvas>
   );

@@ -1,8 +1,30 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
-export type DeviceTier = 'high' | 'low' | 'none';
+export type DeviceTier = 'high' | 'low' | 'still' | 'none';
+export type DeviceTierReason =
+  | 'webgl2'
+  | 'reduced-motion'
+  | 'save-data'
+  | 'low-cores'
+  | 'mobile'
+  | 'ok'
+  | 'override';
+
+export interface SceneDebugInfo {
+  tier: DeviceTier;
+  reason: DeviceTierReason;
+  webgl2: boolean;
+  dpr: number;
+  reducedMotion: boolean;
+}
+
+declare global {
+  interface Window {
+    __scene?: SceneDebugInfo;
+  }
+}
 
 interface NavigatorWithDeviceInfo extends Navigator {
   deviceMemory?: number;
@@ -12,6 +34,7 @@ interface NavigatorWithDeviceInfo extends Navigator {
 }
 
 let cachedWebGL2Support: boolean | null = null;
+let hasLoggedSceneMount = false;
 
 function hasWebGL2(): boolean {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
@@ -34,37 +57,81 @@ function hasWebGL2(): boolean {
   return cachedWebGL2Support;
 }
 
-function computeDeviceTier(): DeviceTier {
+function parseTierOverride(): DeviceTier | null {
+  if (typeof window === 'undefined') return null;
+  const param = new URLSearchParams(window.location.search).get('tier');
+  if (param === 'high' || param === 'low' || param === 'still' || param === 'none') {
+    return param;
+  }
+  return null;
+}
+
+export function computeDeviceTierInfo(): SceneDebugInfo {
   if (typeof window === 'undefined') {
-    return 'none';
+    return {
+      tier: 'none',
+      reason: 'webgl2',
+      webgl2: false,
+      dpr: 1,
+      reducedMotion: false,
+    };
   }
 
-  if (!hasWebGL2()) {
-    return 'none';
-  }
-
+  const webgl2 = hasWebGL2();
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (reducedMotion) {
-    return 'none';
-  }
-
   const nav = navigator as NavigatorWithDeviceInfo;
-  if (nav.connection?.saveData === true) {
-    return 'none';
+  const saveData = nav.connection?.saveData === true;
+
+  let tier: DeviceTier;
+  let reason: DeviceTierReason;
+
+  const override = parseTierOverride();
+  if (override !== null) {
+    tier = override;
+    reason = 'override';
+  } else if (!webgl2) {
+    tier = 'none';
+    reason = 'webgl2';
+  } else if (reducedMotion) {
+    tier = 'still';
+    reason = 'reduced-motion';
+  } else if (saveData) {
+    tier = 'still';
+    reason = 'save-data';
+  } else {
+    const lowMemory = nav.deviceMemory !== undefined && nav.deviceMemory <= 4;
+    const lowCores =
+      typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 4;
+    const mobileViewport =
+      window.innerWidth < 768 ||
+      (window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 1024);
+
+    if (lowMemory || lowCores) {
+      tier = 'low';
+      reason = 'low-cores';
+    } else if (mobileViewport) {
+      tier = 'low';
+      reason = 'mobile';
+    } else {
+      tier = 'high';
+      reason = 'ok';
+    }
   }
 
-  const lowMemory = nav.deviceMemory !== undefined && nav.deviceMemory <= 4;
-  const lowCores =
-    typeof nav.hardwareConcurrency === 'number' && nav.hardwareConcurrency <= 4;
-  const mobileViewport =
-    window.innerWidth < 768 ||
-    (window.matchMedia('(pointer: coarse)').matches && window.innerWidth < 1024);
+  const rawDpr = window.devicePixelRatio || 1;
+  const dpr = tier === 'none' ? 1 : Math.min(rawDpr, tier === 'high' ? 2 : 1.5);
 
-  if (lowMemory || lowCores || mobileViewport) {
-    return 'low';
-  }
+  return {
+    tier,
+    reason,
+    webgl2,
+    dpr,
+    reducedMotion,
+  };
+}
 
-  return 'high';
+function computeDeviceTier(): DeviceTier {
+  return computeDeviceTierInfo().tier;
 }
 
 function subscribe(callback: () => void): () => void {
@@ -91,5 +158,16 @@ function getServerSnapshot(): DeviceTier {
 }
 
 export function useDeviceTier(): DeviceTier {
-  return useSyncExternalStore(subscribe, computeDeviceTier, getServerSnapshot);
+  const tier = useSyncExternalStore(subscribe, computeDeviceTier, getServerSnapshot);
+
+  useEffect(() => {
+    const info = computeDeviceTierInfo();
+    window.__scene = info;
+    if (!hasLoggedSceneMount) {
+      hasLoggedSceneMount = true;
+      console.info(`[scene] tier=${info.tier} reason=${info.reason}`);
+    }
+  }, [tier]);
+
+  return tier;
 }

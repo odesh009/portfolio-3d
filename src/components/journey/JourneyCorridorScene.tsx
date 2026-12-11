@@ -5,6 +5,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Environment, Lightformer, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { JourneyRoom } from '@/lib/journeyContent';
+import { StillFrameTrigger } from '../three/StillFrameTrigger';
 import { preloadProp } from '@/three/models/PropModel';
 import {
   BAY_DEPTH,
@@ -610,6 +611,7 @@ export interface JourneyCorridorSceneProps {
   isMobile: boolean;
   isUnder1100: boolean;
   isHighTier: boolean;
+  isStill?: boolean;
   paused: boolean;
   guideFrozen?: boolean;
   reducedMotion: boolean;
@@ -624,6 +626,7 @@ export default function JourneyCorridorScene({
   isMobile,
   isUnder1100,
   isHighTier,
+  isStill = false,
   paused,
   guideFrozen = false,
   reducedMotion,
@@ -634,7 +637,7 @@ export default function JourneyCorridorScene({
   return (
     <Canvas
       dpr={[1, 1.5]}
-      frameloop={paused ? 'never' : 'always'}
+      frameloop={paused || isStill ? 'never' : 'always'}
       shadows={false}
       camera={{
         position: [0.9, 1.45, CAMERA_Z_START],
@@ -675,6 +678,7 @@ export default function JourneyCorridorScene({
         onFirstFrame={onFirstFrame}
         onDrawCalls={onDrawCalls}
       />
+      <StillFrameTrigger active={isStill && !paused} />
     </Canvas>
   );
 }

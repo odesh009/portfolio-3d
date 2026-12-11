@@ -159,9 +159,11 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
   const [expandedRoomId, setExpandedRoomId] = useState<string | null>(null);
 
   const use3D = tier !== 'none' && !hasError;
-  // Desktop always renders full high-tier dioramas + photo walls (<= 55 draw calls); mobile uses low-tier (<= 35)
-  const isHighTier = tier === 'high' || (tier === 'low' && !isMobile);
-  const effectivePlaying = isPlaying && use3D && hasFirstFrame && !reducedMotion && !isHidden;
+  const isStill = tier === 'still';
+  const motionSuppressed = reducedMotion || isStill;
+  // Desktop always renders full high-tier dioramas + photo walls (<= 55 draw calls); mobile uses low-tier (<= 35); still uses low quality
+  const isHighTier = !isStill && (tier === 'high' || (tier === 'low' && !isMobile));
+  const effectivePlaying = isPlaying && use3D && hasFirstFrame && !motionSuppressed && !isHidden;
 
   useEffect(() => {
     isPlayingRef.current = effectivePlaying;
@@ -216,7 +218,10 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
 
   // Sync scroll position -> corridor progress, active room, rail fill, and end card
   useEffect(() => {
-    if (!use3D) return;
+    if (!use3D || isStill) {
+      scrollProgressRef.current = 0;
+      return;
+    }
     let rafId = 0;
 
     const updateProgress = () => {
@@ -287,18 +292,18 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
       window.removeEventListener('scroll', onScrollOrResize);
       window.removeEventListener('resize', onScrollOrResize);
     };
-  }, [use3D, rooms.length]);
+  }, [use3D, isStill, rooms.length]);
 
   // Prevent CSS scroll-behavior: smooth from fighting autoplay's per-frame scroll updates
   useEffect(() => {
-    if (!use3D || reducedMotion) return;
+    if (!use3D || motionSuppressed) return;
     const html = document.documentElement;
     const prevScrollBehavior = html.style.scrollBehavior;
     html.style.scrollBehavior = 'auto';
     return () => {
       html.style.scrollBehavior = prevScrollBehavior;
     };
-  }, [use3D, reducedMotion]);
+  }, [use3D, motionSuppressed]);
 
   const driveScrollToProgress = useCallback((progress: number) => {
     const stageEl = stageRef.current;
@@ -364,7 +369,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
 
   // Pause automatically on wheel, touch, scroll-key interaction, or tab hidden
   useEffect(() => {
-    if (!use3D || reducedMotion) return;
+    if (!use3D || motionSuppressed) return;
 
     const pauseFromManual = () => {
       if (!isPlayingRef.current) return;
@@ -428,7 +433,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
       window.removeEventListener('keydown', onKeyPause);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [use3D, reducedMotion]);
+  }, [use3D, motionSuppressed]);
 
   const activeRoom = rooms[activeIndex] ?? rooms[0];
   const prevRoom = prevIndex !== null ? rooms[prevIndex] : null;
@@ -448,7 +453,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
 
     if (isNewRoom) {
       state.roomId = activeRoom.id;
-      const reachedManually = manualArrivalRef.current || !effectivePlaying || reducedMotion;
+      const reachedManually = manualArrivalRef.current || !effectivePlaying || motionSuppressed;
       manualArrivalRef.current = false;
 
       if (reachedManually) {
@@ -484,7 +489,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
       return;
     }
 
-    if (!effectivePlaying || reducedMotion) {
+    if (!effectivePlaying || motionSuppressed) {
       // Freeze typing and stop caret blink while paused
       if (caretEl) {
         if (state.phase === 'waitTitle' || state.phase === 'typing') {
@@ -561,10 +566,10 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [use3D, hasFirstFrame, reducedMotion, activeRoom.id, activeRoom.guide, effectivePlaying]);
+  }, [use3D, hasFirstFrame, motionSuppressed, activeRoom.id, activeRoom.guide, effectivePlaying]);
 
   const handleTogglePlay = useCallback(() => {
-    if (reducedMotion || !use3D) return;
+    if (motionSuppressed || !use3D) return;
     if (isPlayingRef.current) {
       isPlayingRef.current = false;
       lastAutoplayScrollYRef.current = null;
@@ -580,7 +585,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
       }
       setIsPlaying(true);
     }
-  }, [reducedMotion, use3D, driveScrollToProgress]);
+  }, [motionSuppressed, use3D, driveScrollToProgress]);
 
   const scrollToRoom = useCallback(
     (index: number) => {
@@ -687,7 +692,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
             ref={stageRef}
             aria-label="The journey corridor of dioramas"
             data-journey-calls={drawCalls}
-            className="relative h-[850vh] bg-[#07080A]"
+            className={isStill ? 'relative h-[calc(100vh-4rem)] bg-[#07080A]' : 'relative h-[850vh] bg-[#07080A]'}
           >
             <div
               ref={stickyRef}
@@ -722,9 +727,10 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                       isMobile={isMobile}
                       isUnder1100={isUnder1100}
                       isHighTier={isHighTier}
+                      isStill={isStill}
                       paused={!isInView || isHidden}
                       guideFrozen={!effectivePlaying}
-                      reducedMotion={reducedMotion}
+                      reducedMotion={motionSuppressed}
                       onFirstFrame={handleFirstFrame}
                       onDrawCalls={setDrawCalls}
                       onError={handleError}
@@ -1039,7 +1045,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
               </div>
             </div>
 
-            {!reducedMotion && (
+            {!motionSuppressed && (
               <button
                 type="button"
                 data-journey-autoplay-toggle

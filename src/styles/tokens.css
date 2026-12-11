@@ -34,8 +34,8 @@
   --shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.5);
 
   /* Layout grid & spacing (4/8 base) */
-  --grid-max: 1240px;
-  --grid-gutter: 24px;
+  --grid-max: 1200px;
+  --grid-gutter: clamp(24px, 4vw, 72px);
   --section-pad-y: 112px;
   --section-pad-y-mobile: 64px;
 
@@ -73,13 +73,7 @@
   width: 100%;
   max-width: var(--grid-max);
   margin-inline: auto;
-  padding-inline: 24px;
-}
-
-@media (max-width: 767px) {
-  .dossier-container {
-    padding-inline: 20px;
-  }
+  padding-inline: var(--grid-gutter);
 }
 
 .dossier-section {

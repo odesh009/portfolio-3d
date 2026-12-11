@@ -10,7 +10,7 @@ const SceneRoot = dynamic(() => import('@/three/SceneRoot'), {
 
 /**
  * Designed static light poster fallback rendered over the z-0 giant typography
- * when WebGL2 is unavailable, reduced motion / data-saver is active, or WebGL errors.
+ * when WebGL2 is unavailable or WebGL errors.
  */
 function StaticFallbackPoster() {
   return (

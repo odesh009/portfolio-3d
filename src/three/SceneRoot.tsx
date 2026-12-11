@@ -12,6 +12,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { Environment, Lightformer } from '@react-three/drei';
 import * as THREE from 'three';
 import { useScene } from '@/context/SceneContext';
+import { StillFrameTrigger } from '@/components/three/StillFrameTrigger';
 import { StudioScene } from './Studio/StudioScene';
 import { SectionCamera } from './SectionCamera';
 import { PerfOverlay, PerfProbe, PerfSample, RenderStats } from './PerfOverlay';
@@ -89,6 +90,7 @@ export interface SceneRootProps {
 export default function SceneRoot({ onFirstFrame, onError }: SceneRootProps) {
   const { tier } = useScene();
   const isHighTier = tier === 'high';
+  const isStill = tier === 'still';
 
   const [isHidden, setIsHidden] = useState<boolean>(() =>
     typeof document !== 'undefined' ? document.hidden : false
@@ -130,7 +132,7 @@ export default function SceneRoot({ onFirstFrame, onError }: SceneRootProps) {
       <div className="relative h-full w-full">
         <Canvas
           dpr={isHighTier ? [1, 2] : [1, 1.5]}
-          frameloop={isHidden ? 'never' : 'always'}
+          frameloop={isHidden || isStill ? 'never' : 'always'}
           shadows={false}
           camera={{
             position: [...HERO_KF.position],
@@ -193,6 +195,7 @@ export default function SceneRoot({ onFirstFrame, onError }: SceneRootProps) {
           <SectionCamera />
           <StudioScene isHighTier={isHighTier} />
 
+          <StillFrameTrigger active={isStill && !isHidden} />
           <FirstFrameReporter onFirstFrame={onFirstFrame} />
           <PerfProbe
             enabled={debugEnabled}

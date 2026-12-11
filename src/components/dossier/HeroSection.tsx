@@ -64,7 +64,7 @@ export function HeroSection({ hero }: HeroSectionProps) {
 
           {/* Right 5 columns: 3D desk vignette */}
           <div className="lg:col-span-5 flex flex-col items-center lg:items-end">
-            <div className="w-full max-w-[480px]">
+            <div className="w-full max-w-[480px] overflow-hidden">
               <HeroDeskHost />
               <p className="dossier-mono-label text-[var(--ink-50)] mt-2 text-center lg:text-left">
                 {hero.figure.label}
