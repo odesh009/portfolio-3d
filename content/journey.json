@@ -1,84 +1,134 @@
 {
   "meta": {
     "title": "The journey",
-    "standfirst": "School, college, hardware, code, cloud, agents, and now soil. Seven turns, one instinct: find out how the thing underneath actually works.",
-    "note": "Draft — the shape comes from Om; wording gets a final pass before launch.",
+    "standfirst": "Seven rooms, one corridor. School, college, hardware, code, cloud, agents, and now soil — each room is the place the work actually happened in.",
+    "note": "Draft — shape and wording from Om; years confirmed before launch.",
+    "instruction": "Scroll walks the corridor. Each room lights up as you arrive.",
     "end": {
       "title": "Next",
-      "body": "Modern farming: sensors, irrigation, drone passes, and an agent that decides what to do about it.",
+      "body": "Modern farming: sensors in soil, irrigation decisions, drone passes, and an agent that decides what to do about it. The next room is already being built.",
       "href": "/projects",
       "label": "See the work"
     }
   },
-  "events": [
+  "rooms": [
     {
       "id": "school",
-      "year": "—",
-      "title": "School",
-      "place": "Pune, India",
-      "body": "First computers, first things taken apart to see what was inside. The habit started here.",
-      "tag": "start",
-      "milestone": true
+      "index": "01",
+      "year": "SCHOOL",
+      "title": "The first desk",
+      "subtitle": "Taking things apart before understanding them",
+      "place": "Pune",
+      "accent": "graphite",
+      "body": [
+        "A school desk by a window, a CRT that hummed for ten minutes before it showed anything, and a cassette player sacrificed for the motor inside it. This is where the habit started: open the box, look at the parts, put it back together slightly better.",
+        "No plan and no curriculum. Just the suspicion that the interesting part is always underneath the thing you can see."
+      ],
+      "stat": { "value": "12", "label": "the age of the first opened machine" },
+      "objects": ["school desk", "CRT monitor", "textbooks", "cassette player", "desk lamp", "notebook", "geometry box", "wall chart"],
+      "light": "cold daylight from a window on the left"
     },
     {
       "id": "college",
-      "year": "—",
-      "title": "College",
-      "place": "Pune, India",
-      "body": "Engineering, where hardware and networking stopped being curiosity and became a subject.",
-      "tag": "study",
-      "milestone": false
+      "index": "02",
+      "year": "COLLEGE",
+      "title": "The lab bench",
+      "subtitle": "Hardware and networking became a subject",
+      "place": "Pune",
+      "accent": "graphite",
+      "body": [
+        "Engineering turned curiosity into a syllabus: circuit diagrams, subnetting, routing tables, and a lab bench that never had enough patch cables.",
+        "The first real lesson was not technical. Two people can hold half a requirement each and both be certain they agree."
+      ],
+      "stat": { "value": "4", "label": "years of labs, projects and borrowed cables" },
+      "objects": ["lab bench", "patch panel", "crimping tool", "RJ45 spool", "project board", "oscilloscope", "whiteboard", "cable bin"],
+      "light": "fluorescent strip, slightly green"
     },
     {
       "id": "hardware",
-      "year": "—",
-      "title": "Hardware and networking",
-      "place": "Pune, India",
-      "body": "Servers, cabling, machines that had to stay up. The unglamorous layer everything else stands on.",
-      "tag": "hardware",
-      "milestone": true
+      "index": "03",
+      "year": "HARDWARE",
+      "title": "The server room",
+      "subtitle": "Machines that had to stay up",
+      "place": "Pune",
+      "accent": "copper",
+      "body": [
+        "Motherboards, cabling, switches, racks that had to keep running after everyone went home. The unglamorous layer everything else stands on, learned by carrying it.",
+        "This is where uptime stopped being a number on a slide and became a thing you feel at two in the morning."
+      ],
+      "stat": { "value": "99.9%", "label": "the uptime habit that started here" },
+      "objects": ["server rack", "blinking LEDs", "patch cables", "cable tray", "UPS unit", "workbench", "anti-static mat", "terminal"],
+      "light": "hard blue-white from the racks, one warm desk lamp"
     },
     {
-      "id": "code",
-      "year": "—",
-      "title": "Coding",
-      "place": "Pune, India",
-      "body": "Java first, then a decade of software: objects, interfaces, and code as a design material.",
-      "tag": "software",
-      "milestone": true
+      "id": "coding",
+      "index": "04",
+      "year": "CODING",
+      "title": "The code desk",
+      "subtitle": "Software as a design material",
+      "place": "Pune",
+      "accent": "copper",
+      "body": [
+        "Java first, then everything after it. Objects, interfaces, tests, and the slow realisation that clean code is a design decision rather than a style preference.",
+        "Two monitors, one mechanical keyboard, a coffee mug with a chip in the rim, and a decade of refactoring in between."
+      ],
+      "stat": { "value": "10+", "label": "years writing software for other people's businesses" },
+      "objects": ["dual monitors", "mechanical keyboard", "coffee mug", "Java book", "sticky notes", "desk plant", "headphones", "whiteboard"],
+      "light": "screen glow plus one warm lamp"
     },
     {
       "id": "cloud",
-      "year": "—",
-      "title": "Cloud",
-      "place": "Pune, India",
-      "body": "Salesforce, AWS, architecture at enterprise scale: boundaries, data models and failure modes.",
-      "tag": "cloud",
-      "milestone": true
+      "index": "05",
+      "year": "CLOUD",
+      "title": "The cloud floor",
+      "subtitle": "Architecture at enterprise scale",
+      "place": "Pune",
+      "accent": "copper",
+      "body": [
+        "Salesforce orgs, AWS accounts, integration buses, data models and governance. The work moved from writing features to drawing boundaries other teams could build inside.",
+        "Forty percent cheaper, ten systems connected, a thousand products priced by rules — and the constant awareness that architecture is a promise other people have to keep."
+      ],
+      "stat": { "value": "10+", "label": "enterprise systems joined into one architecture" },
+      "objects": ["floating rack towers", "integration bus lines", "Salesforce plates", "AWS stack", "data flow ribbons", "cost dashboard", "certificate frames", "desk"],
+      "light": "deep teal ambient with copper highlights"
     },
     {
       "id": "agents",
-      "year": "now",
-      "title": "Agents",
-      "place": "Pune, India",
-      "body": "Agentic AI with memory, tools and tests: systems that decide something on their own and can be held to account.",
-      "tag": "agents",
-      "milestone": true
+      "index": "06",
+      "year": "AGENTS",
+      "title": "The agent lab",
+      "subtitle": "Systems that decide something on their own",
+      "place": "Pune",
+      "accent": "copper",
+      "body": [
+        "Memory, tools, evaluation, failure modes. Jugaad lives on the internet, two MCP servers sit inside other people's agents, and Hindsight remembers what the last conversation decided.",
+        "The interesting part is not the model. It is the boundary: what the agent may do, what it must ask about, and what happens when the tool call fails."
+      ],
+      "stat": { "value": "4", "label": "projects of my own running in public" },
+      "objects": ["agent terminal", "memory graph", "MCP server rack", "eval board", "coffee", "cables", "character at desk", "log wall"],
+      "light": "copper key from the left, one green pulse"
     },
     {
       "id": "farming",
-      "year": "next",
-      "title": "Modern farming",
-      "place": "the bench",
-      "body": "Soil, sensors, irrigation and drone passes, with an agent deciding what to do about it. The next turn, already started.",
-      "tag": "agritech",
-      "milestone": true
+      "index": "07",
+      "year": "NEXT",
+      "title": "The rooftop bed",
+      "subtitle": "Circuits to soil, for real",
+      "place": "Pune",
+      "accent": "green",
+      "body": [
+        "Soil moisture probes, weather-driven irrigation, a drone flying a multispectral pass, and an agent that decides what to do about it. A plant is the cheapest feedback loop in engineering.",
+        "The prototypes are real. The claims stop where the demo does — and this room is still being built."
+      ],
+      "stat": { "value": "1", "label": "greenhouse tray on the bench, so far" },
+      "objects": ["raised planter", "soil probe", "sensor box", "greenhouse frame", "seedling trays", "drone", "water line", "weather mast"],
+      "light": "dawn — cool sky, warm low sun, green bounce"
     }
   ],
   "trails": [
-    { "id": "photography", "title": "Photography", "body": "Street light, small details, twenty minutes standing still.", "from": "—" },
-    { "id": "games", "title": "Video games", "body": "Strategy and systems: machines you can learn and break.", "from": "—" },
-    { "id": "trekking", "title": "Trekking", "body": "Sahyadri forts most weekends between June and February.", "from": "—" },
-    { "id": "farming", "title": "Modern farming", "body": "Terrace beds, a greenhouse, a probe in a tray of chillies.", "from": "—" }
+    { "id": "photography", "title": "Photography", "body": "Street light and small details. The camera lives on this corridor too." },
+    { "id": "games", "title": "Video games", "body": "Counter-Strike, FIFA, GTA, and BGMI most evenings. Strategy and systems, disguised as fun." },
+    { "id": "trekking", "title": "Trekking", "body": "Sahyadri forts between June and February. Long walks, bad tea, good views." },
+    { "id": "farming", "title": "Modern farming", "body": "Terrace beds and a greenhouse: the hobby that became the next room." }
   ]
 }
