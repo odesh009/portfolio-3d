@@ -7,15 +7,23 @@ import { usePathname } from 'next/navigation';
 interface NavRoute {
   label: string;
   href: string;
-  matchPrefix: string;
+  matchPrefix?: string;
 }
 
 const NAV_ROUTES: NavRoute[] = [
-  { label: 'Work', href: '/projects', matchPrefix: '/projects' },
+  { label: 'Home', href: '/' },
   { label: 'Journey', href: '/journey', matchPrefix: '/journey' },
+  { label: 'Work', href: '/projects', matchPrefix: '/projects' },
   { label: 'Writing', href: '/blog', matchPrefix: '/blog' },
   { label: 'Contact', href: '/contact', matchPrefix: '/contact' },
 ];
+
+function isRouteActive(pathname: string, item: NavRoute): boolean {
+  if (item.matchPrefix) {
+    return pathname === item.href || pathname.startsWith(`${item.matchPrefix}/`);
+  }
+  return pathname === item.href;
+}
 
 export function Navigation() {
   const pathname = usePathname() || '/';
@@ -53,23 +61,22 @@ export function Navigation() {
           {/* Desktop links (>= 768px) */}
           <div className="hidden md:flex items-center gap-7">
             {NAV_ROUTES.map((item) => {
-              const isActive =
-                pathname === item.href || pathname.startsWith(`${item.matchPrefix}/`);
+              const isActive = isRouteActive(pathname, item);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`relative py-2 font-mono text-[11px] uppercase tracking-[0.16em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E] ${
+                  className={`relative py-2 whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.16em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)] ${
                     isActive
-                      ? 'text-[#ECEDEF]'
-                      : 'text-[#A8ACB3] hover:text-[#ECEDEF]'
+                      ? 'text-[var(--ink)]'
+                      : 'text-[var(--ink-70)] hover:text-[var(--ink)]'
                   }`}
                 >
                   {item.label}
                   <span
                     aria-hidden="true"
-                    className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[#C97A46] transition-transform duration-200 origin-left ${
+                    className={`absolute left-0 right-0 bottom-0 h-[2px] bg-[var(--copper)] transition-transform duration-200 origin-left ${
                       isActive ? 'scale-x-100' : 'scale-x-0'
                     }`}
                   />
@@ -110,17 +117,16 @@ export function Navigation() {
           id="mobile-nav-sheet"
           className="fixed inset-x-0 top-16 bottom-0 z-40 md:hidden bg-[#0B0C0E]/96 backdrop-blur-md border-t border-[#23262B] flex flex-col justify-between px-5 py-8"
         >
-          <div className="flex flex-col border-t border-[#23262B]">
+          <div className="flex flex-col border-t border-[var(--line)]">
             {NAV_ROUTES.map((item, idx) => {
-              const isActive =
-                pathname === item.href || pathname.startsWith(`${item.matchPrefix}/`);
+              const isActive = isRouteActive(pathname, item);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   onClick={() => setOpenForPath(null)}
                   aria-current={isActive ? 'page' : undefined}
-                  className="flex items-center justify-between py-5 border-b border-[#23262B] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E]"
+                  className="flex items-center justify-between py-5 border-b border-[var(--line)] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
                 >
                   <span className="flex items-center gap-4">
                     <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink-50)]">
@@ -128,7 +134,7 @@ export function Navigation() {
                     </span>
                     <span
                       className={`text-2xl font-medium tracking-tight ${
-                        isActive ? 'text-[#ECEDEF]' : 'text-[#A8ACB3]'
+                        isActive ? 'text-[var(--ink)]' : 'text-[var(--ink-70)]'
                       }`}
                     >
                       {item.label}
@@ -137,7 +143,7 @@ export function Navigation() {
                   <span
                     className={`font-mono text-[11px] uppercase tracking-[0.16em] ${
                       isActive
-                        ? 'text-[#C97A46] border-b-2 border-[#C97A46] pb-0.5'
+                        ? 'text-[var(--copper)] border-b-2 border-[var(--copper)] pb-0.5'
                         : 'text-[var(--ink-50)]'
                     }`}
                   >

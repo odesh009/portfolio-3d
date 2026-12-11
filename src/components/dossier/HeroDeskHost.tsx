@@ -172,7 +172,7 @@ export function HeroDeskHost() {
 
       {/* Text alternative for assistive technologies */}
       <span className="sr-only">
-        Isometric 3D workbench showing a dark monitor with live agent stack telemetry, laptop, notebook, ceramic mug, desk lamp, and potted plants.
+        Isometric 3D workbench showing dual 27-inch monitors on a clamped arm with agent log and org graph telemetry, closed laptop, mechanical keyboard, camera, headphones on a stand, ceramic mug, desk lamp, and potted plants.
       </span>
 
       {/* Designed SVG isometric fallback (visible immediately & permanently if no WebGL) */}

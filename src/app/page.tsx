@@ -6,6 +6,7 @@ import { NowSection } from '@/components/dossier/NowSection';
 import { ArcSection } from '@/components/dossier/ArcSection';
 import { SelectedWorkSection } from '@/components/dossier/SelectedWorkSection';
 import { NumbersBand } from '@/components/dossier/NumbersBand';
+import { CredentialsSection } from '@/components/dossier/CredentialsSection';
 import { ProcessSection } from '@/components/dossier/ProcessSection';
 import { StackSection } from '@/components/dossier/StackSection';
 import { WritingSection } from '@/components/dossier/WritingSection';
@@ -75,6 +76,7 @@ export default function Home() {
         <ArcSection arc={siteContent.arc} />
         <SelectedWorkSection work={siteContent.work} />
         <NumbersBand numbers={siteContent.numbers} />
+        <CredentialsSection credentials={siteContent.credentials} />
         <ProcessSection process={siteContent.process} />
         <StackSection stack={siteContent.stack} />
         <WritingSection writing={writingWithDates} />

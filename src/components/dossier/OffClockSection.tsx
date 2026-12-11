@@ -60,51 +60,52 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
   const trekking = byId.trekking;
 
   const photographyFrames = photographyContent.meta.frames.slice(0, 3);
-  const farmingSlot = photographyContent.meta.farming;
+  const farmingImage = farming?.images[0];
+  const gamesImage = games?.images[0];
   const trekFrame = photographyContent.meta.frames.find((frame) => frame.id === 'trek');
 
   return (
     <section
       id="off-clock"
-      className="dossier-section bg-[#121417] border-t border-b border-[#23262B]"
+      className="dossier-section bg-[var(--surface)] border-t border-b border-[var(--line)]"
     >
       <div className="dossier-container">
         <div className="max-w-[58ch]">
-          <p className="dossier-mono-label text-[#C97A46]">{offClock.kicker}</p>
-          <h2 className="dossier-display mt-3 text-[36px] sm:text-[48px] leading-[1.06] font-medium text-[#ECEDEF]">
+          <p className="dossier-mono-label text-[var(--copper)]">{offClock.kicker}</p>
+          <h2 className="dossier-display mt-3 text-[36px] sm:text-[48px] leading-[1.06] font-medium text-[var(--ink)]">
             {offClock.title}
           </h2>
-          <p className="mt-4 text-[17px] leading-[1.65] text-[#A8ACB3]">
+          <p className="mt-4 text-[17px] leading-[1.65] text-[var(--ink-70)]">
             {offClock.body}
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-8 gap-y-12 mt-14">
-          {/* 01 Photography — 7 cols with 3 vertical 9:12 image tiles */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-8 xl:gap-x-10 gap-y-12 mt-12 lg:mt-14">
+          {/* 01 Photography — 6 cols with 3 vertical 9:12 image tiles */}
           {photography && (
-            <div className="lg:col-span-7 border-t border-[#23262B] pt-7">
+            <div className="lg:col-span-6 border-t border-[var(--line)] pt-7">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <span className="dossier-mono-label text-[var(--ink-50)]">
                     {photography.index} / {photography.detail}
                   </span>
-                  <h3 className="mt-2 text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[#ECEDEF]">
+                  <h3 className="mt-2 text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[var(--ink)]">
                     {photography.title}
                   </h3>
                 </div>
                 <HobbyMark kind="camera" />
               </div>
 
-              <p className="mt-3 text-[15px] leading-[1.6] text-[#A8ACB3] max-w-[56ch]">
+              <p className="mt-3 text-[15px] leading-[1.6] text-[var(--ink-70)] max-w-[56ch]">
                 {photography.body}
               </p>
 
-              <div className="grid grid-cols-3 gap-2.5 sm:gap-4 mt-6">
+              <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5 mt-6">
                 {photographyFrames.map((frame) => {
                   const dims = getPhotoDimensions(frame);
                   return (
                     <figure key={frame.id} className="group">
-                      <div className="relative aspect-[9/12] w-full rounded-[14px] sm:rounded-[18px] bg-[#171A1E] border border-[#23262B] overflow-hidden">
+                      <div className="relative aspect-[9/12] w-full rounded-[14px] sm:rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden">
                         <PictureFrame
                           src={frame.src}
                           webp={frame.webp}
@@ -119,7 +120,7 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
                           }
                         />
                       </div>
-                      <figcaption className="mt-2 sm:mt-2.5 font-mono text-[9.5px] sm:text-[11px] leading-[1.4] uppercase tracking-[0.12em] sm:tracking-[0.16em] text-[var(--ink-50)]">
+                      <figcaption className="mt-2 sm:mt-2.5 font-mono text-[9.5px] sm:text-[11px] leading-[1.4] uppercase tracking-[0.1em] sm:tracking-[0.14em] text-[var(--ink-50)]">
                         {frame.caption}
                       </figcaption>
                     </figure>
@@ -129,88 +130,101 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
             </div>
           )}
 
-          {/* 02 Modern farming — 5 cols with list + 1 large designed placeholder slot */}
+          {/* 02 Modern farming — 6 cols with 3:2 image above the list */}
           {farming && (
-            <div className="lg:col-span-5 border-t border-[#23262B] pt-7 flex flex-col justify-between">
-              <div>
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <span className="dossier-mono-label text-[var(--ink-50)]">
-                      {farming.index} / {farming.detail}
-                    </span>
-                    <h3 className="mt-2 text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[#ECEDEF]">
-                      {farming.title}
-                    </h3>
-                  </div>
-                  <HobbyMark kind="seedling" />
+            <div className="lg:col-span-6 border-t border-[var(--line)] pt-7">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <span className="dossier-mono-label text-[var(--ink-50)]">
+                    {farming.index} / {farming.detail}
+                  </span>
+                  <h3 className="mt-2 text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[var(--ink)]">
+                    {farming.title}
+                  </h3>
                 </div>
-
-                <p className="mt-3 text-[15px] leading-[1.6] text-[#A8ACB3]">
-                  {farming.body}
-                </p>
-
-                <ul className="mt-5 border-t border-[#23262B]">
-                  {farming.list.map((entry) => (
-                    <li
-                      key={entry}
-                      className="py-2.5 border-b border-[#23262B] flex items-center justify-between gap-4 text-[15px] text-[#ECEDEF]"
-                    >
-                      <span>{entry}</span>
-                      <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[#43D98B]" />
-                    </li>
-                  ))}
-                </ul>
+                <HobbyMark kind="seedling" />
               </div>
 
-              {/* farmingSlot.src currently points to /photography/trek.jpg (ridge trekker, no soil/plants), so keep designed placeholder */}
-              <figure className="mt-6">
-                <div
-                  data-placeholder="true"
-                  data-src={farmingSlot.src}
-                  aria-label={farmingSlot.alt}
-                  className="relative aspect-[16/10] w-full rounded-[18px] bg-[#171A1E] border border-[#23262B] flex flex-col items-center justify-center p-5 overflow-hidden"
-                >
-                  <span aria-hidden="true" className="absolute top-3.5 left-3.5 w-2.5 h-2.5 border-t border-l border-[#333840]" />
-                  <span aria-hidden="true" className="absolute top-3.5 right-3.5 w-2.5 h-2.5 border-t border-r border-[#333840]" />
-                  <span aria-hidden="true" className="absolute bottom-3.5 left-3.5 w-2.5 h-2.5 border-b border-l border-[#333840]" />
-                  <span aria-hidden="true" className="absolute bottom-3.5 right-3.5 w-2.5 h-2.5 border-b border-r border-[#333840]" />
+              <p className="mt-3 text-[15px] leading-[1.6] text-[var(--ink-70)]">
+                {farming.body}
+              </p>
 
-                  <HobbyMark kind="seedling" />
-                  <span className="mt-3 dossier-mono-label text-[var(--ink-50)] text-center">
-                    PLACEHOLDER · {farming.detail}
-                  </span>
-                </div>
-                <figcaption className="mt-2.5 font-mono text-[11px] leading-[1.4] uppercase tracking-[0.16em] text-[var(--ink-50)]">
-                  the bench, before the beds
-                </figcaption>
-              </figure>
+              {farmingImage && (
+                <figure className="mt-6">
+                  <div className="relative aspect-[3/2] w-full rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden">
+                    <PictureFrame
+                      src={farmingImage.src}
+                      webp={farmingImage.src.replace(/\.(jpe?g|png)$/i, '.webp')}
+                      alt="Terrace raised beds with chillies, basil, soil moisture probe, and small greenhouse"
+                      width={1264}
+                      height={848}
+                      loading="lazy"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <figcaption className="mt-2.5 font-mono text-[11px] leading-[1.4] uppercase tracking-[0.16em] text-[var(--ink-50)]">
+                    {farmingImage.caption}
+                  </figcaption>
+                </figure>
+              )}
+
+              <ul className="mt-6 border-t border-[var(--line)]">
+                {farming.list.map((entry) => (
+                  <li
+                    key={entry}
+                    className="py-2.5 border-b border-[var(--line)] flex items-center justify-between gap-4 text-[15px] text-[var(--ink)]"
+                  >
+                    <span>{entry}</span>
+                    <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-[var(--green)]" />
+                  </li>
+                ))}
+              </ul>
             </div>
           )}
 
-          {/* 03 Video games — 5 cols as a list */}
+          {/* 03 Video games — 6 cols with 3:2 image above the list */}
           {games && (
-            <div className="lg:col-span-5 border-t border-[#23262B] pt-7">
+            <div className="lg:col-span-6 border-t border-[var(--line)] pt-7">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <span className="dossier-mono-label text-[var(--ink-50)]">
                     {games.index} / {games.detail}
                   </span>
-                  <h3 className="mt-2 text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[#ECEDEF]">
+                  <h3 className="mt-2 text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[var(--ink)]">
                     {games.title}
                   </h3>
                 </div>
                 <HobbyMark kind="controller" />
               </div>
 
-              <p className="mt-3 text-[15px] leading-[1.6] text-[#A8ACB3]">
+              <p className="mt-3 text-[15px] leading-[1.6] text-[var(--ink-70)]">
                 {games.body}
               </p>
 
-              <ul className="mt-6 border-t border-[#23262B]">
+              {gamesImage && (
+                <figure className="mt-6">
+                  <div className="relative aspect-[3/2] w-full rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden">
+                    <PictureFrame
+                      src={gamesImage.src}
+                      webp={gamesImage.src.replace(/\.(jpe?g|png)$/i, '.webp')}
+                      alt="Desk setup after hours with mechanical keyboard, headphones on a stand, and game controller"
+                      width={1264}
+                      height={848}
+                      loading="lazy"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <figcaption className="mt-2.5 font-mono text-[11px] leading-[1.4] uppercase tracking-[0.16em] text-[var(--ink-50)]">
+                    {gamesImage.caption}
+                  </figcaption>
+                </figure>
+              )}
+
+              <ul className="mt-6 border-t border-[var(--line)]">
                 {games.list.map((entry, idx) => (
                   <li
                     key={entry}
-                    className="py-3.5 border-b border-[#23262B] flex items-baseline gap-4 text-[15px] text-[#ECEDEF]"
+                    className="py-3.5 border-b border-[var(--line)] flex items-baseline gap-4 text-[15px] text-[var(--ink)]"
                   >
                     <span className="dossier-mono-label tabular-nums text-[var(--ink-50)]">
                       0{idx + 1}
@@ -222,27 +236,27 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
             </div>
           )}
 
-          {/* 04 Trekking — 7 cols with 16:9 trek strip above the trail list */}
+          {/* 04 Trekking — 6 cols with 16:9 trek strip above the trail list */}
           {trekking && (
-            <div className="lg:col-span-7 border-t border-[#23262B] pt-7">
+            <div className="lg:col-span-6 border-t border-[var(--line)] pt-7">
               <div className="flex items-start justify-between gap-4">
                 <div>
                   <span className="dossier-mono-label text-[var(--ink-50)]">
                     {trekking.index} / {trekking.detail}
                   </span>
-                  <h3 className="mt-2 text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[#ECEDEF]">
+                  <h3 className="mt-2 text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[var(--ink)]">
                     {trekking.title}
                   </h3>
                 </div>
                 <HobbyMark kind="mountain" />
               </div>
 
-              <p className="mt-3 text-[15px] leading-[1.6] text-[#A8ACB3] max-w-[56ch]">
+              <p className="mt-3 text-[15px] leading-[1.6] text-[var(--ink-70)] max-w-[56ch]">
                 {trekking.body}
               </p>
 
               {trekFrame && (
-                <div className="relative mt-6 aspect-[16/9] w-full rounded-[18px] bg-[#171A1E] border border-[#23262B] overflow-hidden">
+                <div className="relative mt-6 aspect-[16/9] w-full rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden">
                   <PictureFrame
                     src={trekFrame.src}
                     webp={trekFrame.webp}
@@ -255,15 +269,15 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
                 </div>
               )}
 
-              <ul className="mt-6 border-t border-[#23262B]">
+              <ul className="mt-6 border-t border-[var(--line)]">
                 {trekking.list.map((entry) => {
                   const [trail, note] = entry.split(' — ');
                   return (
                     <li
                       key={entry}
-                      className="py-3.5 border-b border-[#23262B] flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-6"
+                      className="py-3.5 border-b border-[var(--line)] flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-6"
                     >
-                      <span className="text-[17px] font-medium text-[#ECEDEF]">
+                      <span className="text-[17px] font-medium text-[var(--ink)]">
                         {trail}
                       </span>
                       {note && (
