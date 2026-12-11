@@ -14,11 +14,15 @@ import { OffClockSection } from '@/components/dossier/OffClockSection';
 import { RecommendationsSection } from '@/components/dossier/RecommendationsSection';
 import { ContactSection } from '@/components/dossier/ContactSection';
 
+const heroDescription = siteContent.hero.deck;
+
 export const metadata: Metadata = {
   alternates: { canonical: '/' },
+  title: { absolute: 'Om Deshmukh — engineer and builder' },
+  description: heroDescription,
   openGraph: {
-    title: "From Circuits to Soil | Om Deshmukh's Journey",
-    description: "A journey from IT engineering to AI-driven agriculture",
+    title: 'Om Deshmukh — engineer and builder',
+    description: heroDescription,
     type: "website",
     url: "/",
     siteName: "Om Deshmukh",
@@ -33,8 +37,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "From Circuits to Soil | Om Deshmukh's Journey",
-    description: "A journey from IT engineering to AI-driven agriculture",
+    title: 'Om Deshmukh — engineer and builder',
+    description: heroDescription,
     images: ["/images/portrait/om-2026.jpg"],
   },
 };

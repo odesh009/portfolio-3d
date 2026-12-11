@@ -2,91 +2,7 @@
 @import "../styles/tokens.css";
 
 /* ===== DESIGN TOKENS ===== */
-:root {
-    /* Emerald (Farming/Nature) */
-    --emerald-50: #ecfdf5;
-
-    /* Animations */
-
-
-
-
-    --emerald-100: #d1fae5;
-    --emerald-200: #a7f3d0;
-    --emerald-300: #6ee7b7;
-    --emerald-400: #34d399;
-    --emerald-500: #10b981;
-    --emerald-600: #059669;
-    --emerald-700: #047857;
-    --emerald-800: #065f46;
-    --emerald-900: #064e3b;
-
-    /* Tech Blue */
-    --tech-blue-50: #eff6ff;
-    --tech-blue-100: #dbeafe;
-    --tech-blue-200: #bfdbfe;
-    --tech-blue-300: #93c5fd;
-    --tech-blue-400: #60a5fa;
-    --tech-blue-500: #3b82f6;
-    --tech-blue-600: #2563eb;
-    --tech-blue-700: #1d4ed8;
-    --tech-blue-800: #1e40af;
-    --tech-blue-900: #1e3a8a;
-
-    /* Slate */
-    --slate-50: #f8fafc;
-    --slate-100: #f1f5f9;
-    --slate-200: #e2e8f0;
-    --slate-300: #cbd5e1;
-    --slate-400: #94a3b8;
-    --slate-500: #64748b;
-    --slate-600: #475569;
-    --slate-700: #334155;
-    --slate-800: #1e293b;
-    --slate-900: #0f172a;
-    --slate-950: #020617;
-
-    /* Semantic */
-    --background: var(--slate-950);
-    --foreground: var(--slate-100);
-    --primary: var(--emerald-500);
-    --secondary: var(--tech-blue-500);
-    --muted: var(--slate-400);
-    --accent: var(--emerald-400);
-}
-
 @theme {
-    --color-background: var(--background);
-    --color-foreground: var(--foreground);
-    --color-primary: var(--primary);
-    --color-secondary: var(--secondary);
-    --color-muted: var(--muted);
-    --color-accent: var(--accent);
-
-    /* Emerald palette */
-    --color-emerald-50: var(--emerald-50);
-    --color-emerald-100: var(--emerald-100);
-    --color-emerald-200: var(--emerald-200);
-    --color-emerald-300: var(--emerald-300);
-    --color-emerald-400: var(--emerald-400);
-    --color-emerald-500: var(--emerald-500);
-    --color-emerald-600: var(--emerald-600);
-    --color-emerald-700: var(--emerald-700);
-    --color-emerald-800: var(--emerald-800);
-    --color-emerald-900: var(--emerald-900);
-
-    /* Tech Blue palette */
-    --color-tech-blue-50: var(--tech-blue-50);
-    --color-tech-blue-100: var(--tech-blue-100);
-    --color-tech-blue-200: var(--tech-blue-200);
-    --color-tech-blue-300: var(--tech-blue-300);
-    --color-tech-blue-400: var(--tech-blue-400);
-    --color-tech-blue-500: var(--tech-blue-500);
-    --color-tech-blue-600: var(--tech-blue-600);
-    --color-tech-blue-700: var(--tech-blue-700);
-    --color-tech-blue-800: var(--tech-blue-800);
-    --color-tech-blue-900: var(--tech-blue-900);
-
     --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
     --font-mono: var(--font-geist-mono), ui-monospace, monospace;
     --font-serif: var(--font-instrument-serif), ui-serif, Georgia, serif;
@@ -95,6 +11,8 @@
 /* ===== BASE STYLES ===== */
 html {
     scroll-behavior: smooth;
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) var(--ground);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -142,28 +60,53 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-    background: var(--slate-900);
+    background: var(--ground);
 }
 
 ::-webkit-scrollbar-thumb {
-    background: linear-gradient(180deg, var(--tech-blue-600), var(--emerald-600));
-    border-radius: 4px;
+    background: var(--line-strong);
+    border: 2px solid var(--ground);
+    border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: linear-gradient(180deg, var(--tech-blue-500), var(--emerald-500));
+    background: var(--copper);
+}
+
+/* Record drawer inner scroll container — scoped so the window keeps its own rule */
+.record-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) var(--surface);
+}
+
+.record-scroll::-webkit-scrollbar {
+    width: 8px;
+}
+
+.record-scroll::-webkit-scrollbar-track {
+    background: var(--surface);
+}
+
+.record-scroll::-webkit-scrollbar-thumb {
+    background: var(--line-strong);
+    border: 2px solid var(--surface);
+    border-radius: 999px;
+}
+
+.record-scroll::-webkit-scrollbar-thumb:hover {
+    background: var(--copper);
 }
 
 /* ===== UTILITY CLASSES ===== */
 .gradient-text {
-    background: linear-gradient(135deg, var(--tech-blue-400), var(--emerald-400));
+    background: linear-gradient(135deg, var(--blue), var(--green));
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
 }
 
 .gradient-text-reverse {
-    background: linear-gradient(135deg, var(--emerald-400), var(--tech-blue-400));
+    background: linear-gradient(135deg, var(--green), var(--blue));
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
