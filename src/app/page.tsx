@@ -1,66 +1,60 @@
-'use client';
+import { siteContent } from '@/lib/siteContent';
+import { getAllPosts } from '@/lib/markdown';
+import { HeroSection } from '@/components/dossier/HeroSection';
+import { NowSection } from '@/components/dossier/NowSection';
+import { SelectedWorkSection } from '@/components/dossier/SelectedWorkSection';
+import { NumbersBand } from '@/components/dossier/NumbersBand';
+import { ProcessSection } from '@/components/dossier/ProcessSection';
+import { StackSection } from '@/components/dossier/StackSection';
+import { WritingSection } from '@/components/dossier/WritingSection';
+import { OffClockSection } from '@/components/dossier/OffClockSection';
+import { RecommendationsSection } from '@/components/dossier/RecommendationsSection';
+import { ContactSection } from '@/components/dossier/ContactSection';
 
-import { HeroBackdrop } from '@/components/Hero/HeroBackdrop';
-import { HeroSection } from '@/components/Hero/HeroSection';
-import {
-  StationBeatSection,
-  StationFlowSection,
-} from '@/components/Home/StationSection';
-import { SceneHost } from '@/components/three/SceneHost';
-import { SceneProvider } from '@/context/SceneContext';
-import { worldContent } from '@/lib/worldContent';
+function formatShortMonthYear(isoDate: string): string {
+  const parsed = new Date(`${isoDate}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return parsed.toLocaleDateString('en-US', {
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).toUpperCase();
+}
 
 export default function Home() {
-  const beatStations = worldContent.stations.slice(0, 3);
-  const belowStations = worldContent.stations.slice(3);
+  const postsBySlug = new Map(getAllPosts().map((p) => [p.slug, p]));
+  const writingWithDates = {
+    ...siteContent.writing,
+    items: siteContent.writing.items.map((item) => {
+      const slug = item.href.split('/').pop() ?? '';
+      const post = postsBySlug.get(slug);
+      return {
+        ...item,
+        date: post?.date ? formatShortMonthYear(post.date) : undefined,
+      };
+    }),
+  };
 
   return (
-    <SceneProvider>
-      <div className="relative min-h-screen bg-[#F2EFE9] text-[#14161A]">
-        {/* z-index: 0 — Light ground + giant OM DESHMUKH typography behind the 3D canvas */}
-        <HeroBackdrop />
+    <div className="relative min-h-screen bg-[#0B0C0E] text-[#ECEDEF]">
+      {/* Subtle 3% grain over dark ground */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-[1] dossier-grain"
+      />
 
-        {/* z-index: 1 — Transparent WebGL studio canvas */}
-        <SceneHost />
-
-        {/* z-index: 2 — Content panels and scroll beats */}
-        <div className="relative z-[2]">
-          <HeroSection />
-
-          {beatStations.map((station) => (
-            <StationBeatSection key={station.id} station={station} />
-          ))}
-
-          {belowStations.map((station) => (
-            <StationFlowSection key={station.id} station={station} />
-          ))}
-
-          <footer className="border-t border-[#D8D2C7] bg-[#F2EFE9] py-8">
-            <div className="container mx-auto px-4 sm:px-6 md:px-8 lg:px-12 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 font-mono text-[10.5px] uppercase tracking-[0.16em] text-[#14161A]/60">
-              <span>© {new Date().getFullYear()} {worldContent.meta.name}</span>
-              <span>{worldContent.meta.location} · {worldContent.meta.tagline}</span>
-            </div>
-          </footer>
-        </div>
-
-        {/* z-index: 3 — Filmic finish: 3.5% paper grain + very subtle edge vignette */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-[3]"
-          style={{
-            backgroundImage:
-              'radial-gradient(ellipse at center, transparent 58%, rgba(22, 19, 17, 0.08) 100%)',
-          }}
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none fixed inset-0 z-[3] opacity-[0.035]"
-          style={{
-            backgroundImage:
-              "url(\"data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")",
-          }}
-        />
+      <div className="relative z-[2]">
+        <HeroSection hero={siteContent.hero} />
+        <NowSection now={siteContent.now} />
+        <SelectedWorkSection work={siteContent.work} />
+        <NumbersBand numbers={siteContent.numbers} />
+        <ProcessSection process={siteContent.process} />
+        <StackSection stack={siteContent.stack} />
+        <WritingSection writing={writingWithDates} />
+        <OffClockSection offClock={siteContent.offClock} />
+        <RecommendationsSection recommendations={siteContent.recommendations} />
+        <ContactSection contact={siteContent.contact} meta={siteContent.meta} />
       </div>
-    </SceneProvider>
+    </div>
   );
 }
