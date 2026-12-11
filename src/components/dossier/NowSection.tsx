@@ -29,7 +29,7 @@ export function NowSection({ now }: NowSectionProps) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 xl:gap-10 items-start">
           <NowPortrait cutoutSrc={cutoutSrc} caption={now.portraitCaption} />
 
-          <div className="relative pt-2 lg:z-[2] lg:col-start-6 lg:col-span-7 lg:row-start-1 lg:pl-10 [text-shadow:none]">
+          <div className="relative pt-2 lg:z-[2] lg:col-start-6 lg:col-span-7 lg:row-start-1 lg:pl-28 [text-shadow:none]">
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-y-0 left-0 hidden w-20 lg:block"
