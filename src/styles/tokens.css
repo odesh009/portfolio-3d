@@ -34,8 +34,11 @@
   --shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.5);
 
   /* Layout grid & spacing (4/8 base) */
-  --grid-max: 1200px;
-  --grid-gutter: clamp(24px, 4vw, 72px);
+  /* Fluid shell: 1200px floor, 88vw through the middle, 1720px ceiling. */
+  --grid-max: clamp(1200px, 88vw, 1720px);
+  --grid-gutter: clamp(24px, 3vw, 88px);
+  --grid-gap: 24px;
+  --card-pad: 20px;
   --section-pad-y: 112px;
   --section-pad-y-mobile: 64px;
 
@@ -87,6 +90,53 @@ section[id] {
 @media (min-width: 768px) {
   .dossier-section {
     padding-block: var(--section-pad-y);
+  }
+}
+
+/*
+ * Large-canvas step (>=1600px): the shell now has real extra width, so scale the
+ * content inside it rather than leaving a wider empty box around the same sizes.
+ * Hero and journey are deliberately excluded: the hero 3D host is capped at
+ * 480px with overflow-hidden and its grid sits outside .dossier-section, while
+ * journey uses fixed 380/460px absolute cards and its own 52ch header measure.
+ */
+@media (min-width: 1600px) {
+  :root {
+    --text-body: 1.125rem; /* 17px -> 18px */
+    --section-pad-y: 128.8px; /* 112px * 1.15 */
+    --grid-gap: 32px; /* was 24px */
+    --card-pad: 24px; /* was 20px */
+  }
+
+  /* Body copy: font-size only, each element keeps its own leading (1.65 etc.). */
+  .dossier-section p[class~="text-[17px]"] {
+    font-size: var(--text-body);
+  }
+
+  /* Measure cap 52ch -> 56ch for the wide-screen body columns. */
+  .dossier-section p[class~="max-w-[52ch]"] {
+    max-width: 56ch;
+  }
+
+  /* Uniform 4-up dossier grids: 24 -> 32px. */
+  .dossier-section .grid[class~="gap-6"] {
+    gap: var(--grid-gap);
+  }
+
+  /* Selected work keeps its 40px row gap; only the 24px column gutter grows. */
+  #work .grid[class~="gap-x-6"] {
+    column-gap: var(--grid-gap);
+  }
+
+  /* Padded card surfaces: 20 -> 24px. */
+  .dossier-section [class~="p-5"] {
+    padding: var(--card-pad);
+  }
+
+  /* Now portrait: wider cap while keeping natural-ratio media and the
+     negative-gutter bleed on the parent figure. */
+  #now figure > div {
+    width: min(860px, 100%);
   }
 }
 
