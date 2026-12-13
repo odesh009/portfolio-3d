@@ -14,7 +14,7 @@ export default function JourneyPage() {
         src="/journey-corridor.html"
         title="The journey — 3D corridor"
         scrolling="no"
-        className="fixed inset-x-0 top-16 bottom-0 z-0 h-[calc(100dvh-4rem)] w-full border-0"
+        className="fixed inset-0 z-0 h-screen w-screen border-0"
       />
       <noscript>
         <div className="fixed inset-x-0 bottom-4 z-[61] flex justify-center px-4">
