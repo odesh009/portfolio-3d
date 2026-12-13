@@ -1,187 +1,205 @@
 import type { Vector3 } from 'three';
+import type { JourneyRoom } from '@/lib/journeyContent';
+import type { PhotographyFrame } from '@/lib/photographyContent';
 
 /**
- * Two-wall daylight corridor for /journey.
+ * Closed ring gallery for /journey.
  *
- * The room is 26 m long, 5.0 m wide and 3.4 m tall. It starts where the walk
- * starts (z = 2.4) and ends 26 m later at z = 28.4. Its centreline bows very
- * gently to the right, x = 0.85 sin(z / 17); each wall sits 2.5 m out along the
- * local normal. The bow peaks at 0.85 m and starts at a slope of 0.05 at z = 0,
- * so it reads as architecture rather than a snake. Seven chapter posters
- * alternate left/right at a 3.6 m station pitch from z = 5 to z = 26.6, with a
- * photograph on the opposite wall at every station.
+ * The room is one 24-segment cylinder of plaster, radius 7.5 m and 3.4 m tall,
+ * with no floor, no ceiling and no caps. The camera walks inside it at radius
+ * 4.3 m and always looks outward, so the wall fills the frame and every piece
+ * eventually comes round again. The hang is derived entirely from the content:
+ * chapter posters and photographs alternate around the circle, one slot each,
+ * with `step = 2π / (rooms.length + photos.length)`. Adding a room simply
+ * tightens every slot; there is no z table or angle table to edit.
  *
- * The walk parameter is metres along z, 0..25.2, from the camera's z = 2.4 start
- * to z = 27.6. Everything below is pure math so the render loop can read it
- * without allocating.
+ * All angles are radians in [0, 2π), measured around +Y from +X. The first
+ * slot starts at -90° (the camera's initial view direction), so the first
+ * chapter is square-on when the walk begins.
  */
 
-export const ROOM_LENGTH = 26;
-export const ROOM_Z_START = 2.4;
-export const ROOM_Z_END = ROOM_Z_START + ROOM_LENGTH;
-export const ROOM_WIDTH = 5.0;
-export const HALF_WIDTH = ROOM_WIDTH / 2;
+export const RING_RADIUS = 7.5;
+/** Twenty-four flat bays; smooth circular normals and a continuous UV wrap. */
+export const RING_SEGMENTS = 24;
 export const WALL_HEIGHT = 3.4;
+export const WALL_BOTTOM = 0.15;
+export const WALL_TOP = WALL_BOTTOM + WALL_HEIGHT;
+export const WALL_CENTER_Y = (WALL_BOTTOM + WALL_TOP) / 2;
+export const PLINTH_HEIGHT = 0.06;
+export const PLINTH_COLOR = '#141518';
+export const WALL_EDGE_COLOR = '#2A2B2E';
+/** Plaster tone at the bright band; the glow quads lift it to ~rgb(255,250,243). */
+export const WALL_BAND_COLOR = '#DEDBD5';
 
-export const WALK_START_Z = ROOM_Z_START;
-export const WALK_MAX = ROOM_LENGTH - 0.8;
+export const CAMERA_RADIUS = 4.3;
 export const CAMERA_Y = 1.55;
-export const CAMERA_FOV = 40;
-/** Portrait canvases need a wider vertical fov to fit a 1.95 m print at 2.8 m. */
-export const CAMERA_PORTRAIT_FOV = 56;
-export const YAW_DEG = 10;
-export const YAW_RAD = (YAW_DEG * Math.PI) / 180;
-export const CAMERA_LOOK_AHEAD = 4.5;
+export const CAMERA_FOV = 58;
+export const CAMERA_LOOK_DISTANCE = 4.5;
+export const FOCUS_STANDOFF = 2.4;
 
-/** Click framing: square-on, 2.8 m out from the print's wall plane. */
-export const FOCUS_STANDOFF = 2.8;
+export const PIECE_CENTER_Y = 1.62;
+export const CAPTION_WIDTH = 0.1;
+export const CAPTION_HEIGHT = 0.04;
+export const CAPTION_GAP = 0.012;
+export const CAPTION_PLATE_COLOR = '#EFEDE8';
+export const GLOW_SCALE = 1.1;
+export const GLOW_ALPHA = 0.12;
 
-export const POSTER_PITCH = 3.6;
-export const POSTER_Z = [5, 8.6, 12.2, 15.8, 19.4, 23, 26.6] as const;
-/** Walking direction is +z; -1 is the wall on the left, +1 the wall on the right. */
-export const POSTER_SIDES = [-1, 1, -1, 1, -1, 1, -1] as const;
-export const POSTER_WIDTH = 1.5;
-export const POSTER_HEIGHT = 1.95;
-export const POSTER_CENTER_Y = 1.62;
-
-/** Prints hang flush on the plaster; this is their offset from the wall plane. */
-export const PRINT_OFFSET = 0.002;
-/** The baked contact shadow sits just behind the print, 2 cm down and right. */
-export const CONTACT_SHADOW_OFFSET = 0.02;
-export const CONTACT_SHADOW_SCALE = 1.08;
+export const START_ANGLE = -Math.PI / 2;
+export const AUTO_WALK_IDLE_MS = 1200;
+/** Station units per second; one unit is one piece slot. */
+export const AUTO_WALK_UNITS_PER_SECOND = 0.09;
 
 /**
- * Caption plate: 11 x 4.5 cm, sitting 1.5 cm under the print's bottom-left.
- * The plate is left-aligned with the print edge, not centred under it.
+ * Apothem of the 24-gon. Flat and gently curved pieces must sit inside the
+ * nearest chord, otherwise the polygon wall would occlude their edges.
  */
-export const CAPTION_WIDTH = 0.11;
-export const CAPTION_HEIGHT = 0.045;
-export const CAPTION_GAP = 0.015;
+export const WALL_APOTHEM = RING_RADIUS * Math.cos(Math.PI / RING_SEGMENTS);
+export const PIECE_RADIUS = WALL_APOTHEM - 0.004;
+/** The glow sits 2 mm behind the piece but still ahead of the plaster. */
+export const GLOW_RADIUS = PIECE_RADIUS + 0.002;
 
-export const PHOTO_CENTER_Y = 1.55;
+export const PHOTO_PLACE = 'Pune & Sahyadris';
 
-export const WALL_INSET = 0.002;
-export const SKIRTING_HEIGHT = 0.07;
-export const JUNCTION_LINE_HEIGHT = 0.008;
-export const TRIM_INSET = 0.004;
-/** Number of wall quads per side following the spline. */
-export const WALL_SEGMENTS = 12;
+export interface RingCaption {
+  line1: string;
+  line2: string;
+  meta: string;
+}
 
-/**
- * The collection's published location line. The photography page already
- * describes the frames as "Pune & Sahyadris"; use that on the photo plates
- * rather than inventing a location for each frame.
- */
-export const PHOTO_CAPTION_PLACE = 'Pune & Sahyadris';
-
-export interface PhotoHangSource {
+interface RingPieceBase {
   id: string;
-  src: string;
-  webp?: string;
-  ratio: string;
-  caption: string;
-}
-
-export interface PhotoHangDefinition {
-  frameId: string;
-  z: number;
-  side: -1 | 1;
-  width: number;
-}
-
-/**
- * Seven photographs, chosen from content/photography.json, on the wall
- * opposite each chapter print at the same z. Width varies 1.05–1.4 m; the
- * height always follows the frame's own ratio so nothing is stretched.
- */
-export const PHOTO_HANGS: readonly PhotoHangDefinition[] = [
-  { frameId: 'eagle', z: 5, side: 1, width: 1.05 },
-  { frameId: 'beach', z: 8.6, side: -1, width: 1.4 },
-  { frameId: 'ants', z: 12.2, side: 1, width: 1.05 },
-  { frameId: 'snail', z: 15.8, side: -1, width: 1.15 },
-  { frameId: 'andharban', z: 19.4, side: 1, width: 1.25 },
-  { frameId: 'tikona', z: 23, side: -1, width: 1.2 },
-  { frameId: 'insect', z: 26.6, side: 1, width: 1.1 },
-];
-
-export interface CurveFrame {
-  x: number;
-  z: number;
-  /** Unit tangent, heading down the corridor (+z). */
-  tx: number;
-  tz: number;
-  /** Unit normal pointing to the right-hand wall. */
-  nx: number;
-  nz: number;
-}
-
-export interface ChapterHangSpec {
-  index: number;
-  z: number;
-  side: -1 | 1;
-  wallX: number;
-  wallZ: number;
-  inwardX: number;
-  inwardZ: number;
-  rotationY: number;
+  slot: number;
+  angle: number;
   width: number;
   height: number;
   centerY: number;
+  kicker: string;
+  title: string;
+  caption: RingCaption;
 }
 
-export interface PhotoHangSpec {
-  index: number;
-  frameId: string;
-  textureUrl: string;
-  caption: string;
-  place: string;
-  z: number;
-  side: -1 | 1;
-  wallX: number;
-  wallZ: number;
-  inwardX: number;
-  inwardZ: number;
-  rotationY: number;
-  width: number;
-  height: number;
-  centerY: number;
+export interface ChapterRingPiece extends RingPieceBase {
+  kind: 'chapter';
+  room: JourneyRoom;
+  roomIndex: number;
 }
 
-export function clampWalk(walk: number): number {
-  return Math.min(WALK_MAX, Math.max(0, walk));
+export interface PhotoRingPiece extends RingPieceBase {
+  kind: 'photo';
+  frame: PhotographyFrame;
+  photoIndex: number;
+}
+
+export type RingPiece = ChapterRingPiece | PhotoRingPiece;
+
+const TWO_PI = Math.PI * 2;
+
+/** Normalises any angle into [0, 2π). */
+export function wrapTheta(theta: number): number {
+  return ((theta % TWO_PI) + TWO_PI) % TWO_PI;
+}
+
+/** Signed shortest turn from `from` to `to`, in [-π, π). */
+export function shortestAngle(from: number, to: number): number {
+  let delta = (to - from) % TWO_PI;
+  if (delta >= Math.PI) delta -= TWO_PI;
+  if (delta < -Math.PI) delta += TWO_PI;
+  return delta;
+}
+
+export function getRingStep(pieceCount: number): number {
+  return pieceCount > 0 ? TWO_PI / pieceCount : 0;
+}
+
+function parseRatio(ratio: string): number {
+  const [width, height] = ratio.split(':').map(Number);
+  if (!Number.isFinite(width) || !Number.isFinite(height) || height <= 0) {
+    return 1;
+  }
+  return width / height;
 }
 
 /**
- * Gentle 0.85 m lateral bow across the room: 0.85 sin(z / 17). Slope at z = 0
- * is 0.85 / 17 = 0.05.
+ * Builds the full hang from content. Chapter posters take even slots and
+ * photographs odd slots; if one list is longer, the leftovers follow in order.
+ * Widths are deterministic from the content index, never random.
  */
-export function curveX(z: number): number {
-  return 0.85 * Math.sin(z / 17);
+export function buildRingPieces(
+  rooms: readonly JourneyRoom[],
+  photos: readonly PhotographyFrame[]
+): RingPiece[] {
+  const total = rooms.length + photos.length;
+  if (total === 0) return [];
+
+  const step = getRingStep(total);
+  const pieces: RingPiece[] = [];
+  let slot = 0;
+  const pairs = Math.max(rooms.length, photos.length);
+
+  for (let i = 0; i < pairs; i++) {
+    if (i < rooms.length) {
+      const room = rooms[i];
+      const width = 0.85 + 0.35 * ((i * 7) % 3);
+      const height = width * 1.3;
+      pieces.push({
+        kind: 'chapter',
+        id: `room:${room.id}`,
+        slot,
+        angle: wrapTheta(START_ANGLE + slot * step),
+        width,
+        height,
+        centerY: PIECE_CENTER_Y,
+        room,
+        roomIndex: i,
+        kicker: `CHAPTER ${room.index} · ${room.place.toUpperCase()}`,
+        title: room.title,
+        caption: {
+          line1: room.title,
+          line2: room.subtitle,
+          meta: `${room.year} · ${room.place.toUpperCase()}`,
+        },
+      });
+      slot += 1;
+    }
+
+    if (i < photos.length) {
+      const frame = photos[i];
+      const width = 0.75 + 0.2 * ((i * 7) % 3);
+      const rat = parseRatio(frame.ratio);
+      const height = width / rat;
+      pieces.push({
+        kind: 'photo',
+        id: `photo:${frame.id}`,
+        slot,
+        angle: wrapTheta(START_ANGLE + slot * step),
+        width,
+        height,
+        centerY: PIECE_CENTER_Y,
+        frame,
+        photoIndex: i,
+        kicker: `PHOTOGRAPH ${String(i + 1).padStart(2, '0')} · ${PHOTO_PLACE.toUpperCase()}`,
+        title: frame.caption,
+        caption: {
+          line1: frame.caption,
+          line2: PHOTO_PLACE,
+          meta: 'PHOTOGRAPH · 2026',
+        },
+      });
+      slot += 1;
+    }
+  }
+
+  return pieces;
 }
 
-export function curveSlope(z: number): number {
-  return (0.85 / 17) * Math.cos(z / 17);
-}
-
-/** Writes the local tangent/normal frame; pass `out` to stay allocation-free. */
-export function getCurveFrame(z: number, out?: CurveFrame): CurveFrame {
-  const slope = curveSlope(z);
-  const invLen = 1 / Math.sqrt(1 + slope * slope);
-  const frame = out ?? ({} as CurveFrame);
-  frame.x = curveX(z);
-  frame.z = z;
-  frame.tx = slope * invLen;
-  frame.tz = invLen;
-  frame.nx = invLen;
-  frame.nz = -slope * invLen;
-  return frame;
-}
-
-export function getNearestChapterIndex(z: number): number {
+/** The piece whose angle is nearest a wrapped θ. Returns -1 for an empty ring. */
+export function getNearestPieceIndex(pieces: readonly RingPiece[], theta: number): number {
+  if (pieces.length === 0) return -1;
   let best = 0;
   let bestDistance = Number.POSITIVE_INFINITY;
-  for (let i = 0; i < POSTER_Z.length; i++) {
-    const distance = Math.abs(z - POSTER_Z[i]);
+  for (let i = 0; i < pieces.length; i++) {
+    const distance = Math.abs(shortestAngle(theta, pieces[i].angle));
     if (distance < bestDistance) {
       bestDistance = distance;
       best = i;
@@ -190,176 +208,96 @@ export function getNearestChapterIndex(z: number): number {
   return best;
 }
 
-export function getActiveChapterIndexFromWalk(walk: number): number {
-  return getNearestChapterIndex(WALK_START_Z + clampWalk(walk));
-}
-
-/** The walk value that puts the camera level with a chapter's wall station. */
-export function getPrintWalkForIndex(index: number): number {
-  const clamped = Math.min(POSTER_Z.length - 1, Math.max(0, index));
-  return clampWalk(POSTER_Z[clamped] - WALK_START_Z);
-}
-
-/** Signed 10 deg yaw offset toward the wall holding the nearest chapter print. */
-export function getNearestChapterYaw(walk: number): number {
-  const index = getActiveChapterIndexFromWalk(walk);
-  return POSTER_SIDES[index] * YAW_RAD;
+export function getPieceAriaLabel(piece: RingPiece): string {
+  return piece.kind === 'chapter'
+    ? `Chapter ${piece.room.index}: ${piece.room.title}`
+    : `Photograph: ${piece.frame.caption}`;
 }
 
 /**
- * Wall point for a station, on the actual 12-quad polyline the renderer draws.
- * Using the exact curve here would bury one wall's frames behind the chord by
- * up to ~1 cm and float the other wall's frames off it; the stations sit
- * between wall samples, so interpolate the chord and use its inward normal.
+ * Orbit pose: the camera sits inside the ring at 4.3 m and looks radially
+ * outward at the plaster. `bob` moves the eye height without changing the
+ * aim, so the wall gently breathes as the walk moves.
  */
-export function getWallTransform(z: number, side: -1 | 1): {
-  wallX: number;
-  wallZ: number;
-  inwardX: number;
-  inwardZ: number;
-  rotationY: number;
-} {
-  const segmentLength = ROOM_LENGTH / WALL_SEGMENTS;
-  const clampedZ = Math.min(ROOM_Z_END, Math.max(ROOM_Z_START, z));
-  const segment = Math.min(
-    WALL_SEGMENTS - 1,
-    Math.floor((clampedZ - ROOM_Z_START) / segmentLength)
-  );
-  const z0 = ROOM_Z_START + segment * segmentLength;
-  const z1 = ROOM_Z_START + (segment + 1) * segmentLength;
-  const t = (clampedZ - z0) / (z1 - z0);
-
-  const start = getCurveFrame(z0);
-  const end = getCurveFrame(z1);
-  const startX = start.x + side * HALF_WIDTH * start.nx;
-  const startZ = start.z + side * HALF_WIDTH * start.nz;
-  const endX = end.x + side * HALF_WIDTH * end.nx;
-  const endZ = end.z + side * HALF_WIDTH * end.nz;
-
-  const wallX = startX + (endX - startX) * t;
-  const wallZ = startZ + (endZ - startZ) * t;
-
-  // Chord tangent, heading +z, and its right-hand normal.
-  const chordX = endX - startX;
-  const chordZ = endZ - startZ;
-  const chordLength = Math.hypot(chordX, chordZ) || 1;
-  const nx = chordZ / chordLength;
-  const nz = -chordX / chordLength;
-  const inwardX = -side * nx;
-  const inwardZ = -side * nz;
-
-  return {
-    wallX,
-    wallZ,
-    inwardX,
-    inwardZ,
-    // Map the local +Z (the plane's front normal) onto the inward normal.
-    rotationY: Math.atan2(inwardX, inwardZ),
-  };
-}
-
-const chapterHangCache: ChapterHangSpec[] = POSTER_Z.map((z, index) => {
-  const side = POSTER_SIDES[index];
-  const transform = getWallTransform(z, side);
-  return {
-    index,
-    z,
-    side,
-    ...transform,
-    width: POSTER_WIDTH,
-    height: POSTER_HEIGHT,
-    centerY: POSTER_CENTER_Y,
-  };
-});
-
-export function buildChapterHangSpecs(): ChapterHangSpec[] {
-  return chapterHangCache;
-}
-
-export function parseRatio(ratio: string): number {
-  const [width, height] = ratio.split(':').map(Number);
-  if (!Number.isFinite(width) || !Number.isFinite(height) || height <= 0) {
-    return 1;
-  }
-  return width / height;
-}
-
-export function buildPhotoHangSpecs(frames: readonly PhotoHangSource[]): PhotoHangSpec[] {
-  const byId = new Map<string, PhotoHangSource>(
-    frames.map((frame) => [frame.id, frame] as const)
-  );
-  const specs: PhotoHangSpec[] = [];
-
-  for (const hang of PHOTO_HANGS) {
-    const frame = byId.get(hang.frameId);
-    if (!frame) continue;
-    const transform = getWallTransform(hang.z, hang.side);
-    specs.push({
-      index: specs.length,
-      frameId: hang.frameId,
-      textureUrl: frame.webp ?? frame.src,
-      caption: frame.caption,
-      place: PHOTO_CAPTION_PLACE,
-      z: hang.z,
-      side: hang.side,
-      ...transform,
-      width: hang.width,
-      height: hang.width / parseRatio(frame.ratio),
-      centerY: PHOTO_CENTER_Y,
-    });
-  }
-
-  return specs;
-}
-
-/**
- * Camera pose while walking: centred on the corridor curve at eye height,
- * looking down the tangent with the supplied yaw offset. Zero allocations.
- */
-export function computeWalkCameraPose(
-  z: number,
-  yaw: number,
+export function computeOrbitCameraPose(
+  theta: number,
+  bob: number,
   outPosition: Vector3,
   outLookAt: Vector3
 ): void {
-  const slope = curveSlope(z);
-  const invLen = 1 / Math.sqrt(1 + slope * slope);
-  const tx = slope * invLen;
-  const tz = invLen;
-  const nx = tz;
-  const nz = -tx;
-
-  const cosYaw = Math.cos(yaw);
-  const sinYaw = Math.sin(yaw);
-  const dirX = tx * cosYaw + nx * sinYaw;
-  const dirZ = tz * cosYaw + nz * sinYaw;
-
-  const x = curveX(z);
-  outPosition.set(x, CAMERA_Y, z);
+  const cos = Math.cos(theta);
+  const sin = Math.sin(theta);
+  const x = CAMERA_RADIUS * cos;
+  const z = CAMERA_RADIUS * sin;
+  outPosition.set(x, CAMERA_Y + bob, z);
   outLookAt.set(
-    x + dirX * CAMERA_LOOK_AHEAD,
-    CAMERA_Y,
-    z + dirZ * CAMERA_LOOK_AHEAD
+    x + cos * CAMERA_LOOK_DISTANCE,
+    CAMERA_Y + bob,
+    z + sin * CAMERA_LOOK_DISTANCE
   );
 }
 
 /**
- * Camera pose for a clicked / keyboard-selected chapter: 2.8 m out from the
- * wall on the print's inward normal, at the print's centre height, looking
- * back at its centre. Square-on, zero allocations.
+ * Clicked pose: 2.4 m off the piece on its inward normal, at its centre
+ * height, looking square-on at the artwork.
  */
-export function computeChapterFocusPose(
-  index: number,
+export function computeFocusCameraPose(
+  piece: RingPiece,
   outPosition: Vector3,
   outLookAt: Vector3
 ): void {
-  const spec = chapterHangCache[Math.min(chapterHangCache.length - 1, Math.max(0, index))];
-  if (!spec) return;
-
-  outLookAt.set(spec.wallX, spec.centerY, spec.wallZ);
+  const cos = Math.cos(piece.angle);
+  const sin = Math.sin(piece.angle);
+  const wallX = PIECE_RADIUS * cos;
+  const wallZ = PIECE_RADIUS * sin;
+  outLookAt.set(wallX, piece.centerY, wallZ);
   outPosition.set(
-    spec.wallX + spec.inwardX * FOCUS_STANDOFF,
-    spec.centerY,
-    spec.wallZ + spec.inwardZ * FOCUS_STANDOFF
+    wallX - cos * FOCUS_STANDOFF,
+    piece.centerY,
+    wallZ - sin * FOCUS_STANDOFF
   );
+}
+
+export interface CaptionPlacement {
+  angle: number;
+  y: number;
+  radius: number;
+  rotationY: number;
+}
+
+/**
+ * Caption centre. The plate is left-aligned with the piece, 1.2 cm below its
+ * bottom edge; the angle offset converts that horizontal offset to the arc.
+ */
+export function getCaptionPlacement(piece: RingPiece): CaptionPlacement {
+  const angle =
+    piece.angle + (-piece.width * 0.5 + CAPTION_WIDTH * 0.5) / PIECE_RADIUS;
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  return {
+    angle,
+    y: piece.centerY - piece.height * 0.5 - CAPTION_GAP - CAPTION_HEIGHT * 0.5,
+    radius: PIECE_RADIUS - 0.001,
+    rotationY: Math.atan2(-cos, -sin),
+  };
+}
+
+export interface SpotlightPlacement {
+  position: [number, number, number];
+  target: [number, number, number];
+}
+
+/** 0.6 m off the plaster and 1.0 m above the piece, aimed at its centre. */
+export function getSpotlightPlacement(piece: RingPiece): SpotlightPlacement {
+  const cos = Math.cos(piece.angle);
+  const sin = Math.sin(piece.angle);
+  const lightRadius = RING_RADIUS - 0.6;
+  return {
+    position: [
+      lightRadius * cos,
+      piece.centerY + 1.0,
+      lightRadius * sin,
+    ],
+    target: [PIECE_RADIUS * cos, piece.centerY, PIECE_RADIUS * sin],
+  };
 }

@@ -33,6 +33,7 @@ interface CachedCaptionEntry {
   texture: THREE.CanvasTexture;
   line1: string;
   line2: string;
+  line3: string;
   width: number;
   height: number;
   tokens: GalleryTokens;
@@ -74,7 +75,13 @@ function scheduleFontRedraw(onFontsRedraw?: () => void): void {
     });
 
     captionTextureCache.forEach((entry) => {
-      drawCaptionToCanvas(entry.canvas, entry.line1, entry.line2, entry.tokens);
+      drawCaptionToCanvas(
+        entry.canvas,
+        entry.line1,
+        entry.line2,
+        entry.line3,
+        entry.tokens
+      );
       entry.texture.needsUpdate = true;
     });
 
@@ -373,14 +380,15 @@ export function getCachedPosterTexture(
 }
 
 /**
- * A small light gallery plate under each piece: two lines of serif 8.5 pt in
- * #6B6660 on #EFEDE8, no border. The canvas is 11:4.5, the plate's physical
- * ratio, so the type scales with the plate rather than the viewport.
+ * A small light gallery plate under each piece: two serif lines at 8 pt in
+ * #6B6660 and a smaller grey meta line, all on #EFEDE8 with no border. The
+ * canvas is 10:4, the plate's physical ratio, so type scales with the plate.
  */
 function drawCaptionToCanvas(
   canvas: HTMLCanvasElement,
   line1: string,
   line2: string,
+  line3: string,
   tokens: GalleryTokens
 ): void {
   const ctx = canvas.getContext('2d');
@@ -390,8 +398,10 @@ function drawCaptionToCanvas(
   const h = canvas.height;
   const paddingX = Math.round(w * 0.055);
   const textWidth = w - paddingX * 2;
-  // 8.5 pt on an 11 cm plate is 0.0273 of the plate width.
-  const fontPx = Math.max(10, Math.round(w * 0.0273));
+  // 8 pt on a 10 cm plate is 0.0282 of the plate width.
+  const serifPx = Math.max(10, Math.round(w * 0.0282));
+  // The third line is a quiet 6.5 pt meta, held back from the serif copy.
+  const metaPx = Math.max(8, Math.round(w * 0.0197));
 
   ctx.globalAlpha = 1;
   ctx.fillStyle = tokens.galleryCaptionPlate;
@@ -400,28 +410,39 @@ function drawCaptionToCanvas(
   ctx.fillStyle = tokens.galleryCaptionInk;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.font = `400 ${fontPx}px ${tokens.serifFont}`;
-  ctx.fillText(line1, paddingX, Math.round(h * 0.36), textWidth);
-  ctx.fillText(line2, paddingX, Math.round(h * 0.68), textWidth);
+  ctx.font = `400 ${serifPx}px ${tokens.serifFont}`;
+  ctx.fillText(line1, paddingX, Math.round(h * 0.25), textWidth);
+  ctx.fillText(line2, paddingX, Math.round(h * 0.52), textWidth);
+
+  ctx.globalAlpha = 0.62;
+  ctx.font = `500 ${metaPx}px ${tokens.monoFont}`;
+  ctx.fillText(
+    line3.toUpperCase(),
+    paddingX,
+    Math.round(h * 0.79),
+    textWidth
+  );
+  ctx.globalAlpha = 1;
 }
 
 export function getCachedCaptionTexture(
   line1: string,
   line2: string,
+  line3: string,
   width: number,
   height: number,
   tokens: GalleryTokens,
   maxAnisotropy: number,
   onFontsRedraw?: () => void
 ): THREE.CanvasTexture {
-  const cacheKey = `${line1}|${line2}:${width.toFixed(3)}x${height.toFixed(3)}`;
+  const cacheKey = `${line1}|${line2}|${line3}:${width.toFixed(3)}x${height.toFixed(3)}`;
   const existing = captionTextureCache.get(cacheKey);
   if (existing) return existing.texture;
 
   const canvas = document.createElement('canvas');
   canvas.width = 1024;
   canvas.height = Math.max(64, Math.round(1024 * (height / width)));
-  drawCaptionToCanvas(canvas, line1, line2, tokens);
+  drawCaptionToCanvas(canvas, line1, line2, line3, tokens);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -436,6 +457,7 @@ export function getCachedCaptionTexture(
     texture,
     line1,
     line2,
+    line3,
     width,
     height,
     tokens,
@@ -673,10 +695,10 @@ export function createContactShadowTexture(
 }
 
 /**
- * Soft white spotlight pool painted on the plaster behind each piece: white at
- * 16% alpha in the centre, holding a gentle wash past the piece's edge, then
- * falling to zero only at the quad edge. Additive blending lifts the
- * already-white plaster into a halo without tinting it.
+ * Soft white spotlight pool painted on the plaster behind each piece. The map
+ * holds a full-strength radial falloff; the material applies the 0.12 alpha
+ * from the ring spec, so the centre never blows out the plaster it sits on.
+ * Additive blending lifts the plaster into a halo without tinting it.
  */
 export function createSpotlightGlowTexture(): THREE.CanvasTexture {
   const size = 512;
@@ -690,8 +712,9 @@ export function createSpotlightGlowTexture(): THREE.CanvasTexture {
 
   const center = size * 0.5;
   const gradient = ctx.createRadialGradient(center, center, 0, center, center, center);
-  gradient.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
-  gradient.addColorStop(0.45, 'rgba(255, 255, 255, 0.09)');
+  gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
+  gradient.addColorStop(0.45, 'rgba(255, 255, 255, 0.62)');
+  gradient.addColorStop(0.72, 'rgba(255, 255, 255, 0.22)');
   gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, size, size);
@@ -703,6 +726,119 @@ export function createSpotlightGlowTexture(): THREE.CanvasTexture {
   texture.minFilter = THREE.LinearFilter;
   texture.magFilter = THREE.LinearFilter;
   texture.generateMipmaps = false;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+interface GradientStop {
+  t: number;
+  rgb: [number, number, number];
+}
+
+function sampleGradient(stops: readonly GradientStop[], t: number): [number, number, number] {
+  const clamped = Math.min(1, Math.max(0, t));
+  for (let i = 0; i < stops.length - 1; i++) {
+    const a = stops[i];
+    const b = stops[i + 1];
+    if (clamped <= b.t) {
+      const span = b.t - a.t;
+      const local = span > 0 ? (clamped - a.t) / span : 0;
+      const eased = local * local * (3 - 2 * local);
+      return [
+        Math.round(a.rgb[0] + (b.rgb[0] - a.rgb[0]) * eased),
+        Math.round(a.rgb[1] + (b.rgb[1] - a.rgb[1]) * eased),
+        Math.round(a.rgb[2] + (b.rgb[2] - a.rgb[2]) * eased),
+      ];
+    }
+  }
+  return stops[stops.length - 1].rgb;
+}
+
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+function angularDistance(a: number, b: number): number {
+  const tau = Math.PI * 2;
+  return Math.abs((((a - b + Math.PI) % tau) + tau) % tau - Math.PI);
+}
+
+/**
+ * The unlit plaster map for the closed ring. A vertical wash sets the tone:
+ * its brightest band is 1.4–2.2 m (the eye-to-crown zone), and above and below
+ * it the wall settles to #2A2B2E so the ribbon melts into the void. Because a
+ * meshBasicMaterial wall cannot receive the spotlights, the horizontal pool
+ * mask is baked here as well, derived from the actual piece angles: bright
+ * plaster at each hang, #2A2B2E between them. U wraps at 2π and the pool
+ * distance is periodic, so the 24-segment cylinder's seam is invisible.
+ * `v = 0` is the wall foot.
+ */
+export function createRingWallGradientTexture(
+  poolAngles: readonly number[] = [],
+  bandHex: string = '#DEDBD5',
+  edgeHex: string = '#2A2B2E'
+): THREE.DataTexture {
+  const width = 1024;
+  const height = 512;
+  const data = new Uint8Array(width * height * 4);
+  const edge = parseHexRgb(edgeHex);
+  const stops: GradientStop[] = [
+    { t: 0, rgb: edge },
+    { t: 0.05, rgb: [51, 52, 55] },
+    { t: 0.14, rgb: [94, 92, 88] },
+    { t: 0.24, rgb: [158, 153, 144] },
+    { t: 0.34, rgb: [205, 200, 190] },
+    { t: 0.38, rgb: parseHexRgb(bandHex) },
+    { t: 0.6, rgb: parseHexRgb(bandHex) },
+    { t: 0.67, rgb: [201, 196, 186] },
+    { t: 0.76, rgb: [148, 143, 134] },
+    { t: 0.87, rgb: [79, 78, 74] },
+    { t: 0.95, rgb: [47, 48, 51] },
+    { t: 1, rgb: edge },
+  ];
+
+  const poolStep =
+    poolAngles.length > 0 ? (Math.PI * 2) / poolAngles.length : 0;
+  const columnPool = new Float32Array(width);
+  for (let x = 0; x < width; x++) {
+    if (poolStep === 0) {
+      columnPool[x] = 1;
+      continue;
+    }
+    // CylinderGeometry maps U to theta = 2πu and places the vertex at
+    // (R sin θ, R cos θ), so the world angle is π/2 − 2πu. Account for that
+    // offset/mirror here or the baked pools would sit 90° off the hang.
+    const angle = Math.PI * 0.5 - (x / width) * Math.PI * 2;
+    let nearest = Number.POSITIVE_INFINITY;
+    for (let i = 0; i < poolAngles.length; i++) {
+      const distance = angularDistance(angle, poolAngles[i]);
+      if (distance < nearest) nearest = distance;
+    }
+    // Full brightness across the piece, falling to the dark plaster halfway
+    // to the next hang. The glow quad adds the local core on top.
+    columnPool[x] = 1 - smoothstep(0.2, 0.5, nearest / poolStep);
+  }
+
+  for (let y = 0; y < height; y++) {
+    const [baseR, baseG, baseB] = sampleGradient(stops, y / (height - 1));
+    for (let x = 0; x < width; x++) {
+      const pool = columnPool[x];
+      const idx = (y * width + x) * 4;
+      data[idx] = Math.round(edge[0] + (baseR - edge[0]) * pool);
+      data[idx + 1] = Math.round(edge[1] + (baseG - edge[1]) * pool);
+      data[idx + 2] = Math.round(edge[2] + (baseB - edge[2]) * pool);
+      data[idx + 3] = 255;
+    }
+  }
+
+  const texture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
   texture.needsUpdate = true;
   return texture;
 }
