@@ -25,6 +25,32 @@
   --paper-line: #D5D0C5;
   --paper-line-strong: #B5AEA0;
 
+  /* Daylight gallery on /journey — warm plaster, oak, and paper */
+  --gallery-wall: #EDE9E1;
+  --gallery-floor: #E2DDD2;
+  --gallery-skirting: #D6CFC1;
+  --gallery-floor-line: #C4BCAC;
+  --gallery-picture-rail: #D8D1C4;
+  --gallery-ceiling: #EFEBE4;
+  --gallery-contact-shadow: #A79E8E;
+  --gallery-card: #F6F2EA;
+  --gallery-frame: #A98A66;
+  --gallery-ink: #1A1A18;
+  --gallery-ink-70: #4C4842;
+  --gallery-ink-50: #7A746A;
+  --gallery-ink-30: rgba(26, 26, 24, 0.3);
+  --gallery-line: #D8D1C4;
+  --gallery-veil: rgba(246, 242, 234, 0.68);
+  --gallery-veil-soft: rgba(246, 242, 234, 0.26);
+  --gallery-sky: #FFF7EC;
+  --gallery-bounce: #CBD3CC;
+  --gallery-poster-cream: #F8F2E6;
+  --gallery-poster-copper: #B2603A;
+  --gallery-poster-blue: #465B9E;
+  --gallery-poster-green: #2F6249;
+  --gallery-poster-sand: #B18A63;
+  --gallery-poster-clay: #8B6852;
+
   /* Radii */
   --radius-rule: 0px;
   --radius-card: 10px;

@@ -2,14 +2,30 @@ import * as THREE from 'three';
 import { JourneyRoom } from '@/lib/journeyContent';
 import { GalleryTokens } from './galleryTokens';
 
-const POSTER_WIDTH = 1024;
-const POSTER_HEIGHT = 1380;
+const POSTER_TARGET_WIDTH = 1100;
+// The foot grid below is specified in design pixels against a 400 px poster;
+// scale it with the texture so the labels keep their optical size on the wall.
+const POSTER_DESIGN_WIDTH = 400;
+// Body copy: at the 3.5 m focused standoff a 1.55-1.6 m print is about
+// 484-500 px wide at 1440x900, so 0.031 * 1100 px texture reads at roughly
+// 15 px on screen.
+const POSTER_BODY_FONT_RATIO = 0.031;
+const POSTER_BODY_LINE_HEIGHT = 1.5;
+const POSTER_BODY_WIDTH_RATIO = 0.66;
+const POSTER_BODY_TOP_RATIO = 0.46;
+const POSTER_BODY_MAX_CHARS = 180;
+const POSTER_BODY_MAX_LINES = 4;
+const POSTER_HAIRLINE_WIDTH_RATIO = 0.4;
 
 interface CachedPosterEntry {
   canvas: HTMLCanvasElement;
   texture: THREE.CanvasTexture;
   room: JourneyRoom;
   total: number;
+  width: number;
+  height: number;
+  paletteIndex: number;
+  tokens: GalleryTokens;
 }
 
 const posterTextureCache = new Map<string, CachedPosterEntry>();
@@ -42,133 +58,243 @@ function wrapLines(
   return lines;
 }
 
+/** Cuts at a word boundary and marks the loss with a single ellipsis. */
+function truncateAtWord(text: string, maxChars: number): string {
+  if (text.length <= maxChars) return text;
+  const slice = text.slice(0, Math.max(0, maxChars - 1));
+  const lastSpace = slice.lastIndexOf(' ');
+  const cut = lastSpace > 0 ? slice.slice(0, lastSpace) : slice;
+  return `${cut.trimEnd()}…`;
+}
+
+/**
+ * Largest word-boundary truncation (up to maxChars) that still fits maxLines.
+ * The ellipse is part of the measured string, so the final line never overflows.
+ */
+function fitBodyParagraph(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+  maxLines: number,
+  maxChars: number
+): { lines: string[] } {
+  let low = 0;
+  let high = Math.min(text.length, maxChars);
+  let best = '';
+
+  while (low <= high) {
+    const mid = Math.floor((low + high) * 0.5);
+    const candidate = truncateAtWord(text, mid);
+    const lines = wrapLines(ctx, candidate, maxWidth);
+    if (lines.length <= maxLines) {
+      best = candidate;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+
+  const visible = best || truncateAtWord(text, Math.min(24, text.length));
+  return { lines: wrapLines(ctx, visible, maxWidth) };
+}
+
+function getPosterBlock(tokens: GalleryTokens, paletteIndex: number): string {
+  return tokens.posterPalette[paletteIndex % tokens.posterPalette.length] ?? tokens.posterPalette[0];
+}
+
+/**
+ * Full-bleed colour-blocked gallery poster: chapter number top-left, oversized
+ * cream serif title, a four-line body paragraph in the middle void, then the
+ * year and place in the foot grid. Flat paint, a faint paper grain, and two
+ * cream hairlines (the inset margin and the title/body divider).
+ */
 function drawPosterToCanvas(
   canvas: HTMLCanvasElement,
   room: JourneyRoom,
   total: number,
+  width: number,
+  height: number,
+  blockColor: string,
   tokens: GalleryTokens
 ): void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
 
-  const w = POSTER_WIDTH;
-  const h = POSTER_HEIGHT;
-  const marginX = 96;
-  const contentW = w - marginX * 2;
+  const w = canvas.width;
+  const h = canvas.height;
+  const margin = Math.round(w * 0.07);
+  const contentW = w - margin * 2;
+  const aspect = width / height;
+  const labelScale = w / POSTER_DESIGN_WIDTH;
 
-  // Derived warm cream paper ground
-  ctx.fillStyle = tokens.posterPaper;
+  // Full-bleed paint block.
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = blockColor;
   ctx.fillRect(0, 0, w, h);
 
-  // Subtle deterministic paper grain (no external images)
-  for (let i = 0; i < 2400; i++) {
-    const x = pseudoNoise(i * 3) * w;
-    const y = pseudoNoise(i * 3 + 1) * h;
-    ctx.fillStyle = i % 2 === 0 ? 'rgba(11, 12, 14, 0.022)' : 'rgba(255, 255, 255, 0.04)';
-    ctx.fillRect(x, y, 2, 2);
+  // Faint archival grain: a few hundred cream and ink specks, drawn once.
+  const speckCount = aspect > 1 ? 2200 : 2800;
+  for (let i = 0; i < speckCount; i++) {
+    const x = pseudoNoise(i * 3.11 + 1) * w;
+    const y = pseudoNoise(i * 3.11 + 2) * h;
+    const cream = i % 3 !== 0;
+    ctx.globalAlpha = cream ? 0.045 : 0.03;
+    ctx.fillStyle = cream ? tokens.posterCream : tokens.galleryInk;
+    const size = i % 7 === 0 ? 3 : 2;
+    ctx.fillRect(x, y, size, size);
   }
+  ctx.globalAlpha = 1;
 
-  // Subtle inner archival margin hairline
-  ctx.strokeStyle = tokens.paperLine;
-  ctx.lineWidth = 1.5;
-  ctx.strokeRect(36, 36, w - 72, h - 72);
+  // Inset cream hairline, like a screen-printed poster margin.
+  ctx.globalAlpha = 0.34;
+  ctx.strokeStyle = tokens.posterCream;
+  ctx.lineWidth = Math.max(1.5, w * 0.0014);
+  ctx.strokeRect(w * 0.04, h * 0.04, w * 0.92, h * 0.92);
+  ctx.globalAlpha = 1;
 
-  // Top-left: chapter number in small mono
-  ctx.fillStyle = tokens.copperInk;
-  ctx.font = `500 24px ${tokens.monoFont}`;
+  // Top-left chapter number in small mono.
+  ctx.fillStyle = tokens.posterCream;
+  ctx.globalAlpha = 0.82;
+  ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.textAlign = 'left';
-  ctx.fillText(`NO. ${room.index}`, marginX, 114);
+  ctx.font = `500 ${Math.round(w * 0.026)}px ${tokens.monoFont}`;
+  ctx.fillText(`CHAPTER ${room.index}`, margin, Math.round(h * 0.105));
+  ctx.globalAlpha = 1;
 
-  // Top-right: year + place in small mono
-  ctx.fillStyle = tokens.paperInk50;
-  ctx.font = `500 22px ${tokens.monoFont}`;
-  ctx.textAlign = 'right';
-  ctx.fillText(`${room.year}  ·  ${room.place.toUpperCase()}`, w - marginX, 114);
-  ctx.textAlign = 'left';
-
-  // Top rule + short copper accent tick
-  ctx.fillStyle = tokens.paperLineStrong;
-  ctx.fillRect(marginX, 144, contentW, 1.5);
-  ctx.fillStyle = tokens.copper;
-  ctx.fillRect(marginX, 142, 72, 4);
-
-  // Exhibition title in site display face
-  ctx.fillStyle = tokens.paperInk;
-  ctx.font = `500 92px ${tokens.sansFont}`;
+  // Oversized cream serif title, upper-middle. A faint ink offset keeps the
+  // cream edge crisp when the paint is lit brightly. The title is 12% smaller
+  // than the first cuts so the body column below has room to breathe.
+  const titleFontSize = Math.round(w * 0.11);
+  ctx.font = `italic 400 ${titleFontSize}px ${tokens.serifFont}`;
   const titleLines = wrapLines(ctx, room.title, contentW);
-  let cursorY = 276;
-  const titleLineHeight = 104;
-  for (const line of titleLines) {
-    ctx.fillText(line, marginX, cursorY);
-    cursorY += titleLineHeight;
-  }
+  const titleLineHeight = Math.round(titleFontSize * 0.94);
+  const titleStartY = Math.round(h * 0.285);
 
-  // Serif subtitle beneath title
-  cursorY += 16;
-  ctx.fillStyle = tokens.paperInk70;
-  ctx.font = `italic 400 44px ${tokens.serifFont}`;
-  const subtitleLines = wrapLines(ctx, room.subtitle, contentW);
-  const subtitleLineHeight = 56;
-  for (const line of subtitleLines) {
-    ctx.fillText(line, marginX, cursorY);
-    cursorY += subtitleLineHeight;
-  }
-
-  // Lower-third exhibition kicker quote with copper vertical hairline
-  const kickerText = room.guide ? `“${room.guide}”` : room.subtitle;
-  ctx.font = `italic 400 38px ${tokens.serifFont}`;
-  const kickerLines = wrapLines(ctx, kickerText, contentW - 36);
-  const kickerLineHeight = 52;
-  const kickerBlockHeight = Math.max(1, kickerLines.length) * kickerLineHeight;
-  const kickerStartY = 1170 - kickerBlockHeight;
-
-  ctx.fillStyle = tokens.copper;
-  ctx.fillRect(marginX, kickerStartY - 34, 4, kickerBlockHeight + 12);
-
-  ctx.fillStyle = tokens.paperInk;
-  kickerLines.forEach((line, idx) => {
-    ctx.fillText(line, marginX + 32, kickerStartY + idx * kickerLineHeight);
+  ctx.globalAlpha = 0.22;
+  ctx.fillStyle = tokens.galleryInk;
+  titleLines.forEach((line, idx) => {
+    ctx.fillText(line, margin + 2, titleStartY + idx * titleLineHeight + 3);
   });
 
-  // Footer colophon
-  ctx.fillStyle = tokens.paperLine;
-  ctx.fillRect(marginX, 1234, contentW, 1.5);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = tokens.posterCream;
+  titleLines.forEach((line, idx) => {
+    ctx.fillText(line, margin, titleStartY + idx * titleLineHeight);
+  });
 
-  ctx.fillStyle = tokens.paperInk50;
-  ctx.font = `500 20px ${tokens.monoFont}`;
-  ctx.textAlign = 'left';
-  ctx.fillText('OM DESHMUKH  —  THE JOURNEY', marginX, 1278);
+  // A quiet paragraph in the middle void: the chapter's own body copy, held
+  // to 66% of the content width and at most four lines. The 180-character
+  // budget is a word-boundary truncation; it is fitted to the line cap rather
+  // than shrinking the type, so the paragraph never clips or scrolls.
+  const bodyFontSize = Math.round(w * POSTER_BODY_FONT_RATIO);
+  const bodyLineHeight = Math.round(bodyFontSize * POSTER_BODY_LINE_HEIGHT);
+  const bodyWidth = contentW * POSTER_BODY_WIDTH_RATIO;
+  const bodyTopY = Math.round(h * POSTER_BODY_TOP_RATIO);
+  const bodyCopy = room.body.join(' ').replace(/\s+/g, ' ').trim();
 
-  ctx.textAlign = 'right';
-  ctx.fillText(
-    `${room.index} / ${String(total).padStart(2, '0')}`,
-    w - marginX,
-    1278
+  const hairlineY = bodyTopY - Math.round(16 * labelScale);
+  ctx.globalAlpha = 0.55;
+  ctx.fillStyle = tokens.posterCream;
+  ctx.fillRect(
+    margin,
+    hairlineY,
+    Math.round(contentW * POSTER_HAIRLINE_WIDTH_RATIO),
+    Math.max(1, Math.round(labelScale))
   );
+
+  ctx.globalAlpha = 0.72;
+  ctx.fillStyle = tokens.posterCream;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'top';
+  ctx.font = `400 ${bodyFontSize}px ${tokens.serifFont}`;
+  const bodyLines = fitBodyParagraph(
+    ctx,
+    bodyCopy,
+    bodyWidth,
+    POSTER_BODY_MAX_LINES,
+    POSTER_BODY_MAX_CHARS
+  ).lines;
+  bodyLines.forEach((line, idx) => {
+    ctx.fillText(line, margin, bodyTopY + idx * bodyLineHeight);
+  });
+  ctx.globalAlpha = 1;
+  ctx.textBaseline = 'alphabetic';
+
+  // Foot: a strict three-row grid, 26 design px apart, no shared baselines.
+  const row1Baseline = h - 72 * labelScale;
+  const row2Baseline = h - 46 * labelScale;
+  const row3Baseline = h - 20 * labelScale;
+  const row1Font = Math.round(12 * labelScale);
+  const row2Font = Math.round(11 * labelScale);
+  const yearFont = Math.round(12 * labelScale);
+  const hairline = Math.max(1, labelScale);
+
+  ctx.fillStyle = tokens.posterCream;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
+
+  // Row 1 — chapter index and city.
+  ctx.globalAlpha = 1;
+  ctx.font = `500 ${row1Font}px ${tokens.monoFont}`;
+  ctx.fillText(
+    `CHAPTER ${room.index} · ${room.place.toUpperCase()}`,
+    margin,
+    row1Baseline,
+    contentW
+  );
+
+  // Row 2 — the chapter theme, held back to 70% so the index stays dominant.
+  ctx.globalAlpha = 0.7;
+  ctx.font = `500 ${row2Font}px ${tokens.monoFont}`;
+  ctx.fillText(room.subtitle.toUpperCase(), margin, row2Baseline, contentW);
+
+  // Row 3 — a 1 px cream hairline across the content box followed by the
+  // year at the right end of the same row. The rule stops short of the year
+  // so text and rule never share the line.
+  const yearText = room.year.toUpperCase();
+  ctx.globalAlpha = 0.9;
+  ctx.font = `500 ${yearFont}px ${tokens.monoFont}`;
+  ctx.textAlign = 'right';
+  const yearWidth = ctx.measureText(yearText).width;
+  const yearGap = Math.round(14 * labelScale);
+  const ruleRight = w - margin - yearWidth - yearGap;
+
+  ctx.globalAlpha = 0.5;
+  ctx.fillRect(margin, row3Baseline - hairline, Math.max(0, ruleRight - margin), hairline);
+
+  ctx.globalAlpha = 0.9;
+  ctx.fillText(yearText, w - margin, row3Baseline);
+
+  ctx.globalAlpha = 1;
   ctx.textAlign = 'left';
 }
 
 /**
- * Draws and caches a crisp 1024x1380 CanvasTexture once per chapter.
- * Never redraws per frame.
+ * Draws and caches a crisp per-print CanvasTexture once per chapter and size.
+ * Never redraws per frame. Re-renders once when the display fonts have loaded.
  */
 export function getCachedPosterTexture(
   room: JourneyRoom,
   total: number,
+  width: number,
+  height: number,
+  paletteIndex: number,
   tokens: GalleryTokens,
   maxAnisotropy: number,
   onFontsRedraw?: () => void
 ): THREE.CanvasTexture {
-  const existing = posterTextureCache.get(room.id);
+  const cacheKey = `${room.id}:${width.toFixed(2)}x${height.toFixed(2)}:${paletteIndex}`;
+  const existing = posterTextureCache.get(cacheKey);
   if (existing) {
     return existing.texture;
   }
 
   const canvas = document.createElement('canvas');
-  canvas.width = POSTER_WIDTH;
-  canvas.height = POSTER_HEIGHT;
-  drawPosterToCanvas(canvas, room, total, tokens);
+  canvas.width = POSTER_TARGET_WIDTH;
+  canvas.height = Math.round(POSTER_TARGET_WIDTH * (height / width));
+
+  const block = getPosterBlock(tokens, paletteIndex);
+  drawPosterToCanvas(canvas, room, total, width, height, block, tokens);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -178,13 +304,31 @@ export function getCachedPosterTexture(
   texture.anisotropy = Math.min(8, Math.max(1, maxAnisotropy));
   texture.needsUpdate = true;
 
-  posterTextureCache.set(room.id, { canvas, texture, room, total });
+  posterTextureCache.set(cacheKey, {
+    canvas,
+    texture,
+    room,
+    total,
+    width,
+    height,
+    paletteIndex,
+    tokens,
+  });
 
   if (!fontsRedrawScheduled && typeof document !== 'undefined' && document.fonts?.ready) {
     fontsRedrawScheduled = true;
     void document.fonts.ready.then(() => {
       posterTextureCache.forEach((entry) => {
-        drawPosterToCanvas(entry.canvas, entry.room, entry.total, tokens);
+        const blockColor = getPosterBlock(entry.tokens, entry.paletteIndex);
+        drawPosterToCanvas(
+          entry.canvas,
+          entry.room,
+          entry.total,
+          entry.width,
+          entry.height,
+          blockColor,
+          entry.tokens
+        );
         entry.texture.needsUpdate = true;
       });
       onFontsRedraw?.();
@@ -195,7 +339,8 @@ export function getCachedPosterTexture(
 }
 
 /**
- * Generates procedural vertical plaster grain DataTextures (color + bump) with zero external images.
+ * Generates procedural plaster grain DataTextures (color + bump) with zero
+ * external images. Kept very close to the base tone so the room stays bright.
  */
 export function createPlasterGrainTextures(
   baseHex: string,
@@ -216,7 +361,6 @@ export function createPlasterGrainTextures(
   const deltaG = Math.round(accent.g * 255) - baseG;
   const deltaB = Math.round(accent.b * 255) - baseB;
 
-  // Vertical column streaks + fine plaster micro-grain
   const columnBias = new Float32Array(width);
   for (let x = 0; x < width; x++) {
     const low = Math.sin(x * 0.27) * 0.5 + 0.5;
@@ -231,9 +375,9 @@ export function createPlasterGrainTextures(
       const micro = pseudoNoise(y * width + x) * 0.35;
       const v = Math.min(1, Math.max(0, columnBias[x] * 0.72 + micro + rowWave));
 
-      colorData[idx] = Math.min(255, Math.max(0, Math.round(baseR + deltaR * v * 0.65)));
-      colorData[idx + 1] = Math.min(255, Math.max(0, Math.round(baseG + deltaG * v * 0.65)));
-      colorData[idx + 2] = Math.min(255, Math.max(0, Math.round(baseB + deltaB * v * 0.65)));
+      colorData[idx] = Math.min(255, Math.max(0, Math.round(baseR + deltaR * v * 0.55)));
+      colorData[idx + 1] = Math.min(255, Math.max(0, Math.round(baseG + deltaG * v * 0.55)));
+      colorData[idx + 2] = Math.min(255, Math.max(0, Math.round(baseB + deltaB * v * 0.55)));
       colorData[idx + 3] = 255;
 
       const bumpByte = Math.round(112 + v * 64);
@@ -248,48 +392,115 @@ export function createPlasterGrainTextures(
   colorMap.colorSpace = THREE.SRGBColorSpace;
   colorMap.wrapS = THREE.RepeatWrapping;
   colorMap.wrapT = THREE.RepeatWrapping;
-  colorMap.repeat.set(16, 2);
+  colorMap.repeat.set(14, 3);
   colorMap.needsUpdate = true;
 
   const bumpMap = new THREE.DataTexture(bumpData, width, height, THREE.RGBAFormat);
   bumpMap.wrapS = THREE.RepeatWrapping;
   bumpMap.wrapT = THREE.RepeatWrapping;
-  bumpMap.repeat.set(16, 2);
+  bumpMap.repeat.set(14, 3);
   bumpMap.needsUpdate = true;
 
   return { colorMap, bumpMap };
 }
 
 /**
- * Generates a soft procedural radial floor-pool DataTexture under each framed print.
+ * Soft radial floor wash: warm and slightly deeper underfoot, lifting toward
+ * the wall so there is no black hole beneath the prints.
  */
-export function createFloorPoolTexture(tintHex: string): THREE.DataTexture {
-  const size = 128;
-  const data = new Uint8Array(size * size * 4);
-  const tint = new THREE.Color().setStyle(tintHex);
-  const rByte = Math.round(tint.r * 255);
-  const gByte = Math.round(tint.g * 255);
-  const bByte = Math.round(tint.b * 255);
-  const half = size * 0.5;
-
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const dx = (x - half) / half;
-      const dy = (y - half) / half;
-      const dist = Math.sqrt(dx * dx + dy * dy);
-      const falloff = Math.max(0, 1 - dist);
-      const alpha = Math.pow(falloff, 2.2) * 0.42;
-
-      const idx = (y * size + x) * 4;
-      data[idx] = rByte;
-      data[idx + 1] = gByte;
-      data[idx + 2] = bByte;
-      data[idx + 3] = Math.round(alpha * 255);
-    }
+export function createFloorGradientTexture(
+  centerHex: string,
+  midHex: string,
+  edgeHex: string
+): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Could not create floor gradient canvas context');
   }
 
-  const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  const center = size * 0.5;
+  const gradient = ctx.createRadialGradient(center, center, 0, center, center, center);
+  // RingGeometry maps the full floor disc into this square, so the inner edge
+  // of the 3 m floor band sits at 0.5. Hold the darker wash through that line
+  // (the side nearest the camera) and fade to the wall tone by the outer edge.
+  gradient.addColorStop(0, centerHex);
+  gradient.addColorStop(0.52, centerHex);
+  gradient.addColorStop(0.78, midHex);
+  gradient.addColorStop(1, edgeHex);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+
+  // A whisper of floor grain, drawn once.
+  for (let i = 0; i < 1600; i++) {
+    const x = pseudoNoise(i * 2.7 + 4) * size;
+    const y = pseudoNoise(i * 2.7 + 5) * size;
+    ctx.globalAlpha = i % 2 === 0 ? 0.025 : 0.018;
+    ctx.fillStyle = i % 2 === 0 ? centerHex : edgeHex;
+    ctx.fillRect(x, y, 2, 2);
+  }
+  ctx.globalAlpha = 1;
+
+  const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+function parseHexRgb(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '').trim();
+  const full =
+    clean.length === 3 ? clean.split('').map((c) => `${c}${c}`).join('') : clean;
+  if (!/^[0-9a-f]{6}$/i.test(full)) return [184, 176, 162];
+  const value = Number.parseInt(full, 16);
+  return [(value >> 16) & 255, (value >> 8) & 255, value & 255];
+}
+
+/**
+ * Soft contact shadow under a frame: a radial wash in the shadow tone at alpha
+ * 0.3 that fades to zero at the plane edge, so the print sits on the plaster.
+ */
+export function createContactShadowTexture(
+  colorHex: string,
+  alpha = 0.3
+): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Could not create contact shadow canvas context');
+  }
+
+  const [r, g, b] = parseHexRgb(colorHex);
+  const center = size * 0.5;
+  const gradient = ctx.createRadialGradient(center, center, 0, center, center, center);
+  gradient.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${alpha})`);
+  // Hold the contact tone under the frame, then fall radially to zero by the
+  // plane edge so the frame visibly meets the plaster instead of floating.
+  gradient.addColorStop(0.78, `rgba(${r}, ${g}, ${b}, ${alpha})`);
+  gradient.addColorStop(0.86, `rgba(${r}, ${g}, ${b}, ${alpha * 0.82})`);
+  gradient.addColorStop(0.92, `rgba(${r}, ${g}, ${b}, ${alpha * 0.5})`);
+  gradient.addColorStop(0.97, `rgba(${r}, ${g}, ${b}, ${alpha * 0.18})`);
+  gradient.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.generateMipmaps = false;
   texture.needsUpdate = true;
   return texture;
 }

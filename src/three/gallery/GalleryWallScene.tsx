@@ -6,45 +6,77 @@ import * as THREE from 'three';
 import { JourneyRoom } from '@/lib/journeyContent';
 import { StillFrameTrigger } from '@/components/three/StillFrameTrigger';
 import {
+  buildPrintSpecs,
+  CAMERA_FOV,
+  CAMERA_PORTRAIT_STANDOFF,
+  CAMERA_STANDOFF,
   clampS,
   computeGalleryCameraPose,
+  FRAME_BORDER,
+  FRAME_CHAMFER,
   FRAME_DEPTH,
-  FRAME_OUTER_HEIGHT,
-  FRAME_OUTER_WIDTH,
   GalleryPrintSpec,
   getActiveChapterIndexFromS,
-  PRINT_HEIGHT,
-  PRINT_WIDTH,
-  WALL_HALF_SPAN_RAD,
   WALL_HEIGHT,
   WALL_RADIUS,
   WALL_SPAN_RAD,
-  buildPrintSpecs,
+  WALL_START_ANGLE_RAD,
 } from './galleryLayout';
 import { GalleryTokens, resolveGalleryTokens } from './galleryTokens';
 import {
-  createFloorPoolTexture,
+  createContactShadowTexture,
+  createFloorGradientTexture,
   createPlasterGrainTextures,
   getCachedPosterTexture,
 } from './printTextures';
 
-const WALL_SEGMENTS = 64;
-const FLOOR_SEGMENTS = 64;
+declare global {
+  interface Window {
+    __galleryFraming?: {
+      activeIndex: number;
+      drawCalls: number;
+      prints: Array<{ index: number; x: number; y: number; visible: boolean }>;
+    };
+  }
+}
+
+const WALL_SEGMENTS = 96;
+const FLOOR_SEGMENTS = 80;
+const FLOOR_DEPTH = 3;
+// The floor sits one skirting-height below the wall origin so the 7 cm board
+// runs from y = -0.07 up to y = 0, with the floor meeting its bottom edge.
+const SKIRTING_HEIGHT = 0.07;
+const FLOOR_Y = -SKIRTING_HEIGHT;
+// 4 px at the 3.5 m focused standoff (about 0.32 m per 100 px): 1.3 cm. The
+// band is centred on y = 0, so it caps the skirting and reads as a hard line.
+const FLOOR_LINE_HEIGHT = 0.013;
+const FLOOR_LINE_INSET = 0.002;
+const PICTURE_RAIL_Y = 2.9;
+const PICTURE_RAIL_HEIGHT = 0.01;
+const WALL_TRIM_INSET = 0.003;
+const WALL_TOP_LIGHTEN = 1.04;
+const CONTACT_SHADOW_SCALE = 1.18;
+const CONTACT_SHADOW_OFFSET = -0.015;
+const CONTACT_SHADOW_ALPHA = 0.3;
 const DRAG_CLICK_THRESHOLD_PX = 6;
-const WHEEL_SENSITIVITY = 0.0016;
+const WHEEL_SENSITIVITY = 0.0018;
 const DRAG_SENSITIVITY = 0.004;
-const DAMPING_RATE = 4;
+const DAMPING_RATE = 4.2;
 const IDLE_EPSILON = 0.001;
+// Half the widest the DOM caption block can be; only prints crossing this
+// centre band can ever sit under the caption and force it down.
+const CAPTION_BAND_HALF_PX = 280;
 
 function createCurvedWallGeometry(): THREE.BufferGeometry {
   const positions: number[] = [];
   const normals: number[] = [];
   const uvs: number[] = [];
+  const colors: number[] = [];
   const indices: number[] = [];
 
   for (let i = 0; i <= WALL_SEGMENTS; i++) {
     const u = i / WALL_SEGMENTS;
-    const theta = -WALL_HALF_SPAN_RAD + u * WALL_SPAN_RAD;
+    const theta = WALL_START_ANGLE_RAD + u * WALL_SPAN_RAD;
     const sinT = Math.sin(theta);
     const cosT = Math.cos(theta);
 
@@ -53,8 +85,53 @@ function createCurvedWallGeometry(): THREE.BufferGeometry {
     const nx = -sinT;
     const nz = cosT;
 
-    positions.push(x, 0, z, x, WALL_HEIGHT, z);
+    positions.push(x, FLOOR_Y, z, x, WALL_HEIGHT, z);
     normals.push(nx, 0, nz, nx, 0, nz);
+    uvs.push(u, 0, u, 1);
+    // Hairline vertical lift: the plaster reads 4% lighter at the picture rail.
+    colors.push(1, 1, 1, WALL_TOP_LIGHTEN, WALL_TOP_LIGHTEN, WALL_TOP_LIGHTEN);
+  }
+
+  for (let i = 0; i < WALL_SEGMENTS; i++) {
+    const a = i * 2;
+    const b = (i + 1) * 2;
+    const c = (i + 1) * 2 + 1;
+    const d = i * 2 + 1;
+    indices.push(a, b, c, a, c, d);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+/** A trim band following the wall curve, floated just off the plaster. */
+function createCurvedWallBandGeometry(
+  yBottom: number,
+  yTop: number,
+  inset: number
+): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+  const radius = WALL_RADIUS - inset;
+
+  for (let i = 0; i <= WALL_SEGMENTS; i++) {
+    const u = i / WALL_SEGMENTS;
+    const theta = WALL_START_ANGLE_RAD + u * WALL_SPAN_RAD;
+    const sinT = Math.sin(theta);
+    const cosT = Math.cos(theta);
+    const x = radius * sinT;
+    const z = -radius * cosT;
+
+    positions.push(x, yBottom, z, x, yTop, z);
+    normals.push(-sinT, 0, cosT, -sinT, 0, cosT);
     uvs.push(u, 0, u, 1);
   }
 
@@ -75,11 +152,60 @@ function createCurvedWallGeometry(): THREE.BufferGeometry {
   return geo;
 }
 
-function createFocusRingGeometry(): THREE.BufferGeometry {
-  const w = FRAME_OUTER_WIDTH + 0.07;
-  const h = FRAME_OUTER_HEIGHT + 0.07;
+/**
+ * Real picture frame: a hollow border with 1 cm chamfered outer corners. The
+ * chamfer flats catch the key light so the oak reads as geometry, not paint.
+ */
+function createChamferedFrameGeometry(
+  outerWidth: number,
+  outerHeight: number,
+  openingWidth: number,
+  openingHeight: number,
+  depth: number,
+  chamfer: number
+): THREE.ExtrudeGeometry {
+  const hw = outerWidth * 0.5;
+  const hh = outerHeight * 0.5;
+  const c = Math.min(chamfer, hw, hh);
+
+  const shape = new THREE.Shape();
+  shape.moveTo(-hw + c, -hh);
+  shape.lineTo(hw - c, -hh);
+  shape.lineTo(hw, -hh + c);
+  shape.lineTo(hw, hh - c);
+  shape.lineTo(hw - c, hh);
+  shape.lineTo(-hw + c, hh);
+  shape.lineTo(-hw, hh - c);
+  shape.lineTo(-hw, -hh + c);
+  shape.closePath();
+
+  const ow = openingWidth * 0.5;
+  const oh = openingHeight * 0.5;
+  const hole = new THREE.Path();
+  hole.moveTo(-ow, -oh);
+  hole.lineTo(-ow, oh);
+  hole.lineTo(ow, oh);
+  hole.lineTo(ow, -oh);
+  hole.closePath();
+  shape.holes.push(hole);
+
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth,
+    bevelEnabled: false,
+    steps: 1,
+    curveSegments: 1,
+  });
+  geo.translate(0, 0, -depth * 0.5);
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+function createFocusRingGeometry(width: number, height: number): THREE.BufferGeometry {
   const t = 0.014;
   const d = 0.006;
+  const offset = 0.055;
+  const w = width + offset * 2;
+  const h = height + offset * 2;
 
   const positions: number[] = [];
   const normals: number[] = [];
@@ -87,10 +213,10 @@ function createFocusRingGeometry(): THREE.BufferGeometry {
   let vertexOffset = 0;
 
   const bars: Array<[number, number, number, number]> = [
-    [0, h * 0.5, w + t, t], // top
-    [0, -h * 0.5, w + t, t], // bottom
-    [-w * 0.5, 0, t, h], // left
-    [w * 0.5, 0, t, h], // right
+    [0, h * 0.5, w + t, t],
+    [0, -h * 0.5, w + t, t],
+    [-w * 0.5, 0, t, h],
+    [w * 0.5, 0, t, h],
   ];
 
   for (const [bx, by, bw, bh] of bars) {
@@ -127,12 +253,9 @@ interface GalleryPrintProps {
   spec: GalleryPrintSpec;
   tokens: GalleryTokens;
   maxAnisotropy: number;
+  contactShadowTexture: THREE.Texture;
   isFocused: boolean;
   showFocusRing: boolean;
-  frameBoxGeo: THREE.BoxGeometry;
-  printPlaneGeo: THREE.PlaneGeometry;
-  underlineGeo: THREE.BoxGeometry;
-  focusRingGeo: THREE.BufferGeometry;
   onFontsRedraw: () => void;
   onClickPrint: (index: number) => void;
   onHoverChange: (hovered: boolean) => void;
@@ -144,21 +267,67 @@ function GalleryPrint({
   spec,
   tokens,
   maxAnisotropy,
+  contactShadowTexture,
   isFocused,
   showFocusRing,
-  frameBoxGeo,
-  printPlaneGeo,
-  underlineGeo,
-  focusRingGeo,
   onFontsRedraw,
   onClickPrint,
   onHoverChange,
 }: GalleryPrintProps) {
-  const spotTarget = useMemo(() => new THREE.Object3D(), []);
-  const posterTex = useMemo(
-    () => getCachedPosterTexture(room, total, tokens, maxAnisotropy, onFontsRedraw),
-    [room, total, tokens, maxAnisotropy, onFontsRedraw]
+  const frameW = spec.width + FRAME_BORDER * 2;
+  const frameH = spec.height + FRAME_BORDER * 2;
+
+  const frameGeo = useMemo(
+    () =>
+      createChamferedFrameGeometry(
+        frameW,
+        frameH,
+        spec.width,
+        spec.height,
+        FRAME_DEPTH,
+        FRAME_CHAMFER
+      ),
+    [frameW, frameH, spec.width, spec.height]
   );
+  const printPlaneGeo = useMemo(
+    () => new THREE.PlaneGeometry(spec.width, spec.height),
+    [spec.width, spec.height]
+  );
+  const contactShadowGeo = useMemo(
+    () =>
+      new THREE.PlaneGeometry(
+        frameW * CONTACT_SHADOW_SCALE,
+        frameH * CONTACT_SHADOW_SCALE
+      ),
+    [frameW, frameH]
+  );
+  const focusRingGeo = useMemo(
+    () => createFocusRingGeometry(frameW, frameH),
+    [frameW, frameH]
+  );
+  const posterTex = useMemo(
+    () =>
+      getCachedPosterTexture(
+        room,
+        total,
+        spec.width,
+        spec.height,
+        spec.paletteIndex,
+        tokens,
+        maxAnisotropy,
+        onFontsRedraw
+      ),
+    [room, total, spec.width, spec.height, spec.paletteIndex, tokens, maxAnisotropy, onFontsRedraw]
+  );
+
+  useEffect(() => {
+    return () => {
+      frameGeo.dispose();
+      printPlaneGeo.dispose();
+      contactShadowGeo.dispose();
+      focusRingGeo.dispose();
+    };
+  }, [frameGeo, printPlaneGeo, contactShadowGeo, focusRingGeo]);
 
   const handleClick = useCallback(
     (e: ThreeEvent<MouseEvent>) => {
@@ -181,70 +350,49 @@ function GalleryPrint({
   }, [onHoverChange]);
 
   return (
-    <group>
-      <primitive object={spotTarget} position={spec.spotTargetPos} />
-      <spotLight
-        position={spec.spotPos}
-        target={spotTarget}
-        color={tokens.warmSpot}
-        intensity={26}
-        distance={9.5}
-        angle={0.44}
-        penumbra={0.9}
-        decay={1.6}
-        castShadow={false}
-      />
+    <group position={spec.framePos} rotation={[0, spec.rotationY, 0]}>
+      {/* Soft contact shadow on the plaster, 1.5 cm behind the frame. */}
+      <mesh geometry={contactShadowGeo} position={[0, 0, CONTACT_SHADOW_OFFSET]}>
+        <meshBasicMaterial
+          map={contactShadowTexture}
+          transparent
+          depthWrite={false}
+        />
+      </mesh>
 
-      <group position={spec.framePos} rotation={[0, spec.rotationY, 0]}>
-        {/* 3 cm copper frame box */}
-        <mesh
-          geometry={frameBoxGeo}
-          onClick={handleClick}
-          onPointerOver={handlePointerOver}
-          onPointerOut={handlePointerOut}
-        >
-          <meshStandardMaterial
-            color={isFocused ? tokens.copperBright : tokens.copper}
-            emissive={tokens.copper}
-            emissiveIntensity={isFocused ? 0.08 : 0}
-            roughness={0.42}
-            metalness={0.68}
-          />
-        </mesh>
+      {/* 4 cm oak frame with chamfered outer corners. */}
+      <mesh
+        geometry={frameGeo}
+        onClick={handleClick}
+        onPointerOver={handlePointerOver}
+        onPointerOut={handlePointerOut}
+      >
+        <meshStandardMaterial
+          color={isFocused ? tokens.galleryFrameFocus : tokens.galleryFrame}
+          roughness={0.5}
+          metalness={0}
+        />
+      </mesh>
 
-        {/* Exhibition poster plane (1.15m x 1.55m) */}
-        <mesh
-          geometry={printPlaneGeo}
-          position={[0, 0, FRAME_DEPTH * 0.5 + 0.002]}
-          onClick={handleClick}
-          onPointerOver={handlePointerOver}
-          onPointerOut={handlePointerOut}
-        >
-          <meshStandardMaterial
-            map={posterTex}
-            roughness={0.86}
-            metalness={0}
-          />
-        </mesh>
+      {/* Full-bleed printed poster. */}
+      <mesh
+        geometry={printPlaneGeo}
+        position={[0, 0, FRAME_DEPTH * 0.5 + 0.002]}
+        onClick={handleClick}
+        onPointerOver={handlePointerOver}
+        onPointerOut={handlePointerOut}
+      >
+        <meshStandardMaterial map={posterTex} roughness={0.92} metalness={0} />
+      </mesh>
 
-        {/* Copper hairline underline when focused */}
-        <mesh
-          geometry={underlineGeo}
-          position={[0, -FRAME_OUTER_HEIGHT * 0.5 - 0.055, FRAME_DEPTH * 0.5 + 0.002]}
-          visible={isFocused}
-        >
-          <meshBasicMaterial color={tokens.copper} toneMapped={false} />
-        </mesh>
-
-        {/* Keyboard focus-visible ring */}
-        <mesh
-          geometry={focusRingGeo}
-          position={[0, 0, FRAME_DEPTH * 0.5 + 0.005]}
-          visible={showFocusRing}
-        >
-          <meshBasicMaterial color={tokens.ink} toneMapped={false} />
-        </mesh>
-      </group>
+      {/* Keyboard-only focus ring, kept outside the frame. */}
+      <mesh
+        geometry={focusRingGeo}
+        position={[0, 0, FRAME_DEPTH * 0.5 + 0.008]}
+        visible={showFocusRing}
+      >
+        <meshBasicMaterial color={tokens.copper} toneMapped={false} />
+      </mesh>
     </group>
   );
 }
@@ -252,6 +400,7 @@ function GalleryPrint({
 interface GalleryWorldProps {
   rooms: JourneyRoom[];
   tokens: GalleryTokens;
+  cameraStandoff: number;
   targetSRef: React.MutableRefObject<number>;
   currentSRef: React.MutableRefObject<number>;
   isDraggingRef: React.MutableRefObject<boolean>;
@@ -264,6 +413,7 @@ interface GalleryWorldProps {
   onActiveIndexChange: (index: number) => void;
   onPrintClick: (index: number) => void;
   onHoverPrintChange: (hovered: boolean) => void;
+  onPrintBottomChange: (bottomCssPx: number) => void;
   onFirstFrame: () => void;
   onDrawCalls: (calls: number) => void;
 }
@@ -271,6 +421,7 @@ interface GalleryWorldProps {
 function GalleryWorld({
   rooms,
   tokens,
+  cameraStandoff,
   targetSRef,
   currentSRef,
   isDraggingRef,
@@ -283,20 +434,21 @@ function GalleryWorld({
   onActiveIndexChange,
   onPrintClick,
   onHoverPrintChange,
+  onPrintBottomChange,
   onFirstFrame,
   onDrawCalls,
 }: GalleryWorldProps) {
   const { gl, camera, advance } = useThree();
-  const poolMeshRef = useRef<THREE.InstancedMesh>(null);
   const initializedRef = useRef(false);
   const reportedDrawCallsRef = useRef(false);
   const lastActiveIndexRef = useRef(-1);
+  const lastReportedPrintBottomRef = useRef(-1);
 
-  // Pre-allocated scratch vectors for zero-allocation useFrame
   const scratch = useMemo(
     () => ({
       camPos: new THREE.Vector3(),
       lookAt: new THREE.Vector3(),
+      printPoint: new THREE.Vector3(),
     }),
     []
   );
@@ -304,78 +456,206 @@ function GalleryWorld({
   const printSpecs = useMemo(() => buildPrintSpecs(rooms.length), [rooms.length]);
   const maxAnisotropy = useMemo(() => gl.capabilities.getMaxAnisotropy(), [gl]);
 
+  // Projects the bottom edge of every print crossing the caption band and
+  // reports the lowest one. The DOM caption clamps its top 24 px below this,
+  // so it always sits clear of the hang. Writes a CSS custom property through
+  // the parent callback, never React state, so the walk stays render-free.
+  const reportPrintBottom = useCallback(() => {
+    const el = gl.domElement;
+    const width = el.clientWidth;
+    const height = el.clientHeight;
+    if (!width || !height) return;
+
+    const centerX = width * 0.5;
+    const bandHalf = Math.min(centerX, CAPTION_BAND_HALF_PX);
+    let lowestBottom = 0;
+
+    for (const spec of printSpecs) {
+      const sinA = Math.sin(spec.angleRad);
+      const cosA = Math.cos(spec.angleRad);
+      const halfW = (spec.width + FRAME_BORDER * 2) * 0.5;
+      const halfH = (spec.height + FRAME_BORDER * 2) * 0.5;
+      const bottomY = spec.centerY - halfH;
+
+      let cornerAX = 0;
+      let cornerAY = 0;
+      let cornerBX = 0;
+      let cornerBY = 0;
+
+      for (let i = 0; i < 2; i++) {
+        const side = i === 0 ? -1 : 1;
+        scratch.printPoint
+          .set(
+            spec.framePos[0] + cosA * halfW * side,
+            bottomY,
+            spec.framePos[2] + sinA * halfW * side
+          )
+          .project(camera);
+        const px = (scratch.printPoint.x + 1) * 0.5 * width;
+        const py = (1 - scratch.printPoint.y) * 0.5 * height;
+        if (i === 0) {
+          cornerAX = px;
+          cornerAY = py;
+        } else {
+          cornerBX = px;
+          cornerBY = py;
+        }
+      }
+
+      const minX = Math.min(cornerAX, cornerBX);
+      const maxX = Math.max(cornerAX, cornerBX);
+      const overlapLeft = Math.max(minX, centerX - bandHalf);
+      const overlapRight = Math.min(maxX, centerX + bandHalf);
+      if (overlapRight <= overlapLeft) continue;
+
+      // The bottom edge is a straight 3D line, so its projected y is linear in
+      // x. Read it only across the caption's horizontal band rather than at
+      // the print's widest corner, or an off-to-the-side frame would over-clamp
+      // the caption for a part of the print the caption never reaches.
+      const spanX = maxX - minX;
+      const tLeft = spanX > 0 ? (overlapLeft - minX) / spanX : 0;
+      const tRight = spanX > 0 ? (overlapRight - minX) / spanX : 0;
+      const bottom = Math.max(
+        cornerAY + (cornerBY - cornerAY) * tLeft,
+        cornerAY + (cornerBY - cornerAY) * tRight
+      );
+
+      // A print already running off the bottom leaves no floor band to sit in.
+      if (!Number.isFinite(bottom) || bottom < 0 || bottom > height - 8) continue;
+      lowestBottom = Math.max(lowestBottom, bottom);
+    }
+
+    if (Math.abs(lowestBottom - lastReportedPrintBottomRef.current) >= 1) {
+      lastReportedPrintBottomRef.current = lowestBottom;
+      onPrintBottomChange(lowestBottom);
+    }
+  }, [gl, camera, printSpecs, scratch, onPrintBottomChange]);
+
   const wallGeo = useMemo(() => createCurvedWallGeometry(), []);
-  const floorGeo = useMemo(() => new THREE.CircleGeometry(12, FLOOR_SEGMENTS), []);
-  const poolPlaneGeo = useMemo(() => new THREE.PlaneGeometry(2.3, 2.3), []);
-  const frameBoxGeo = useMemo(
-    () => new THREE.BoxGeometry(FRAME_OUTER_WIDTH, FRAME_OUTER_HEIGHT, FRAME_DEPTH),
+  const floorGeo = useMemo(
+    () =>
+      new THREE.RingGeometry(
+        WALL_RADIUS - FLOOR_DEPTH,
+        WALL_RADIUS,
+        FLOOR_SEGMENTS
+      ),
     []
   );
-  const printPlaneGeo = useMemo(() => new THREE.PlaneGeometry(PRINT_WIDTH, PRINT_HEIGHT), []);
-  const underlineGeo = useMemo(() => new THREE.BoxGeometry(FRAME_OUTER_WIDTH, 0.012, 0.008), []);
-  const focusRingGeo = useMemo(() => createFocusRingGeometry(), []);
+  const ceilingGeo = useMemo(
+    () => new THREE.CircleGeometry(WALL_RADIUS, FLOOR_SEGMENTS),
+    []
+  );
+  // 7 cm skirting below the origin, meeting the lowered floor plane.
+  const skirtingGeo = useMemo(
+    () => createCurvedWallBandGeometry(FLOOR_Y, 0, WALL_TRIM_INSET),
+    []
+  );
+  // A 1.3 cm (about 4 px at the focused standoff) #C4BCAC line centred on
+  // y = 0, capping the skirting so the wall has a hard edge to sit on instead
+  // of a gradient into the floor.
+  const floorLineGeo = useMemo(
+    () =>
+      createCurvedWallBandGeometry(
+        -FLOOR_LINE_HEIGHT * 0.5,
+        FLOOR_LINE_HEIGHT * 0.5,
+        FLOOR_LINE_INSET
+      ),
+    []
+  );
+  const pictureRailGeo = useMemo(
+    () =>
+      createCurvedWallBandGeometry(
+        PICTURE_RAIL_Y,
+        PICTURE_RAIL_Y + PICTURE_RAIL_HEIGHT,
+        WALL_TRIM_INSET
+      ),
+    []
+  );
 
   const wallGrain = useMemo(
-    () => createPlasterGrainTextures(tokens.surface, tokens.surface2),
-    [tokens.surface, tokens.surface2]
+    () => createPlasterGrainTextures(tokens.galleryWall, tokens.galleryWallAccent),
+    [tokens.galleryWall, tokens.galleryWallAccent]
   );
-  const floorGrain = useMemo(() => {
-    const tex = createPlasterGrainTextures(tokens.ground, tokens.surface);
-    tex.colorMap.repeat.set(8, 8);
-    tex.bumpMap.repeat.set(8, 8);
-    return tex;
-  }, [tokens.ground, tokens.surface]);
-  const floorPoolTex = useMemo(() => createFloorPoolTexture(tokens.warmSpot), [tokens.warmSpot]);
-
-  useEffect(() => {
-    const mesh = poolMeshRef.current;
-    if (!mesh) return;
-    const dummy = new THREE.Object3D();
-    printSpecs.forEach((spec, idx) => {
-      dummy.position.set(spec.floorPoolPos[0], spec.floorPoolPos[1], spec.floorPoolPos[2]);
-      dummy.rotation.set(-Math.PI / 2, 0, -spec.angleRad);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(idx, dummy.matrix);
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-  }, [printSpecs]);
+  const contactShadowTexture = useMemo(
+    () =>
+      createContactShadowTexture(tokens.galleryContactShadow, CONTACT_SHADOW_ALPHA),
+    [tokens.galleryContactShadow]
+  );
+  // Very slight darker wash at the inner (camera-side) edge of the floor band,
+  // lifting to the base floor tone as it meets the wall.
+  const floorWashTexture = useMemo(
+    () =>
+      createFloorGradientTexture(
+        tokens.galleryFloorCenter,
+        tokens.galleryFloor,
+        tokens.galleryFloor
+      ),
+    [tokens.galleryFloorCenter, tokens.galleryFloor]
+  );
 
   useEffect(() => {
     return () => {
       wallGeo.dispose();
       floorGeo.dispose();
-      poolPlaneGeo.dispose();
-      frameBoxGeo.dispose();
-      printPlaneGeo.dispose();
-      underlineGeo.dispose();
-      focusRingGeo.dispose();
+      ceilingGeo.dispose();
+      skirtingGeo.dispose();
+      floorLineGeo.dispose();
+      pictureRailGeo.dispose();
       wallGrain.colorMap.dispose();
       wallGrain.bumpMap.dispose();
-      floorGrain.colorMap.dispose();
-      floorGrain.bumpMap.dispose();
-      floorPoolTex.dispose();
+      contactShadowTexture.dispose();
+      floorWashTexture.dispose();
     };
   }, [
     wallGeo,
     floorGeo,
-    poolPlaneGeo,
-    frameBoxGeo,
-    printPlaneGeo,
-    underlineGeo,
-    focusRingGeo,
+    ceilingGeo,
+    skirtingGeo,
+    floorLineGeo,
+    pictureRailGeo,
     wallGrain,
-    floorGrain,
-    floorPoolTex,
+    contactShadowTexture,
+    floorWashTexture,
   ]);
 
-  // Snap still frame cleanly whenever targetS or focus state changes under still/reduced-motion
+  // Report a draw-call count after the renderer has produced at least one frame,
+  // including the frameloop="never" reduced-motion path.
+  useEffect(() => {
+    let raf = 0;
+    let attempts = 0;
+    const report = () => {
+      const calls = gl.info.render.calls;
+      if (calls > 0 || attempts >= 12) {
+        if (!reportedDrawCallsRef.current) {
+          reportedDrawCallsRef.current = true;
+          onDrawCalls(calls);
+        }
+        return;
+      }
+      attempts += 1;
+      raf = window.requestAnimationFrame(report);
+    };
+    raf = window.requestAnimationFrame(report);
+    return () => window.cancelAnimationFrame(raf);
+  }, [gl, onDrawCalls]);
+
   useEffect(() => {
     if (!isStill) return;
     currentSRef.current = targetSRef.current;
-    computeGalleryCameraPose(currentSRef.current, scratch.camPos, scratch.lookAt);
+    computeGalleryCameraPose(
+      currentSRef.current,
+      scratch.camPos,
+      scratch.lookAt,
+      rooms.length,
+      cameraStandoff
+    );
+    // Square-on assertion: the camera lives directly under the scene, no
+    // rotated group, and its up axis stays world up (0, 1, 0).
+    camera.up.set(0, 1, 0);
     camera.position.copy(scratch.camPos);
     camera.lookAt(scratch.lookAt);
     camera.updateMatrixWorld();
+    reportPrintBottom();
     const rafId = window.requestAnimationFrame(() => {
       advance(performance.now());
     });
@@ -390,6 +670,9 @@ function GalleryWorld({
     scratch,
     currentSRef,
     targetSRef,
+    rooms.length,
+    cameraStandoff,
+    reportPrintBottom,
   ]);
 
   const handleFontsRedraw = useCallback(() => {
@@ -409,95 +692,135 @@ function GalleryWorld({
   useFrame((state, delta) => {
     const target = targetSRef.current;
     const current = currentSRef.current;
-    const diff = Math.abs(target - current);
-
-    if (initializedRef.current && diff < IDLE_EPSILON && !isDraggingRef.current) {
-      if (!reportedDrawCallsRef.current) {
-        reportedDrawCallsRef.current = true;
-        onDrawCalls(gl.info.render.calls);
-      }
-      return;
-    }
+    const targetIdx = getActiveChapterIndexFromS(target, rooms.length);
+    const dt = Math.min(delta, 0.1);
+    const alpha = 1 - Math.exp(-DAMPING_RATE * dt);
 
     if (!initializedRef.current || reducedMotion || isStill) {
       currentSRef.current = target;
       initializedRef.current = true;
       onFirstFrame();
     } else {
-      const dt = Math.min(delta, 0.1);
-      const alpha = 1 - Math.exp(-DAMPING_RATE * dt);
       const nextS = THREE.MathUtils.lerp(current, target, alpha);
       currentSRef.current =
         Math.abs(target - nextS) < IDLE_EPSILON && !isDraggingRef.current ? target : nextS;
     }
 
-    computeGalleryCameraPose(currentSRef.current, scratch.camPos, scratch.lookAt);
+    // Normal framing: s is already damped with the same alpha each frame, so
+    // feeding it through the two neighbouring print normals gives a smooth
+    // handoff with no separate yaw spring and no oblique view at a stop.
+    computeGalleryCameraPose(
+      currentSRef.current,
+      scratch.camPos,
+      scratch.lookAt,
+      rooms.length,
+      cameraStandoff
+    );
+    // Square-on assertion: up is world up, the camera has no rotated ancestor,
+    // and lookAt therefore cannot introduce roll into the print's edges.
+    state.camera.up.set(0, 1, 0);
     state.camera.position.copy(scratch.camPos);
     state.camera.lookAt(scratch.lookAt);
     state.camera.updateMatrixWorld();
+    reportPrintBottom();
 
-    const nextIdx = getActiveChapterIndexFromS(currentSRef.current, rooms.length);
+    const nextIdx = targetIdx;
     if (nextIdx !== lastActiveIndexRef.current) {
       lastActiveIndexRef.current = nextIdx;
       onActiveIndexChange(nextIdx);
     }
 
-    if (!reportedDrawCallsRef.current) {
+    if (!reportedDrawCallsRef.current && gl.info.render.calls > 0) {
       reportedDrawCallsRef.current = true;
       onDrawCalls(gl.info.render.calls);
     }
+
+    // Expose projected centres so the screenshot harness can assert the
+    // active print is centred and its neighbours sit inside the frame.
+    const framingPrints = printSpecs.map((spec) => {
+      scratch.printPoint
+        .set(spec.framePos[0], spec.framePos[1], spec.framePos[2])
+        .project(state.camera);
+      const x = (scratch.printPoint.x + 1) * 0.5;
+      const y = (1 - scratch.printPoint.y) * 0.5;
+      return {
+        index: spec.index,
+        x: Number(x.toFixed(3)),
+        y: Number(y.toFixed(3)),
+        visible: x >= 0 && x <= 1 && y >= 0 && y <= 1,
+      };
+    });
+    window.__galleryFraming = {
+      activeIndex: nextIdx,
+      drawCalls: gl.info.render.calls,
+      prints: framingPrints,
+    };
   });
 
   return (
     <>
-      <ambientLight color={tokens.ink} intensity={0.15} />
+      {/* Daylight: one broad ambient fill, one camera-side key, one soft sky bounce. */}
+      <ambientLight color={tokens.gallerySky} intensity={0.9} />
       <directionalLight
-        position={[0, 2.4, 3.8]}
-        color={tokens.coolFill}
-        intensity={0.42}
+        position={[0, 3.6, 2.4]}
+        color={tokens.gallerySky}
+        intensity={0.6}
         castShadow={false}
       />
+      <hemisphereLight
+        color={tokens.gallerySky}
+        groundColor={tokens.galleryBounce}
+        intensity={0.35}
+      />
 
-      {/* Curved dark plaster wall: R=7m, 150 deg, 3.2m tall */}
+      {/* Warm off-white plaster: R = 6 m, 160 deg, 3.4 m tall. */}
       <mesh geometry={wallGeo}>
         <meshStandardMaterial
           map={wallGrain.colorMap}
           bumpMap={wallGrain.bumpMap}
-          bumpScale={0.012}
-          roughness={0.9}
+          bumpScale={0.007}
+          roughness={0.95}
           metalness={0}
+          vertexColors
         />
       </mesh>
 
-      {/* Darker plaster floor */}
-      <mesh geometry={floorGeo} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]}>
+      {/* Trim: 6 cm skirting, its 3 px floor line, and a picture-rail hairline. */}
+      <mesh geometry={skirtingGeo}>
+        <meshStandardMaterial color={tokens.gallerySkirting} roughness={0.9} metalness={0} />
+      </mesh>
+      <mesh geometry={floorLineGeo}>
+        <meshStandardMaterial color={tokens.galleryFloorLine} roughness={0.85} metalness={0} />
+      </mesh>
+      <mesh geometry={pictureRailGeo}>
         <meshStandardMaterial
-          map={floorGrain.colorMap}
-          bumpMap={floorGrain.bumpMap}
-          bumpScale={0.008}
-          roughness={0.9}
+          color={tokens.galleryPictureRail}
+          roughness={0.85}
           metalness={0}
         />
       </mesh>
 
-      {/* Soft warm light pool on floor under each framed print (1 instanced draw call) */}
-      <instancedMesh ref={poolMeshRef} args={[poolPlaneGeo, undefined, printSpecs.length]}>
-        <meshBasicMaterial
-          map={floorPoolTex}
-          transparent
-          opacity={0.75}
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
+      {/* Matte floor band from the wall inward 3 m, meeting the 7 cm skirting at
+          y = -0.07. The radial map gives a very slight darker wash on the
+          camera-side edge so the ground plane reads against the wall. */}
+      <mesh geometry={floorGeo} rotation={[-Math.PI / 2, 0, 0]} position={[0, FLOOR_Y, 0]}>
+        <meshStandardMaterial
+          map={floorWashTexture}
+          roughness={0.95}
+          metalness={0}
         />
-      </instancedMesh>
+      </mesh>
+      <mesh
+        geometry={ceilingGeo}
+        rotation={[Math.PI / 2, 0, 0]}
+        position={[0, WALL_HEIGHT, 0]}
+      >
+        <meshBasicMaterial color={tokens.galleryCeiling} />
+      </mesh>
 
-      {/* Seven framed chapter prints */}
       {rooms.map((room, idx) => {
         const spec = printSpecs[idx];
         if (!spec) return null;
-        const isFocused = focusedPrintIndex === idx;
-        const showFocusRing = keyboardFocusVisible && activeIndex === idx;
-
         return (
           <GalleryPrint
             key={room.id}
@@ -506,12 +829,9 @@ function GalleryWorld({
             spec={spec}
             tokens={tokens}
             maxAnisotropy={maxAnisotropy}
-            isFocused={isFocused}
-            showFocusRing={showFocusRing}
-            frameBoxGeo={frameBoxGeo}
-            printPlaneGeo={printPlaneGeo}
-            underlineGeo={underlineGeo}
-            focusRingGeo={focusRingGeo}
+            contactShadowTexture={contactShadowTexture}
+            isFocused={activeIndex === idx}
+            showFocusRing={keyboardFocusVisible && activeIndex === idx}
             onFontsRedraw={handleFontsRedraw}
             onClickPrint={handlePrintMeshClick}
             onHoverChange={onHoverPrintChange}
@@ -538,6 +858,7 @@ export interface GalleryWallSceneProps {
   onMotionInput: () => void;
   onPrintClick: (index: number) => void;
   onPointerInteract: () => void;
+  onPrintBottomChange: (bottomCssPx: number) => void;
   onFirstFrame: () => void;
   onDrawCalls: (calls: number) => void;
   onError: () => void;
@@ -559,6 +880,7 @@ export default function GalleryWallScene({
   onMotionInput,
   onPrintClick,
   onPointerInteract,
+  onPrintBottomChange,
   onFirstFrame,
   onDrawCalls,
   onError,
@@ -571,16 +893,20 @@ export default function GalleryWallScene({
   const [isHoveringPrint, setIsHoveringPrint] = useState(false);
 
   const tokens = useMemo(() => resolveGalleryTokens(), []);
+  // Same normal line at every size; portrait only moves farther back so the
+  // widest frame still fits the narrow hFOV.
+  const cameraStandoff = isMobile ? CAMERA_PORTRAIT_STANDOFF : CAMERA_STANDOFF;
 
-  // Initial camera pose at s = 0
   const initialCam = useMemo(() => {
     const pos = new THREE.Vector3();
     const look = new THREE.Vector3();
-    computeGalleryCameraPose(0, pos, look);
-    return { pos: [pos.x, pos.y, pos.z] as [number, number, number] };
-  }, []);
+    computeGalleryCameraPose(0, pos, look, rooms.length, cameraStandoff);
+    return {
+      position: [pos.x, pos.y, pos.z] as [number, number, number],
+    };
+  }, [rooms.length, cameraStandoff]);
 
-  // Wheel over canvas advances targetS without scrolling the page
+  // Wheel over the wall advances the walk without scrolling the page.
   useEffect(() => {
     const el = wrapperRef.current;
     if (!el) return;
@@ -591,14 +917,27 @@ export default function GalleryWallScene({
       e.stopPropagation();
       onPointerInteract();
       onMotionInput();
-      targetSRef.current = clampS(targetSRef.current + e.deltaY * WHEEL_SENSITIVITY);
+      const next = clampS(targetSRef.current + e.deltaY * WHEEL_SENSITIVITY, rooms.length);
+      targetSRef.current = next;
+      if (isStill) {
+        currentSRef.current = next;
+        onActiveIndexChange(getActiveChapterIndexFromS(next, rooms.length));
+      }
     };
 
     el.addEventListener('wheel', handleWheel, { passive: false });
     return () => el.removeEventListener('wheel', handleWheel);
-  }, [onMotionInput, onPointerInteract, targetSRef]);
+  }, [
+    onMotionInput,
+    onPointerInteract,
+    onActiveIndexChange,
+    isStill,
+    rooms.length,
+    targetSRef,
+    currentSRef,
+  ]);
 
-  // Global drag tracking while pointer is down
+  // Global drag tracking while the pointer is down.
   useEffect(() => {
     const handleWindowPointerMove = (e: PointerEvent) => {
       if (!isDraggingRef.current) return;
@@ -608,7 +947,12 @@ export default function GalleryWallScene({
       if (dragDistanceRef.current >= DRAG_CLICK_THRESHOLD_PX) {
         onMotionInput();
       }
-      targetSRef.current = clampS(targetSRef.current + dx * DRAG_SENSITIVITY);
+      const next = clampS(targetSRef.current + dx * DRAG_SENSITIVITY, rooms.length);
+      targetSRef.current = next;
+      if (isStill) {
+        currentSRef.current = next;
+        onActiveIndexChange(getActiveChapterIndexFromS(next, rooms.length));
+      }
     };
 
     const handleWindowPointerUp = () => {
@@ -625,7 +969,14 @@ export default function GalleryWallScene({
       window.removeEventListener('pointerup', handleWindowPointerUp);
       window.removeEventListener('pointercancel', handleWindowPointerUp);
     };
-  }, [onMotionInput, targetSRef]);
+  }, [
+    onMotionInput,
+    onActiveIndexChange,
+    isStill,
+    rooms.length,
+    targetSRef,
+    currentSRef,
+  ]);
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
@@ -650,24 +1001,49 @@ export default function GalleryWallScene({
       ref={wrapperRef}
       onPointerDown={handlePointerDown}
       style={{ touchAction: 'none' }}
-      className={`h-full w-full select-none ${cursorClass}`}
+      className={`relative h-full w-full select-none ${cursorClass}`}
     >
       <Canvas
         dpr={isHighTier ? [1, 1.75] : [1, 1.25]}
         frameloop={paused || isStill ? 'never' : 'always'}
         shadows={false}
         camera={{
-          position: initialCam.pos,
-          fov: isMobile ? 64 : 54,
+          position: initialCam.position,
+          fov: CAMERA_FOV,
           near: 0.1,
-          far: 32,
+          far: 40,
         }}
-        onCreated={({ gl, scene }) => {
-          const groundColor = new THREE.Color().setStyle(tokens.ground);
-          gl.setClearColor(groundColor, 1);
+        onCreated={({ gl, scene, camera }) => {
+          // --gallery-wall resolves to #EDE9E1: any gap past the plaster reads
+          // as wall, never as a dark clear or page background.
+          const wallColor = new THREE.Color().setStyle(tokens.galleryWall);
+          gl.setClearColor(wallColor, 1);
+          scene.background = wallColor;
+
+          // Square-on assertion: the camera is the R3F default camera, not a
+          // child of any rotated group, and its up axis stays (0, 1, 0). If an
+          // ancestor ever carries a rotation, clear it so lookAt cannot roll.
+          camera.up.set(0, 1, 0);
+          for (let node = camera.parent; node; node = node.parent) {
+            if (
+              node.rotation.x !== 0 ||
+              node.rotation.y !== 0 ||
+              node.rotation.z !== 0
+            ) {
+              node.rotation.set(0, 0, 0);
+              node.updateMatrixWorld(true);
+            }
+          }
+
+          const pos = new THREE.Vector3();
+          const look = new THREE.Vector3();
+          computeGalleryCameraPose(0, pos, look, rooms.length, cameraStandoff);
+          camera.position.copy(pos);
+          camera.lookAt(look);
+          camera.updateMatrixWorld();
+
           gl.domElement.setAttribute('aria-hidden', 'true');
           gl.domElement.tabIndex = -1;
-          scene.fog = new THREE.FogExp2(tokens.ground, 0.068);
           gl.domElement.addEventListener(
             'webglcontextlost',
             (e) => {
@@ -682,12 +1058,13 @@ export default function GalleryWallScene({
           alpha: false,
           powerPreference: 'high-performance',
           toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.12,
+          toneMappingExposure: 1.18,
         }}
       >
         <GalleryWorld
           rooms={rooms}
           tokens={tokens}
+          cameraStandoff={cameraStandoff}
           targetSRef={targetSRef}
           currentSRef={currentSRef}
           isDraggingRef={isDraggingRef}
@@ -700,6 +1077,7 @@ export default function GalleryWallScene({
           onActiveIndexChange={onActiveIndexChange}
           onPrintClick={onPrintClick}
           onHoverPrintChange={setIsHoveringPrint}
+          onPrintBottomChange={onPrintBottomChange}
           onFirstFrame={onFirstFrame}
           onDrawCalls={onDrawCalls}
         />

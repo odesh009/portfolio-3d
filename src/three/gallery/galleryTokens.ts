@@ -1,33 +1,39 @@
 import * as THREE from 'three';
 
 export interface GalleryTokens {
-  ground: string;
-  surface: string;
-  surface2: string;
-  ink: string;
-  ink70: string;
-  ink50: string;
-  line: string;
-  lineStrong: string;
+  /** Daylight room surfaces */
+  galleryWall: string;
+  galleryFloor: string;
+  galleryCard: string;
+  galleryFrame: string;
+  galleryFrameFocus: string;
+  galleryInk: string;
+  galleryInk70: string;
+  galleryInk50: string;
+  galleryLine: string;
+  galleryFloorCenter: string;
+  galleryFloorEdge: string;
+  galleryWallAccent: string;
+  gallerySkirting: string;
+  galleryFloorLine: string;
+  galleryPictureRail: string;
+  galleryCeiling: string;
+  galleryContactShadow: string;
+  galleryVeil: string;
+
+  /** Lighting */
+  gallerySky: string;
+  galleryBounce: string;
+
+  /** Poster ink and the five rotating paint blocks */
+  posterCream: string;
+  posterPalette: string[];
+
+  /** Shared accents and fonts */
   copper: string;
-  copperBright: string;
-  copperInk: string;
-  paper: string;
-  posterPaper: string;
-  paperInk: string;
-  paperInk70: string;
-  paperInk50: string;
-  paperLine: string;
-  paperLineStrong: string;
-  warmSpot: string;
-  coolFill: string;
-  sansFont: string;
   monoFont: string;
   serifFont: string;
 }
-
-// Derived cream paper tone (~2% warmer/deeper than --paper)
-const DERIVED_POSTER_PAPER = '#EDEAE3';
 
 function readCssToken(name: string): string {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
@@ -38,9 +44,9 @@ function readCssToken(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
-function resolveColorToken(name: string, fallbackRgb: string): string {
+function resolveColorToken(name: string, fallbackHex: string): string {
   const val = readCssToken(name);
-  return val || fallbackRgb;
+  return val || fallbackHex;
 }
 
 function mixColors(colorA: string, colorB: string, t: number): string {
@@ -50,78 +56,68 @@ function mixColors(colorA: string, colorB: string, t: number): string {
   return `#${a.getHexString()}`;
 }
 
-function scaleColorBrightness(hexOrCss: string, factor: number): string {
-  const c = new THREE.Color().setStyle(hexOrCss);
-  c.multiplyScalar(factor);
-  c.r = Math.min(1, c.r);
-  c.g = Math.min(1, c.g);
-  c.b = Math.min(1, c.b);
-  return `#${c.getHexString()}`;
-}
-
 /**
- * Resolves gallery scene colors and font families from CSS design tokens (`src/styles/tokens.css`).
- * Derives the poster cream paper tone (#EDEAE3-adjacent), lighting tints, and +8% focused copper.
+ * Resolves the daylight gallery palette from CSS design tokens. Poster paints
+ * use deeper gallery pigments of the site's copper/blue/green signals plus two
+ * warm neutrals, so cream serif type keeps its edge under the bright lights.
  */
 export function resolveGalleryTokens(): GalleryTokens {
-  const ground = resolveColorToken('--ground', 'rgb(11, 12, 14)');
-  const surface = resolveColorToken('--surface', 'rgb(18, 20, 23)');
-  const surface2 = resolveColorToken('--surface-2', 'rgb(23, 26, 30)');
-  const ink = resolveColorToken('--ink', 'rgb(236, 237, 239)');
-  const ink70 = resolveColorToken('--ink-70', 'rgb(168, 172, 179)');
-  const ink50 = resolveColorToken('--ink-50', 'rgb(125, 130, 139)');
-  const line = resolveColorToken('--line', 'rgb(35, 38, 43)');
-  const lineStrong = resolveColorToken('--line-strong', 'rgb(51, 56, 64)');
-  const copper = resolveColorToken('--copper', 'rgb(201, 122, 70)');
-  const copperInk = resolveColorToken('--copper-ink', 'rgb(138, 74, 36)');
-  const blue = resolveColorToken('--blue', 'rgb(107, 140, 255)');
-  const paper = resolveColorToken('--paper', 'rgb(242, 239, 233)');
-  const paperInk = resolveColorToken('--paper-ink', 'rgb(11, 12, 14)');
-  const paperInk70 = resolveColorToken('--paper-ink-70', 'rgb(62, 67, 75)');
-  const paperInk50 = resolveColorToken('--paper-ink-50', 'rgb(91, 96, 105)');
-  const paperLine = resolveColorToken('--paper-line', 'rgb(213, 208, 197)');
-  const paperLineStrong = resolveColorToken('--paper-line-strong', 'rgb(181, 174, 160)');
+  const galleryWall = resolveColorToken('--gallery-wall', '#EDE9E1');
+  const galleryFloor = resolveColorToken('--gallery-floor', '#E2DDD2');
+  const gallerySkirting = resolveColorToken('--gallery-skirting', '#D6CFC1');
+  const galleryFloorLine = resolveColorToken('--gallery-floor-line', '#C4BCAC');
+  const galleryPictureRail = resolveColorToken('--gallery-picture-rail', '#D8D1C4');
+  const galleryCeiling = resolveColorToken('--gallery-ceiling', '#EFEBE4');
+  const galleryContactShadow = resolveColorToken('--gallery-contact-shadow', '#A79E8E');
+  const galleryCard = resolveColorToken('--gallery-card', '#F6F2EA');
+  const galleryFrame = resolveColorToken('--gallery-frame', '#A98A66');
+  const galleryInk = resolveColorToken('--gallery-ink', '#1A1A18');
+  const galleryInk70 = resolveColorToken('--gallery-ink-70', '#4C4842');
+  const galleryInk50 = resolveColorToken('--gallery-ink-50', '#7A746A');
+  const galleryLine = resolveColorToken('--gallery-line', '#D8D1C4');
+  const galleryVeil = resolveColorToken('--gallery-veil', 'rgba(246, 242, 234, 0.68)');
+  const gallerySky = resolveColorToken('--gallery-sky', '#FFF7EC');
+  const galleryBounce = resolveColorToken('--gallery-bounce', '#CBD3CC');
+  const copper = resolveColorToken('--copper', '#C97A46');
+  const posterCream = resolveColorToken('--gallery-poster-cream', '#F8F2E6');
 
-  // Derive #EDEAE3-adjacent paper tone by stepping 16% from --paper toward --paper-line
-  const posterPaper = readCssToken('--paper')
-    ? mixColors(paper, paperLine, 0.16)
-    : DERIVED_POSTER_PAPER;
+  const posterCopper = resolveColorToken('--gallery-poster-copper', '#B2603A');
+  const posterBlue = resolveColorToken('--gallery-poster-blue', '#465B9E');
+  const posterGreen = resolveColorToken('--gallery-poster-green', '#2F6249');
+  const posterSand = resolveColorToken('--gallery-poster-sand', '#B18A63');
+  const posterClay = resolveColorToken('--gallery-poster-clay', '#8B6852');
 
-  // Frame brightens 8% when focused
-  const copperBright = scaleColorBrightness(copper, 1.08);
-
-  // Warm halogen gallery spot and faint cool fill derived strictly from palette tokens
-  const warmSpot = mixColors(paper, copper, 0.22);
-  const coolFill = mixColors(ink, blue, 0.28);
-
-  const sansVar = readCssToken('--font-geist-sans');
   const monoVar = readCssToken('--font-geist-mono');
   const serifVar = readCssToken('--font-instrument-serif');
 
   return {
-    ground,
-    surface,
-    surface2,
-    ink,
-    ink70,
-    ink50,
-    line,
-    lineStrong,
+    galleryWall,
+    galleryFloor,
+    galleryCard,
+    galleryFrame,
+    // A whisper of lift marks the focused print without washing the oak out.
+    galleryFrameFocus: mixColors(galleryFrame, posterCream, 0.12),
+    galleryInk,
+    galleryInk70,
+    galleryInk50,
+    galleryLine,
+    galleryFloorCenter: mixColors(galleryFloor, galleryInk, 0.045),
+    galleryFloorEdge: mixColors(galleryFloor, galleryCard, 0.55),
+    galleryWallAccent: mixColors(galleryWall, galleryInk70, 0.035),
+    gallerySkirting,
+    galleryFloorLine,
+    galleryPictureRail,
+    galleryCeiling,
+    galleryContactShadow,
+    galleryVeil,
+
+    gallerySky,
+    galleryBounce,
+
+    posterCream,
+    posterPalette: [posterCopper, posterBlue, posterGreen, posterSand, posterClay],
+
     copper,
-    copperBright,
-    copperInk,
-    paper,
-    posterPaper,
-    paperInk,
-    paperInk70,
-    paperInk50,
-    paperLine,
-    paperLineStrong,
-    warmSpot,
-    coolFill,
-    sansFont: sansVar
-      ? `${sansVar}, ui-sans-serif, system-ui, sans-serif`
-      : 'ui-sans-serif, system-ui, sans-serif',
     monoFont: monoVar
       ? `${monoVar}, ui-monospace, monospace`
       : 'ui-monospace, monospace',
