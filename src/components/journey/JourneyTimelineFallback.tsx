@@ -3,6 +3,7 @@ import { JourneyContent, ROOM_ACCENT_HEX } from '@/lib/journeyContent';
 
 interface JourneyTimelineFallbackProps {
   content: JourneyContent;
+  mode?: 'wall' | 'corridor';
 }
 
 function StageGlyph({ id }: { id: string }) {
@@ -75,8 +76,11 @@ function StageGlyph({ id }: { id: string }) {
   }
 }
 
-export function JourneyTimelineFallback({ content }: JourneyTimelineFallbackProps) {
+export function JourneyTimelineFallback({ content, mode = 'wall' }: JourneyTimelineFallbackProps) {
   const { meta, rooms } = content;
+  const isCorridor = mode === 'corridor';
+  const chapterLabel = isCorridor ? 'ROOM' : 'CHAPTER';
+  const contextLabel = isCorridor ? 'IN THIS ROOM' : 'ON THE WALL';
 
   return (
     <section
@@ -90,7 +94,7 @@ export function JourneyTimelineFallback({ content }: JourneyTimelineFallbackProp
               THE JOURNEY
             </p>
             <span className="dossier-mono-label text-[var(--ink-50)]">
-              {rooms.length} ROOMS
+              {rooms.length} {isCorridor ? 'ROOMS' : 'CHAPTERS'}
             </span>
           </div>
           <h1 className="dossier-display mt-3 text-[42px] sm:text-[56px] leading-[1.04] font-medium text-[#ECEDEF]">
@@ -139,7 +143,7 @@ export function JourneyTimelineFallback({ content }: JourneyTimelineFallbackProp
                           className="dossier-mono-label"
                           style={{ color: accentColor }}
                         >
-                          ROOM {room.index} / {room.place.toUpperCase()}
+                          {chapterLabel} {room.index} / {room.place.toUpperCase()}
                         </span>
                         <span aria-hidden="true" className="text-[#333840] font-mono text-[11px]">
                           ·
@@ -159,7 +163,7 @@ export function JourneyTimelineFallback({ content }: JourneyTimelineFallbackProp
 
                       {room.guide && (
                         <p className="mt-2.5 border-l-2 border-[#C97A46] pl-3 font-serif italic text-[18px] leading-[1.32] text-[var(--ink-70)]">
-                          IN THIS ROOM — &quot;{room.guide}&quot;
+                          {contextLabel} — &quot;{room.guide}&quot;
                         </p>
                       )}
 
@@ -182,7 +186,7 @@ export function JourneyTimelineFallback({ content }: JourneyTimelineFallbackProp
                       </div>
 
                       <p className="mt-3 font-mono text-[11px] uppercase tracking-[0.12em] text-[var(--ink-50)]">
-                        IN THIS ROOM — {room.objects.join(' · ')}
+                        {contextLabel} — {room.objects.join(' · ')}
                       </p>
                     </div>
 
@@ -226,6 +230,17 @@ export function JourneyTimelineFallback({ content }: JourneyTimelineFallbackProp
               </span>
             </Link>
           </div>
+
+          {!isCorridor && (
+            <div className="mt-8 pt-4 border-t border-[var(--line)]">
+              <Link
+                href="/journey/v2"
+                className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--ink-50)] hover:text-[var(--copper)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
+              >
+                v2 — the room walk-through →
+              </Link>
+            </div>
+          )}
         </div>
       </div>
     </section>
