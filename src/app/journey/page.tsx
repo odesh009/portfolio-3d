@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function JourneyPage() {
   return (
-    <div className="relative min-h-[100dvh] bg-[var(--ground)]">
+    <div className="journey-surface relative min-h-[100dvh] bg-[var(--ground)]">
       <iframe
         src="/journey-corridor.html"
         title="The journey — 3D corridor"
