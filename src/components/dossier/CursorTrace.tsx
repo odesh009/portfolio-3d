@@ -24,7 +24,8 @@ interface TrailOptions {
 
 type StopTrail = () => void;
 
-const TRAIL_COLORS = ['#C97A46', '#6B8CFF', '#43D98B', '#C97A46'] as const;
+// One theme colour; the rotation lookup below stays in place harmlessly.
+const TRAIL_COLORS = ['#C97A46'] as const;
 const PATH_LIFE_MS = 480;
 const MAX_DPR = 2;
 
@@ -176,7 +177,7 @@ export function CursorTrace() {
       return stop;
     };
 
-    return pcTrail(style, { size: 0.7, amount: 0.4 });
+    return pcTrail(style, { size: 0.35, amount: 0.4 });
   }, []);
 
   return (
