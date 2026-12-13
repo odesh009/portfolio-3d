@@ -279,7 +279,10 @@ export function CredentialsSection({ credentials }: CredentialsSectionProps) {
       </div>
 
       {isOpen && (
-        <div className="fixed inset-0 z-[70] flex justify-end">
+        <div
+          data-cursor-trace="off"
+          className="fixed inset-0 z-[70] flex justify-end"
+        >
           {/* Backdrop */}
           <div
             aria-hidden="true"
