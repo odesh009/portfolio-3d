@@ -3,42 +3,46 @@ import type { Vector3 } from 'three';
 /**
  * Two-wall daylight corridor for /journey.
  *
- * The room is 34 m long, 6.2 m wide and 3.4 m tall. Its centreline bows very
- * gently to the right, x = 0.9 sin(z / 26); each wall sits 3.1 m out along the
- * local normal. The bow peaks at 0.9 m and starts at a slope of 0.0346 at
- * z = 0, so it reads as architecture rather than a snake. Seven chapter
- * posters alternate left/right at a 4.5 m station pitch, with one photograph
- * on the opposite wall at each of the first six stations.
+ * The room is 26 m long, 5.0 m wide and 3.4 m tall. It starts where the walk
+ * starts (z = 2.4) and ends 26 m later at z = 28.4. Its centreline bows very
+ * gently to the right, x = 0.85 sin(z / 17); each wall sits 2.5 m out along the
+ * local normal. The bow peaks at 0.85 m and starts at a slope of 0.05 at z = 0,
+ * so it reads as architecture rather than a snake. Seven chapter posters
+ * alternate left/right at a 3.6 m station pitch from z = 5 to z = 26.6, with a
+ * photograph on the opposite wall at every station.
  *
- * The walk parameter is metres along z, 0..32, from the camera's z = 1.2 start
- * to z = 33.2. Everything below is pure math so the render loop can read it
+ * The walk parameter is metres along z, 0..25.2, from the camera's z = 2.4 start
+ * to z = 27.6. Everything below is pure math so the render loop can read it
  * without allocating.
  */
 
-export const ROOM_LENGTH = 34;
-export const ROOM_WIDTH = 6.2;
+export const ROOM_LENGTH = 26;
+export const ROOM_Z_START = 2.4;
+export const ROOM_Z_END = ROOM_Z_START + ROOM_LENGTH;
+export const ROOM_WIDTH = 5.0;
 export const HALF_WIDTH = ROOM_WIDTH / 2;
 export const WALL_HEIGHT = 3.4;
 
-export const WALK_START_Z = 1.2;
-export const WALK_MAX = 32;
+export const WALK_START_Z = ROOM_Z_START;
+export const WALK_MAX = ROOM_LENGTH - 0.8;
 export const CAMERA_Y = 1.55;
 export const CAMERA_FOV = 40;
-/** Portrait canvases need a wider vertical fov to fit a 1.15 m print at 2.6 m. */
+/** Portrait canvases need a wider vertical fov to fit a 1.95 m print at 2.8 m. */
 export const CAMERA_PORTRAIT_FOV = 56;
-export const YAW_DEG = 12;
+export const YAW_DEG = 10;
 export const YAW_RAD = (YAW_DEG * Math.PI) / 180;
 export const CAMERA_LOOK_AHEAD = 4.5;
 
-/** Click framing: square-on, 2.6 m out from the print's wall plane. */
-export const FOCUS_STANDOFF = 2.6;
+/** Click framing: square-on, 2.8 m out from the print's wall plane. */
+export const FOCUS_STANDOFF = 2.8;
 
-export const POSTER_Z = [6, 10.5, 15, 19.5, 24, 28, 31.5] as const;
+export const POSTER_PITCH = 3.6;
+export const POSTER_Z = [5, 8.6, 12.2, 15.8, 19.4, 23, 26.6] as const;
 /** Walking direction is +z; -1 is the wall on the left, +1 the wall on the right. */
 export const POSTER_SIDES = [-1, 1, -1, 1, -1, 1, -1] as const;
-export const POSTER_WIDTH = 1.15;
-export const POSTER_HEIGHT = 1.5;
-export const POSTER_CENTER_Y = 1.6;
+export const POSTER_WIDTH = 1.5;
+export const POSTER_HEIGHT = 1.95;
+export const POSTER_CENTER_Y = 1.62;
 
 /** Prints hang flush on the plaster; this is their offset from the wall plane. */
 export const PRINT_OFFSET = 0.002;
@@ -86,17 +90,18 @@ export interface PhotoHangDefinition {
 }
 
 /**
- * Six photographs, chosen from content/photography.json, on the wall opposite
- * the chapter print at the same z. Width varies 0.9–1.3 m; the height always
- * follows the frame's own ratio so nothing is stretched.
+ * Seven photographs, chosen from content/photography.json, on the wall
+ * opposite each chapter print at the same z. Width varies 1.05–1.4 m; the
+ * height always follows the frame's own ratio so nothing is stretched.
  */
 export const PHOTO_HANGS: readonly PhotoHangDefinition[] = [
-  { frameId: 'eagle', z: 6, side: 1, width: 1.0 },
-  { frameId: 'beach', z: 10.5, side: -1, width: 1.3 },
-  { frameId: 'ants', z: 15, side: 1, width: 0.9 },
-  { frameId: 'snail', z: 19.5, side: -1, width: 0.95 },
-  { frameId: 'andharban', z: 24, side: 1, width: 1.1 },
-  { frameId: 'tikona', z: 28, side: -1, width: 1.0 },
+  { frameId: 'eagle', z: 5, side: 1, width: 1.05 },
+  { frameId: 'beach', z: 8.6, side: -1, width: 1.4 },
+  { frameId: 'ants', z: 12.2, side: 1, width: 1.05 },
+  { frameId: 'snail', z: 15.8, side: -1, width: 1.15 },
+  { frameId: 'andharban', z: 19.4, side: 1, width: 1.25 },
+  { frameId: 'tikona', z: 23, side: -1, width: 1.2 },
+  { frameId: 'insect', z: 26.6, side: 1, width: 1.1 },
 ];
 
 export interface CurveFrame {
@@ -147,15 +152,15 @@ export function clampWalk(walk: number): number {
 }
 
 /**
- * Gentle 0.9 m lateral bow across the room: 0.9 sin(z / 26). Slope at z = 0
- * is 0.9 / 26 = 0.0346.
+ * Gentle 0.85 m lateral bow across the room: 0.85 sin(z / 17). Slope at z = 0
+ * is 0.85 / 17 = 0.05.
  */
 export function curveX(z: number): number {
-  return 0.9 * Math.sin(z / 26);
+  return 0.85 * Math.sin(z / 17);
 }
 
 export function curveSlope(z: number): number {
-  return (0.9 / 26) * Math.cos(z / 26);
+  return (0.85 / 17) * Math.cos(z / 17);
 }
 
 /** Writes the local tangent/normal frame; pass `out` to stay allocation-free. */
@@ -195,7 +200,7 @@ export function getPrintWalkForIndex(index: number): number {
   return clampWalk(POSTER_Z[clamped] - WALK_START_Z);
 }
 
-/** Signed 12 deg yaw offset toward the wall holding the nearest chapter print. */
+/** Signed 10 deg yaw offset toward the wall holding the nearest chapter print. */
 export function getNearestChapterYaw(walk: number): number {
   const index = getActiveChapterIndexFromWalk(walk);
   return POSTER_SIDES[index] * YAW_RAD;
@@ -215,13 +220,13 @@ export function getWallTransform(z: number, side: -1 | 1): {
   rotationY: number;
 } {
   const segmentLength = ROOM_LENGTH / WALL_SEGMENTS;
-  const clampedZ = Math.min(ROOM_LENGTH, Math.max(0, z));
+  const clampedZ = Math.min(ROOM_Z_END, Math.max(ROOM_Z_START, z));
   const segment = Math.min(
     WALL_SEGMENTS - 1,
-    Math.floor(clampedZ / segmentLength)
+    Math.floor((clampedZ - ROOM_Z_START) / segmentLength)
   );
-  const z0 = segment * segmentLength;
-  const z1 = (segment + 1) * segmentLength;
+  const z0 = ROOM_Z_START + segment * segmentLength;
+  const z1 = ROOM_Z_START + (segment + 1) * segmentLength;
   const t = (clampedZ - z0) / (z1 - z0);
 
   const start = getCurveFrame(z0);
@@ -339,7 +344,7 @@ export function computeWalkCameraPose(
 }
 
 /**
- * Camera pose for a clicked / keyboard-selected chapter: 2.6 m out from the
+ * Camera pose for a clicked / keyboard-selected chapter: 2.8 m out from the
  * wall on the print's inward normal, at the print's centre height, looking
  * back at its centre. Square-on, zero allocations.
  */

@@ -37,6 +37,8 @@ import {
   PhotoHangSpec,
   PRINT_OFFSET,
   ROOM_LENGTH,
+  ROOM_Z_END,
+  ROOM_Z_START,
   SKIRTING_HEIGHT,
   TRIM_INSET,
   WALK_START_Z,
@@ -66,9 +68,9 @@ const WALL_EYE_HEX = '#FCFBF8';
 const WALL_EDGE_HEX = '#F1EFEA';
 const WALL_FAR_HEX = '#EDEAE4';
 
-/** One additive pool per hang, 1.5x the piece and 12% above its centre. */
-const GLOW_SCALE = 1.5;
-const GLOW_Y_OFFSET_RATIO = 0.12;
+/** One additive pool per hang, 1.25x the piece and 4% above its centre. */
+const GLOW_SCALE = 1.25;
+const GLOW_Y_OFFSET_RATIO = 0.04;
 /**
  * 3.5 mm off the wall: just in front of the plaster, 0.5 mm behind the print
  * plane, so the pool haloes the piece without washing the artwork itself.
@@ -91,7 +93,7 @@ function createCorridorWallGeometry(): THREE.BufferGeometry {
     const base = positions.length / 3;
 
     for (let i = 0; i <= WALL_SEGMENTS; i++) {
-      const z = (i / WALL_SEGMENTS) * ROOM_LENGTH;
+      const z = ROOM_Z_START + (i / WALL_SEGMENTS) * ROOM_LENGTH;
       getCurveFrame(z, frame);
       const wallX = frame.x + side * HALF_WIDTH * frame.nx;
       const wallZ = frame.z + side * HALF_WIDTH * frame.nz;
@@ -113,12 +115,12 @@ function createCorridorWallGeometry(): THREE.BufferGeometry {
     }
   }
 
-  // End caps, each a quad joining the two wall ends at z = 0 and z = 34.
-  const startFrame = getCurveFrame(0);
-  const endFrame = getCurveFrame(ROOM_LENGTH);
+  // End caps, each a quad joining the two wall ends at the room's two z limits.
+  const startFrame = getCurveFrame(ROOM_Z_START);
+  const endFrame = getCurveFrame(ROOM_Z_END);
   const capCorners = [
-    { z: 0, normalX: startFrame.tx, normalZ: startFrame.tz },
-    { z: ROOM_LENGTH, normalX: -endFrame.tx, normalZ: -endFrame.tz },
+    { z: ROOM_Z_START, normalX: startFrame.tx, normalZ: startFrame.tz },
+    { z: ROOM_Z_END, normalX: -endFrame.tx, normalZ: -endFrame.tz },
   ];
 
   for (const cap of capCorners) {
@@ -143,7 +145,7 @@ function createCorridorWallGeometry(): THREE.BufferGeometry {
     );
     // Sample the baked wash at the cap's station: near white at the entrance,
     // the deep far tone across the end wall.
-    const capU = cap.z === 0 ? 0 : 1;
+    const capU = cap.z === ROOM_Z_START ? 0 : 1;
     uvs.push(capU, 0, capU, 0, capU, 1, capU, 1);
     indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
@@ -166,7 +168,7 @@ function createCorridorStripGeometry(y: number, normalY: 1 | -1): THREE.BufferGe
   const frame = {} as CurveFrame;
 
   for (let i = 0; i <= WALL_SEGMENTS; i++) {
-    const z = (i / WALL_SEGMENTS) * ROOM_LENGTH;
+    const z = ROOM_Z_START + (i / WALL_SEGMENTS) * ROOM_LENGTH;
     getCurveFrame(z, frame);
     const leftX = frame.x - HALF_WIDTH * frame.nx;
     const leftZ = frame.z - HALF_WIDTH * frame.nz;
@@ -210,7 +212,7 @@ function createWallBandGeometry(
     const base = positions.length / 3;
 
     for (let i = 0; i <= WALL_SEGMENTS; i++) {
-      const z = (i / WALL_SEGMENTS) * ROOM_LENGTH;
+      const z = ROOM_Z_START + (i / WALL_SEGMENTS) * ROOM_LENGTH;
       getCurveFrame(z, frame);
       const inwardX = -side * frame.nx;
       const inwardZ = -side * frame.nz;
@@ -1241,9 +1243,13 @@ export default function GalleryWallScene({
           far: 80,
         }}
         onCreated={({ gl, scene, camera }) => {
-          const wallColor = new THREE.Color().setStyle(tokens.galleryWall);
-          gl.setClearColor(wallColor, 1);
-          scene.background = wallColor;
+          // White haze: the room dissolves past 20 m instead of stacking tiny
+          // prints to the end wall. The clear colour matches the fog so nothing
+          // beyond the far plane reads as geometry.
+          const hazeColor = new THREE.Color('#F7F4EF');
+          gl.setClearColor(hazeColor, 1);
+          scene.background = hazeColor;
+          scene.fog = new THREE.Fog('#F7F4EF', 9, 20);
 
           camera.up.set(0, 1, 0);
           camera.position.set(

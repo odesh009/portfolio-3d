@@ -14,7 +14,12 @@ import Link from 'next/link';
 import { JourneyContent, JourneyRoomAccent } from '@/lib/journeyContent';
 import { PhotographyFrame } from '@/lib/photographyContent';
 import { useDeviceTier } from '@/hooks/useDeviceTier';
-import { clampWalk, getPrintWalkForIndex, PHOTO_HANGS } from '@/three/gallery/galleryLayout';
+import {
+  clampWalk,
+  getPrintWalkForIndex,
+  PHOTO_HANGS,
+  POSTER_PITCH,
+} from '@/three/gallery/galleryLayout';
 import { GalleryStaticWall } from './GalleryStaticWall';
 
 const HUNG_PHOTO_IDS = new Set(PHOTO_HANGS.map((hang) => hang.frameId));
@@ -25,13 +30,16 @@ const GalleryWallScene = dynamic(() => import('@/three/gallery/GalleryWallScene'
 
 /**
  * Idle auto-walk: 1.2 s without a drag, wheel or key and targetWalk creeps
- * forward at 0.09 m/s, matching the reference's prompt drift. Any
- * pointer-down, wheel or keydown stamps lastInputAtRef through registerInput,
- * so the walk stops instantly and the timer restarts on the next input. An
- * open chapter card still suspends it; a focused print is not input.
+ * forward at 0.09 station units/s. One station unit is the 3.6 m poster pitch,
+ * so the camera moves ≈0.324 m/s and a piece passes the overlay title about
+ * every 11 s. Any pointer-down, wheel or keydown stamps lastInputAtRef through
+ * registerInput, so the walk stops instantly and the timer restarts on the
+ * next input. An open chapter card still suspends it; a focused print is not
+ * input and no longer gates the walk.
  */
 const AUTO_WALK_IDLE_MS = 1200;
-const AUTO_WALK_SPEED = 0.09;
+const AUTO_WALK_UNITS_PER_SECOND = 0.09;
+const AUTO_WALK_SPEED = AUTO_WALK_UNITS_PER_SECOND * POSTER_PITCH;
 
 interface ErrorBoundaryProps {
   onError: () => void;

@@ -674,8 +674,9 @@ export function createContactShadowTexture(
 
 /**
  * Soft white spotlight pool painted on the plaster behind each piece: white at
- * 28% alpha in the centre, falling to zero at the quad edge. Additive blending
- * lifts the already-white plaster into a halo without tinting it.
+ * 16% alpha in the centre, holding a gentle wash past the piece's edge, then
+ * falling to zero only at the quad edge. Additive blending lifts the
+ * already-white plaster into a halo without tinting it.
  */
 export function createSpotlightGlowTexture(): THREE.CanvasTexture {
   const size = 512;
@@ -689,9 +690,8 @@ export function createSpotlightGlowTexture(): THREE.CanvasTexture {
 
   const center = size * 0.5;
   const gradient = ctx.createRadialGradient(center, center, 0, center, center, center);
-  gradient.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
-  gradient.addColorStop(0.45, 'rgba(255, 255, 255, 0.19)');
-  gradient.addColorStop(0.72, 'rgba(255, 255, 255, 0.08)');
+  gradient.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
+  gradient.addColorStop(0.45, 'rgba(255, 255, 255, 0.09)');
   gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, size, size);
