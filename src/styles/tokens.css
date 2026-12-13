@@ -27,14 +27,15 @@
 
   /* Daylight gallery on /journey — warm plaster, oak, and paper */
   --gallery-wall: #EDE9E1;
-  --gallery-floor: #E2DDD2;
-  --gallery-skirting: #D6CFC1;
+  --gallery-floor: #E4E0D8;
+  --gallery-skirting: #D8D1C4;
   --gallery-floor-line: #C4BCAC;
   --gallery-picture-rail: #D8D1C4;
-  --gallery-ceiling: #EFEBE4;
+  --gallery-ceiling: #F1EDE6;
   --gallery-contact-shadow: #A79E8E;
   --gallery-card: #F6F2EA;
   --gallery-frame: #A98A66;
+  --gallery-photo-frame: #B9A489;
   --gallery-ink: #1A1A18;
   --gallery-ink-70: #4C4842;
   --gallery-ink-50: #7A746A;

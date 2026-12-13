@@ -28,8 +28,59 @@ interface CachedPosterEntry {
   tokens: GalleryTokens;
 }
 
+interface CachedCaptionEntry {
+  canvas: HTMLCanvasElement;
+  texture: THREE.CanvasTexture;
+  room: JourneyRoom;
+  width: number;
+  height: number;
+  tokens: GalleryTokens;
+}
+
 const posterTextureCache = new Map<string, CachedPosterEntry>();
+const captionTextureCache = new Map<string, CachedCaptionEntry>();
 let fontsRedrawScheduled = false;
+const fontRedrawCallbacks = new Set<() => void>();
+
+/**
+ * Redraws every cached canvas once when the display fonts have loaded, then
+ * tells the scene to advance a still frame. Only one promise is ever created.
+ */
+function scheduleFontRedraw(onFontsRedraw?: () => void): void {
+  if (
+    fontsRedrawScheduled ||
+    typeof document === 'undefined' ||
+    !document.fonts?.ready
+  ) {
+    return;
+  }
+  if (onFontsRedraw) fontRedrawCallbacks.add(onFontsRedraw);
+
+  fontsRedrawScheduled = true;
+  void document.fonts.ready.then(() => {
+    posterTextureCache.forEach((entry) => {
+      const blockColor = getPosterBlock(entry.tokens, entry.paletteIndex);
+      drawPosterToCanvas(
+        entry.canvas,
+        entry.room,
+        entry.total,
+        entry.width,
+        entry.height,
+        blockColor,
+        entry.tokens
+      );
+      entry.texture.needsUpdate = true;
+    });
+
+    captionTextureCache.forEach((entry) => {
+      drawCaptionToCanvas(entry.canvas, entry.room, entry.tokens);
+      entry.texture.needsUpdate = true;
+    });
+
+    fontRedrawCallbacks.forEach((callback) => callback());
+    fontRedrawCallbacks.clear();
+  });
+}
 
 function pseudoNoise(index: number): number {
   const n = Math.sin(index * 12.9898 + 78.233) * 43758.5453;
@@ -315,26 +366,94 @@ export function getCachedPosterTexture(
     tokens,
   });
 
-  if (!fontsRedrawScheduled && typeof document !== 'undefined' && document.fonts?.ready) {
-    fontsRedrawScheduled = true;
-    void document.fonts.ready.then(() => {
-      posterTextureCache.forEach((entry) => {
-        const blockColor = getPosterBlock(entry.tokens, entry.paletteIndex);
-        drawPosterToCanvas(
-          entry.canvas,
-          entry.room,
-          entry.total,
-          entry.width,
-          entry.height,
-          blockColor,
-          entry.tokens
-        );
-        entry.texture.needsUpdate = true;
-      });
-      onFontsRedraw?.();
-    });
-  }
+  scheduleFontRedraw(onFontsRedraw);
 
+  return texture;
+}
+
+/**
+ * A small cream gallery label under a chapter print: title, chapter index and
+ * year in mono. 512 px wide, with the type sized so the plate reads at roughly
+ * 9–10 pt from the 2.6 m focus standoff. Cached once per chapter.
+ */
+function drawCaptionToCanvas(
+  canvas: HTMLCanvasElement,
+  room: JourneyRoom,
+  tokens: GalleryTokens
+): void {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const w = canvas.width;
+  const h = canvas.height;
+  const inset = w * 0.045;
+
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = tokens.galleryCard;
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.globalAlpha = 0.55;
+  ctx.strokeStyle = tokens.galleryLine;
+  ctx.lineWidth = Math.max(1, w * 0.003);
+  ctx.strokeRect(inset * 0.5, inset * 0.5, w - inset, h - inset);
+
+  // A short copper tick, echoing the chapter strip on the site.
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = tokens.copper;
+  ctx.fillRect(inset, h * 0.18, w * 0.085, Math.max(1, w * 0.005));
+
+  ctx.globalAlpha = 1;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = tokens.galleryInk;
+  ctx.font = `500 ${Math.round(w * 0.043)}px ${tokens.monoFont}`;
+  ctx.fillText(room.title, inset, h * 0.47, w - inset * 2);
+
+  ctx.fillStyle = tokens.galleryInk50;
+  ctx.font = `500 ${Math.round(w * 0.029)}px ${tokens.monoFont}`;
+  ctx.fillText(
+    `CHAPTER ${room.index} · ${room.year}`,
+    inset,
+    h * 0.76,
+    w - inset * 2
+  );
+}
+
+export function getCachedCaptionTexture(
+  room: JourneyRoom,
+  width: number,
+  height: number,
+  tokens: GalleryTokens,
+  maxAnisotropy: number,
+  onFontsRedraw?: () => void
+): THREE.CanvasTexture {
+  const cacheKey = `${room.id}:${width.toFixed(3)}x${height.toFixed(3)}`;
+  const existing = captionTextureCache.get(cacheKey);
+  if (existing) return existing.texture;
+
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = Math.max(64, Math.round(512 * (height / width)));
+  drawCaptionToCanvas(canvas, room, tokens);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.anisotropy = Math.min(8, Math.max(1, maxAnisotropy));
+  texture.needsUpdate = true;
+
+  captionTextureCache.set(cacheKey, {
+    canvas,
+    texture,
+    room,
+    width,
+    height,
+    tokens,
+  });
+
+  scheduleFontRedraw(onFontsRedraw);
   return texture;
 }
 

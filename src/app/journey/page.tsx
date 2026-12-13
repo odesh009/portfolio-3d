@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { journeyContent } from '@/lib/journeyContent';
+import { photographyContent } from '@/lib/photographyContent';
 import { JourneyExperience } from '@/components/journey/JourneyExperience';
 
 export const metadata: Metadata = {
@@ -9,5 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default function JourneyPage() {
-  return <JourneyExperience content={journeyContent} />;
+  return (
+    <JourneyExperience content={journeyContent} photos={photographyContent.meta.frames} />
+  );
 }

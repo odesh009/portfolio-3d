@@ -12,9 +12,12 @@ import {
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { JourneyContent, JourneyRoomAccent } from '@/lib/journeyContent';
+import { PhotographyFrame } from '@/lib/photographyContent';
 import { useDeviceTier } from '@/hooks/useDeviceTier';
-import { getPrintStopS } from '@/three/gallery/galleryLayout';
+import { getPrintWalkForIndex, PHOTO_HANGS } from '@/three/gallery/galleryLayout';
 import { GalleryStaticWall } from './GalleryStaticWall';
+
+const HUNG_PHOTO_IDS = new Set(PHOTO_HANGS.map((hang) => hang.frameId));
 
 const GalleryWallScene = dynamic(() => import('@/three/gallery/GalleryWallScene'), {
   ssr: false,
@@ -90,18 +93,15 @@ function subscribeResize(cb: () => void): () => void {
 
 interface JourneyExperienceProps {
   content: JourneyContent;
+  photos: PhotographyFrame[];
 }
 
-export function JourneyExperience({ content }: JourneyExperienceProps) {
+export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
   const { meta, rooms } = content;
 
   const stageRef = useRef<HTMLElement>(null);
-  const regionRef = useRef<HTMLDivElement>(null);
-  const panelRef = useRef<HTMLElement>(null);
-  const captionBlockRef = useRef<HTMLDivElement>(null);
-  const tickRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const targetSRef = useRef(0);
-  const currentSRef = useRef(0);
+  const targetWalkRef = useRef(0);
+  const currentWalkRef = useRef(0);
 
   const tier = useDeviceTier();
   const isHidden = useSyncExternalStore(subscribeDocHidden, getDocHidden, () => false);
@@ -123,11 +123,12 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
   const [keyboardFocusVisible, setKeyboardFocusVisible] = useState(false);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
 
-  const use3D = tier !== 'none' && !hasError;
-  const isStill = tier === 'still' || reducedMotion;
+  // No-WebGL and reduced-motion both keep the designed static DOM hang.
+  const use3D = tier !== 'none' && !hasError && !reducedMotion;
+  const isStill = tier === 'still';
   const isHighTier = !isStill && (tier === 'high' || (tier === 'low' && !isMobile));
 
-  // Pause rendering when scrolled off-screen.
+  // Pause rendering when the gallery is scrolled off-screen.
   useEffect(() => {
     if (!use3D) return;
     const el = stageRef.current;
@@ -170,7 +171,7 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
   const moveToChapter = useCallback(
     (index: number, fromKeyboard: boolean) => {
       const clamped = Math.min(rooms.length - 1, Math.max(0, index));
-      targetSRef.current = getPrintStopS(clamped, rooms.length);
+      targetWalkRef.current = getPrintWalkForIndex(clamped);
       setActiveIndex(clamped);
       setFocusedPrintIndex(clamped);
       setKeyboardFocusVisible(fromKeyboard);
@@ -180,47 +181,60 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
 
   const stepChapter = useCallback(
     (delta: number, fromKeyboard = false) => {
-      moveToChapter(activeIndex + delta, fromKeyboard);
+      const current = focusedPrintIndex ?? activeIndex;
+      moveToChapter(current + delta, fromKeyboard);
     },
-    [activeIndex, moveToChapter]
+    [activeIndex, focusedPrintIndex, moveToChapter]
   );
 
   const handlePrintClick = useCallback(
     (index: number) => {
       const clamped = Math.min(rooms.length - 1, Math.max(0, index));
-      targetSRef.current = getPrintStopS(clamped, rooms.length);
+      targetWalkRef.current = getPrintWalkForIndex(clamped);
       setActiveIndex(clamped);
-      setFocusedPrintIndex(clamped);
       setKeyboardFocusVisible(false);
+
+      const isClosing = isPanelOpen && focusedPrintIndex === clamped;
+      if (isClosing) {
+        // Return to the station at the print, not to wherever the walk happened
+        // to be when the card was opened; the camera eases out of the focus.
+        currentWalkRef.current = getPrintWalkForIndex(clamped);
+        setIsPanelOpen(false);
+        setFocusedPrintIndex(null);
+        return;
+      }
+
+      setFocusedPrintIndex(clamped);
       setIsPanelOpen(true);
     },
-    [rooms.length]
+    [rooms.length, isPanelOpen, focusedPrintIndex]
   );
 
   const handlePointerInteract = useCallback(() => {
     setKeyboardFocusVisible(false);
   }, []);
 
+  // Any walking gesture returns from a clicked print to the corridor.
   const handleMotionInput = useCallback(() => {
     setKeyboardFocusVisible(false);
-  }, []);
-
-  const handleActiveIndexChange = useCallback(
-    (index: number) => {
-      setActiveIndex(index);
-    },
-    []
-  );
-
-  const handleClosePanel = useCallback(() => {
     setIsPanelOpen(false);
     setFocusedPrintIndex(null);
   }, []);
 
-  // Keyboard navigation: ArrowLeft/ArrowRight step one print; Home/End jump.
-  useEffect(() => {
-    if (!use3D) return;
+  const handleActiveIndexChange = useCallback((index: number) => {
+    setActiveIndex(index);
+  }, []);
 
+  const handleClosePanel = useCallback(() => {
+    if (focusedPrintIndex !== null) {
+      currentWalkRef.current = getPrintWalkForIndex(focusedPrintIndex);
+    }
+    setIsPanelOpen(false);
+    setFocusedPrintIndex(null);
+  }, [focusedPrintIndex]);
+
+  // Keyboard navigation: arrows step print to print; Home/End jump.
+  useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
@@ -254,39 +268,10 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [use3D, rooms.length, moveToChapter, stepChapter, handleClosePanel]);
+  }, [rooms.length, moveToChapter, stepChapter, handleClosePanel]);
 
   const handleFirstFrame = useCallback(() => {
     setHasFirstFrame(true);
-  }, []);
-
-  // The scene reports the lowest print edge crossing the caption band. Write
-  // it straight to the region's custom properties: no React render per frame.
-  const handlePrintBottomChange = useCallback((bottomCssPx: number) => {
-    regionRef.current?.style.setProperty(
-      '--gallery-print-bottom',
-      `${Math.round(bottomCssPx)}px`
-    );
-  }, []);
-
-  // Keep the caption's measured height available to the clamp formula.
-  useEffect(() => {
-    const block = captionBlockRef.current;
-    const region = regionRef.current;
-    if (!block || !region) return;
-
-    const sync = () => {
-      region.style.setProperty('--gallery-caption-height', `${block.offsetHeight}px`);
-    };
-
-    sync();
-    if (typeof ResizeObserver === 'undefined') {
-      window.addEventListener('resize', sync, { passive: true });
-      return () => window.removeEventListener('resize', sync);
-    }
-    const observer = new ResizeObserver(sync);
-    observer.observe(block);
-    return () => observer.disconnect();
   }, []);
 
   const handleError = useCallback(() => {
@@ -295,81 +280,35 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
 
   const activeRoom = rooms[activeIndex] ?? rooms[0];
   const activeAccent = getAccentCssVar(activeRoom.accent);
-  const isFirstChapter = activeIndex === 0;
   const isLastChapter = activeIndex === rooms.length - 1;
+  const hint =
+    use3D && !isStill
+      ? 'DRAG OR SCROLL TO WALK · CLICK A PRINT'
+      : 'SELECT A PRINT';
 
   return (
     <div className="relative bg-[var(--gallery-wall)] text-[var(--gallery-ink)]">
       <section
         ref={stageRef}
-        aria-label="The journey gallery wall"
+        aria-label="The journey two-wall gallery walk"
         data-journey-calls={drawCalls}
         className="relative h-[calc(100vh-4rem)] h-[calc(100dvh-4rem)] w-full overflow-hidden bg-[var(--gallery-wall)]"
       >
         <h1 className="sr-only">{meta.title}</h1>
         <p className="sr-only">
-          A curved, daylit gallery wall with seven printed chapters from School and
-          College through Hardware, Coding, Cloud, Agents and Rooftop Farming. Swipe or
-          drag to walk along the wall, click a print to read its copy, or use the Left and
-          Right arrow keys.
+          A daylit corridor with seven chapter posters alternating on two curved walls and
+          photographs on the opposite wall at each station. Drag or scroll to walk, click a
+          print to read its chapter, or use the Left and Right arrow keys.
         </p>
 
-        {/* Chapter strip, kept dark so the site nav flows into it. */}
-        <div className="relative z-20 border-b border-[var(--line)] bg-[var(--ground)]">
-          <div className="dossier-container flex h-10 items-center justify-between gap-4">
-            <div className="flex shrink-0 items-center gap-3">
-              <span className="dossier-mono-label text-[var(--copper)]">THE JOURNEY</span>
-              <span className="dossier-mono-label tabular-nums text-[var(--ink-50)]">
-                {activeRoom.index} / {String(rooms.length).padStart(2, '0')}
-              </span>
-            </div>
-
-            <nav
-              aria-label="Gallery chapters"
-              className="flex max-w-[420px] flex-1 items-center gap-1.5"
-            >
-              {rooms.map((room, idx) => {
-                const isActive = idx === activeIndex;
-                return (
-                  <button
-                    key={room.id}
-                    ref={(el) => {
-                      tickRefs.current[idx] = el;
-                    }}
-                    type="button"
-                    onClick={() => moveToChapter(idx, false)}
-                    aria-current={isActive ? 'step' : undefined}
-                    aria-label={`Chapter ${room.index}: ${room.title}`}
-                    title={`${room.index} · ${room.title}`}
-                    className="group flex flex-1 items-center py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
-                  >
-                    <span
-                      className={`block w-full transition-all duration-200 ${
-                        isActive
-                          ? 'h-[3px] bg-[var(--copper)]'
-                          : 'h-[2px] bg-[var(--ink-30)] group-hover:bg-[var(--ink-50)]'
-                      }`}
-                    />
-                  </button>
-                );
-              })}
-            </nav>
-
-            <span className="dossier-mono-label hidden shrink-0 text-[var(--ink-50)] md:inline">
-              {isStill ? 'SELECT A PRINT' : 'DRAG OR SWIPE'}
-            </span>
-          </div>
-        </div>
-
         <div
-          ref={regionRef}
           role="region"
-          aria-roledescription="interactive 3D gallery wall"
-          aria-label="Curved gallery wall"
+          aria-roledescription="interactive 3D gallery walk"
+          aria-label="Two-wall gallery corridor"
           tabIndex={0}
-          className="absolute inset-x-0 bottom-0 top-10 focus-visible:outline-none"
+          className="absolute inset-0 focus-visible:outline-none"
         >
-          {/* Light plaster backdrop before the canvas's first frame. */}
+          {/* Light plaster wash before the canvas's first frame. */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-0"
@@ -389,8 +328,9 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                 <GalleryErrorBoundary onError={handleError}>
                   <GalleryWallScene
                     rooms={rooms}
-                    targetSRef={targetSRef}
-                    currentSRef={currentSRef}
+                    photos={photos}
+                    targetWalkRef={targetWalkRef}
+                    currentWalkRef={currentWalkRef}
                     activeIndex={activeIndex}
                     focusedPrintIndex={focusedPrintIndex}
                     keyboardFocusVisible={keyboardFocusVisible}
@@ -398,12 +338,11 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
                     isHighTier={isHighTier}
                     isStill={isStill}
                     paused={!isInView || isHidden}
-                    reducedMotion={isStill}
+                    reducedMotion={reducedMotion}
                     onActiveIndexChange={handleActiveIndexChange}
                     onMotionInput={handleMotionInput}
-                    onPrintClick={handlePrintClick}
                     onPointerInteract={handlePointerInteract}
-                    onPrintBottomChange={handlePrintBottomChange}
+                    onPrintClick={handlePrintClick}
                     onFirstFrame={handleFirstFrame}
                     onDrawCalls={setDrawCalls}
                     onError={handleError}
@@ -419,83 +358,25 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
             />
           )}
 
-          {/* Always-on caption, moved off the poster into the bare left third:
-              kicker, title and hint left-aligned at 6% and 300 px wide. The
-              column is centred at 90% of the stage height, in the floor band,
-              and nothing is drawn on the right. */}
-          <div className="pointer-events-none absolute left-[6%] top-[90%] z-30 w-[300px] max-w-[88%] -translate-y-1/2">
-            <div
-              ref={captionBlockRef}
-              className="relative flex w-full flex-col items-start text-left"
+          {/* Kicker, title and hint: bottom-left at 6%, clear of the art. */}
+          <div className="pointer-events-none absolute bottom-[6%] left-[6%] z-30 w-[360px] max-w-[88%]">
+            <p className="font-mono text-[11px] uppercase leading-none tracking-[0.16em] text-[var(--copper)]">
+              CHAPTER {activeRoom.index} / {String(rooms.length).padStart(2, '0')}
+            </p>
+            <h2
+              aria-live="polite"
+              className="mt-1 font-serif text-[34px] italic leading-[1.02] tracking-[-0.01em] text-[var(--gallery-ink)]"
             >
-              <p className="relative font-mono text-[11px] uppercase leading-none tracking-[0.16em] text-[var(--copper)]">
-                CHAPTER {activeRoom.index} · {activeRoom.place.toUpperCase()}
-              </p>
-              <h2
-                aria-live="polite"
-                className="relative mt-[3px] font-serif text-[clamp(34px,2.8vw,40px)] italic leading-[1.02] tracking-[-0.01em] text-[var(--gallery-ink)]"
-              >
-                {activeRoom.title}
-              </h2>
-              <p className="relative mt-[3px] font-mono text-[11px] uppercase leading-none tracking-[0.14em] text-[var(--gallery-ink-50)]">
-                SWIPE TO WALK ROUND · CLICK A PRINT TO LOOK CLOSER
-              </p>
-
-              <div className="pointer-events-none relative mt-3 flex items-center justify-start gap-3">
-                <button
-                  type="button"
-                  onClick={() => stepChapter(-1)}
-                  disabled={isFirstChapter}
-                  aria-label="Previous chapter"
-                  className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-[var(--gallery-ink-30)] text-[var(--gallery-ink)] transition-colors hover:border-[var(--copper)] hover:text-[var(--copper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--gallery-wall)] disabled:cursor-default disabled:opacity-30 disabled:hover:border-[var(--gallery-ink-30)] disabled:hover:text-[var(--gallery-ink)]"
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M10 3.5L5.5 8L10 12.5"
-                      stroke="currentColor"
-                      strokeWidth="1.4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => stepChapter(1)}
-                  disabled={isLastChapter}
-                  aria-label="Next chapter"
-                  className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-[var(--gallery-ink-30)] text-[var(--gallery-ink)] transition-colors hover:border-[var(--copper)] hover:text-[var(--copper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--gallery-wall)] disabled:cursor-default disabled:opacity-30 disabled:hover:border-[var(--gallery-ink-30)] disabled:hover:text-[var(--gallery-ink)]"
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 16 16"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <path
-                      d="M6 3.5L10.5 8L6 12.5"
-                      stroke="currentColor"
-                      strokeWidth="1.4"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                  </svg>
-                </button>
-              </div>
-            </div>
+              {activeRoom.title}
+            </h2>
+            <p className="mt-2 font-mono text-[11px] uppercase leading-[1.5] tracking-[0.14em] text-[var(--gallery-ink-50)]">
+              {hint}
+            </p>
           </div>
 
           {/* Chapter card only after a print has been clicked. */}
           {isPanelOpen && focusedPrintIndex !== null && (
             <aside
-              ref={panelRef}
               aria-live="polite"
               aria-label={`Chapter ${activeRoom.index}: ${activeRoom.title}`}
               className="absolute bottom-6 right-6 z-40 max-h-[calc(100%-3rem)] w-[calc(100vw-3rem)] max-w-[46ch] overflow-y-auto rounded-[18px] border border-[var(--gallery-line)] border-t-2 border-t-[var(--copper)] bg-[var(--gallery-card)] p-5 text-[var(--gallery-ink)] shadow-xl"
@@ -615,6 +496,15 @@ export function JourneyExperience({ content }: JourneyExperienceProps) {
               <p>On the wall — {room.objects.join(', ')}</p>
             </article>
           ))}
+          {photos.length > 0 && (
+            <section aria-label="Photographs on the corridor walls">
+              {photos
+                .filter((photo) => HUNG_PHOTO_IDS.has(photo.id))
+                .map((photo) => (
+                  <p key={photo.id}>{photo.alt}</p>
+                ))}
+            </section>
+          )}
         </div>
       </section>
     </div>

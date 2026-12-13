@@ -1,217 +1,286 @@
-import * as THREE from 'three';
+import type { Vector3 } from 'three';
 
 /**
- * Daylight gallery geometry.
+ * Two-wall daylight corridor for /journey.
  *
- * One unit of walk parameter s maps to one printed chapter. At a stop the
- * camera stands on that print's normal, 3.5 m out, looking at the print's
- * centre: the print's plane is parallel to the image plane, so its edges stay
- * level. Between stops the camera walks the inner arc between the two
- * neighbouring normals. A 40 deg vertical fov at that distance clears the
- * tallest 1.95 m print.
+ * The room is 34 m long, 6.2 m wide and 3.4 m tall. Its centreline is a gentle
+ * S-curve, x = 2.4 sin(z / 14); each wall sits 3.1 m out along the local
+ * normal. Seven chapter posters alternate left/right at a 4.5 m station pitch,
+ * with one photograph on the opposite wall at each of the first six stations.
+ *
+ * The walk parameter is metres along z, 0..32, from the camera's z = 1.2 start
+ * to z = 33.2. Everything below is pure math so the render loop can read it
+ * without allocating.
  */
-export const WALL_RADIUS = 6.0;
-/** Prints hang across this arc only. */
-export const PRINT_SPAN_DEG = 160;
-export const PRINT_SPAN_RAD = THREE.MathUtils.degToRad(PRINT_SPAN_DEG);
-export const PRINT_START_ANGLE_RAD = -PRINT_SPAN_RAD * 0.5;
-/** Plaster runs 12 deg past each end of the hang so no frame sees a wall edge. */
-export const WALL_EXTENSION_DEG = 12;
-export const WALL_SPAN_DEG = PRINT_SPAN_DEG + WALL_EXTENSION_DEG * 2; // 184
-export const WALL_SPAN_RAD = THREE.MathUtils.degToRad(WALL_SPAN_DEG);
-export const WALL_HALF_SPAN_RAD = WALL_SPAN_RAD * 0.5;
-export const WALL_START_ANGLE_RAD = -WALL_HALF_SPAN_RAD;
+
+export const ROOM_LENGTH = 34;
+export const ROOM_WIDTH = 6.2;
+export const HALF_WIDTH = ROOM_WIDTH / 2;
 export const WALL_HEIGHT = 3.4;
 
+export const WALK_START_Z = 1.2;
+export const WALK_MAX = 32;
+export const CAMERA_Y = 1.55;
 export const CAMERA_FOV = 40;
+/** Portrait canvases need a wider vertical fov to fit a 1.15 m print at 2.6 m. */
+export const CAMERA_PORTRAIT_FOV = 56;
+export const YAW_DEG = 12;
+export const YAW_RAD = (YAW_DEG * Math.PI) / 180;
+export const CAMERA_LOOK_AHEAD = 4.5;
+
+/** Click framing: square-on, 2.6 m out from the print's wall plane. */
+export const FOCUS_STANDOFF = 2.6;
+
+export const POSTER_Z = [6, 10.5, 15, 19.5, 24, 28, 31.5] as const;
+/** Walking direction is +z; -1 is the wall on the left, +1 the wall on the right. */
+export const POSTER_SIDES = [-1, 1, -1, 1, -1, 1, -1] as const;
+export const POSTER_WIDTH = 1.15;
+export const POSTER_HEIGHT = 1.5;
+export const POSTER_CENTER_Y = 1.6;
+export const POSTER_FRAME_BORDER = 0.03;
+export const POSTER_FRAME_DEPTH = 0.03;
+export const POSTER_FRAME_CHAMFER = 0.008;
+
+/** 40% of the print width, sitting 4 cm under the frame. */
+export const CAPTION_WIDTH = POSTER_WIDTH * 0.4;
+export const CAPTION_HEIGHT = 0.13;
+export const CAPTION_CENTER_Y = 0.72;
+export const CAPTION_OFFSET_Y = CAPTION_CENTER_Y - POSTER_CENTER_Y;
+
+export const PHOTO_CENTER_Y = 1.55;
+export const PHOTO_FRAME_BORDER = 0.01;
+export const PHOTO_FRAME_DEPTH = 0.018;
+export const PHOTO_FRAME_CHAMFER = 0.004;
+
+export const WALL_INSET = 0.002;
+export const SKIRTING_HEIGHT = 0.07;
+export const JUNCTION_LINE_HEIGHT = 0.008;
+export const TRIM_INSET = 0.004;
+/** Number of wall quads per side following the spline. */
+export const WALL_SEGMENTS = 12;
+
+export interface PhotoHangSource {
+  id: string;
+  src: string;
+  webp?: string;
+  ratio: string;
+}
+
+export interface PhotoHangDefinition {
+  frameId: string;
+  z: number;
+  side: -1 | 1;
+  width: number;
+}
+
 /**
- * Focused framing: the eye sits this far in front of the focused frame's
- * plane, measured along that print's normal. At a print's own angle the normal
- * is radial, so this is also a point on the inner camera arc.
+ * Six photographs, chosen from content/photography.json, on the wall opposite
+ * the chapter print at the same z. Width varies 0.9–1.3 m; the height always
+ * follows the frame's own ratio so nothing is stretched.
  */
-export const CAMERA_STANDOFF = 3.5;
-/**
- * Portrait hFOV is narrow; hold the same normal line but 4.6 m back so the
- * widest frame still fits a 390 px canvas without cropping.
- */
-export const CAMERA_PORTRAIT_STANDOFF = 4.6;
-/** The eye sits 2 cm above the print centre; the look point is the centre. */
-export const CAMERA_EYE_LIFT = 0.02;
-/**
- * Focused yaw about the print's vertical axis. It is 0 deg, not 6 deg: a yaw
- * keeps the vertical edges vertical, but the top and bottom edges still run to
- * the horizon vanishing point, which is exactly the perspective trapezoid this
- * pass removes. Square-on is the only skew-free framing.
- */
-export const CAMERA_FOCUS_YAW_RAD = 0;
+export const PHOTO_HANGS: readonly PhotoHangDefinition[] = [
+  { frameId: 'eagle', z: 6, side: 1, width: 1.0 },
+  { frameId: 'beach', z: 10.5, side: -1, width: 1.3 },
+  { frameId: 'ants', z: 15, side: 1, width: 0.9 },
+  { frameId: 'snail', z: 19.5, side: -1, width: 0.95 },
+  { frameId: 'andharban', z: 24, side: 1, width: 1.1 },
+  { frameId: 'tikona', z: 28, side: -1, width: 1.0 },
+];
 
-export const PRINT_GAP = 0.35;
-export const FRAME_BORDER = 0.04; // 4 cm oak frame
-export const FRAME_DEPTH = 0.03;
-export const FRAME_CHAMFER = 0.01; // 1 cm chamfer on each outer corner
-export const PRINT_CENTER_Y = 1.55;
-// Flat planes are tangent to the wall; keep their corners just clear of it.
-export const PRINT_FRAME_RADIUS = WALL_RADIUS - 0.065;
+export interface CurveFrame {
+  x: number;
+  z: number;
+  /** Unit tangent, heading down the corridor (+z). */
+  tx: number;
+  tz: number;
+  /** Unit normal pointing to the right-hand wall. */
+  nx: number;
+  nz: number;
+}
 
-// The walk stops short of both end prints so the camera never looks off the
-// hang and sees the plaster edge or the space behind it.
-export const S_MIN = 0.35;
-export const S_END_MARGIN = 1.35;
-
-const PRINT_WIDTHS = [1.55, 1.6, 1.5, 1.58, 1.42, 1.35, 1.52];
-const PRINT_HEIGHTS = [1.9, 1.95, 1.84, 1.92, 1.76, 1.7, 1.88];
-
-export interface GalleryPrintSpec {
+export interface ChapterHangSpec {
   index: number;
-  angleRad: number;
-  centerS: number;
-  stopS: number;
+  z: number;
+  side: -1 | 1;
+  wallX: number;
+  wallZ: number;
+  inwardX: number;
+  inwardZ: number;
+  rotationY: number;
   width: number;
   height: number;
   centerY: number;
-  framePos: [number, number, number];
+}
+
+export interface PhotoHangSpec {
+  index: number;
+  frameId: string;
+  textureUrl: string;
+  z: number;
+  side: -1 | 1;
+  wallX: number;
+  wallZ: number;
+  inwardX: number;
+  inwardZ: number;
   rotationY: number;
-  paletteIndex: number;
+  width: number;
+  height: number;
+  centerY: number;
 }
 
-const printAngleCache = new Map<number, number[]>();
-
-function getPrintWidth(index: number): number {
-  return PRINT_WIDTHS[index % PRINT_WIDTHS.length];
+export function clampWalk(walk: number): number {
+  return Math.min(WALK_MAX, Math.max(0, walk));
 }
 
-function getPrintHeight(index: number): number {
-  return PRINT_HEIGHTS[index % PRINT_HEIGHTS.length];
+export function curveX(z: number): number {
+  return 2.4 * Math.sin(z / 14);
 }
 
-function getPrintCenterY(): number {
-  return PRINT_CENTER_Y;
+export function curveSlope(z: number): number {
+  return (2.4 / 14) * Math.cos(z / 14);
 }
 
-/** Arc-length walk across the wall, with equal bare-wall gaps between prints. */
-export function getPrintAngles(total: number): number[] {
-  const cached = printAngleCache.get(total);
-  if (cached) return cached;
+/** Writes the local tangent/normal frame; pass `out` to stay allocation-free. */
+export function getCurveFrame(z: number, out?: CurveFrame): CurveFrame {
+  const slope = curveSlope(z);
+  const invLen = 1 / Math.sqrt(1 + slope * slope);
+  const frame = out ?? ({} as CurveFrame);
+  frame.x = curveX(z);
+  frame.z = z;
+  frame.tx = slope * invLen;
+  frame.tz = invLen;
+  frame.nx = invLen;
+  frame.nz = -slope * invLen;
+  return frame;
+}
 
-  if (total <= 0) return [];
-  if (total === 1) {
-    const single = [0];
-    printAngleCache.set(total, single);
-    return single;
+export function getNearestChapterIndex(z: number): number {
+  let best = 0;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (let i = 0; i < POSTER_Z.length; i++) {
+    const distance = Math.abs(z - POSTER_Z[i]);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      best = i;
+    }
   }
-
-  let occupiedArc = PRINT_GAP * (total - 1);
-  for (let i = 0; i < total; i++) occupiedArc += getPrintWidth(i);
-
-  const printArc = PRINT_SPAN_RAD * WALL_RADIUS;
-  const marginArc = Math.max(0, (printArc - occupiedArc) * 0.5);
-  let cursor = marginArc;
-  const angles: number[] = [];
-
-  for (let i = 0; i < total; i++) {
-    const centerArc = cursor + getPrintWidth(i) * 0.5;
-    angles.push(PRINT_START_ANGLE_RAD + centerArc / WALL_RADIUS);
-    cursor += getPrintWidth(i) + PRINT_GAP;
-  }
-
-  printAngleCache.set(total, angles);
-  return angles;
+  return best;
 }
 
-export function getSMax(total: number): number {
-  return Math.max(S_MIN, total - S_END_MARGIN);
+export function getActiveChapterIndexFromWalk(walk: number): number {
+  return getNearestChapterIndex(WALK_START_Z + clampWalk(walk));
 }
 
-export function clampS(s: number, total: number): number {
-  return Math.min(getSMax(total), Math.max(S_MIN, s));
+/** The walk value that puts the camera level with a chapter's wall station. */
+export function getPrintWalkForIndex(index: number): number {
+  const clamped = Math.min(POSTER_Z.length - 1, Math.max(0, index));
+  return clampWalk(POSTER_Z[clamped] - WALK_START_Z);
 }
 
-export function getPrintStopS(index: number, total?: number): number {
-  const max = total === undefined ? Math.max(S_MIN, index) : getSMax(total);
-  return Math.min(max, Math.max(S_MIN, index));
-}
-
-export function getPrintCenterS(index: number): number {
-  return index;
+/** Signed 12 deg yaw offset toward the wall holding the nearest chapter print. */
+export function getNearestChapterYaw(walk: number): number {
+  const index = getActiveChapterIndexFromWalk(walk);
+  return POSTER_SIDES[index] * YAW_RAD;
 }
 
 /**
- * Blend between the normals of the two neighbouring prints for a walk s.
- * Stops are the clamped print stops, so a settled s lands exactly on one
- * print's normal while a mid-drag s splits the two with the same fractional
- * weight the walk itself uses.
+ * Wall point for a station, on the actual 12-quad polyline the renderer draws.
+ * Using the exact curve here would bury one wall's frames behind the chord by
+ * up to ~1 cm and float the other wall's frames off it; the stations sit
+ * between wall samples, so interpolate the chord and use its inward normal.
  */
-export function getCameraBlendForS(
-  s: number,
-  total: number
-): { lower: number; upper: number; t: number } {
-  if (total <= 1) return { lower: 0, upper: 0, t: 0 };
+export function getWallTransform(z: number, side: -1 | 1): {
+  wallX: number;
+  wallZ: number;
+  inwardX: number;
+  inwardZ: number;
+  rotationY: number;
+} {
+  const segmentLength = ROOM_LENGTH / WALL_SEGMENTS;
+  const clampedZ = Math.min(ROOM_LENGTH, Math.max(0, z));
+  const segment = Math.min(
+    WALL_SEGMENTS - 1,
+    Math.floor(clampedZ / segmentLength)
+  );
+  const z0 = segment * segmentLength;
+  const z1 = (segment + 1) * segmentLength;
+  const t = (clampedZ - z0) / (z1 - z0);
 
-  const clamped = Math.min(getSMax(total), Math.max(S_MIN, s));
-  let lower = 0;
-  while (lower < total - 1 && clamped > getPrintStopS(lower + 1, total)) {
-    lower += 1;
+  const start = getCurveFrame(z0);
+  const end = getCurveFrame(z1);
+  const startX = start.x + side * HALF_WIDTH * start.nx;
+  const startZ = start.z + side * HALF_WIDTH * start.nz;
+  const endX = end.x + side * HALF_WIDTH * end.nx;
+  const endZ = end.z + side * HALF_WIDTH * end.nz;
+
+  const wallX = startX + (endX - startX) * t;
+  const wallZ = startZ + (endZ - startZ) * t;
+
+  // Chord tangent, heading +z, and its right-hand normal.
+  const chordX = endX - startX;
+  const chordZ = endZ - startZ;
+  const chordLength = Math.hypot(chordX, chordZ) || 1;
+  const nx = chordZ / chordLength;
+  const nz = -chordX / chordLength;
+  const inwardX = -side * nx;
+  const inwardZ = -side * nz;
+
+  return {
+    wallX,
+    wallZ,
+    inwardX,
+    inwardZ,
+    // Map the local +Z (the plane's front normal) onto the inward normal.
+    rotationY: Math.atan2(inwardX, inwardZ),
+  };
+}
+
+const chapterHangCache: ChapterHangSpec[] = POSTER_Z.map((z, index) => {
+  const side = POSTER_SIDES[index];
+  const transform = getWallTransform(z, side);
+  return {
+    index,
+    z,
+    side,
+    ...transform,
+    width: POSTER_WIDTH,
+    height: POSTER_HEIGHT,
+    centerY: POSTER_CENTER_Y,
+  };
+});
+
+export function buildChapterHangSpecs(): ChapterHangSpec[] {
+  return chapterHangCache;
+}
+
+export function parseRatio(ratio: string): number {
+  const [width, height] = ratio.split(':').map(Number);
+  if (!Number.isFinite(width) || !Number.isFinite(height) || height <= 0) {
+    return 1;
   }
-
-  const upper = Math.min(total - 1, lower + 1);
-  const lowerStop = getPrintStopS(lower, total);
-  const upperStop = getPrintStopS(upper, total);
-  const span = upperStop - lowerStop;
-  const t =
-    span > 1e-6
-      ? THREE.MathUtils.clamp((clamped - lowerStop) / span, 0, 1)
-      : 0;
-
-  return { lower, upper, t };
+  return width / height;
 }
 
-/**
- * Normal angle of the focused camera for s. At a stop this is the active
- * print's own wall angle, i.e. the camera stands on that print's normal;
- * between stops it lerps the two neighbouring normals with the walk fraction.
- */
-export function getCameraNormalAngleForS(s: number, total: number): number {
-  const angles = getPrintAngles(total);
-  if (angles.length === 0) return 0;
-  if (angles.length === 1) return angles[0];
+export function buildPhotoHangSpecs(frames: readonly PhotoHangSource[]): PhotoHangSpec[] {
+  const byId = new Map<string, PhotoHangSource>(
+    frames.map((frame) => [frame.id, frame] as const)
+  );
+  const specs: PhotoHangSpec[] = [];
 
-  const { lower, upper, t } = getCameraBlendForS(s, total);
-  return THREE.MathUtils.lerp(angles[lower] ?? 0, angles[upper] ?? 0, t);
-}
-
-export function getActiveChapterIndexFromS(s: number, total: number): number {
-  if (total <= 0) return 0;
-  const clamped = clampS(s, total);
-  return Math.min(total - 1, Math.max(0, Math.round(clamped)));
-}
-
-export function buildPrintSpecs(total: number): GalleryPrintSpec[] {
-  const angles = getPrintAngles(total);
-  const specs: GalleryPrintSpec[] = [];
-
-  for (let i = 0; i < total; i++) {
-    const angleRad = angles[i] ?? 0;
-    const width = getPrintWidth(i);
-    const height = getPrintHeight(i);
-    const centerY = getPrintCenterY();
-    const sinA = Math.sin(angleRad);
-    const cosA = Math.cos(angleRad);
-
+  for (const hang of PHOTO_HANGS) {
+    const frame = byId.get(hang.frameId);
+    if (!frame) continue;
+    const transform = getWallTransform(hang.z, hang.side);
     specs.push({
-      index: i,
-      angleRad,
-      centerS: getPrintCenterS(i),
-      stopS: getPrintStopS(i, total),
-      width,
-      height,
-      centerY,
-      framePos: [
-        PRINT_FRAME_RADIUS * sinA,
-        centerY,
-        -PRINT_FRAME_RADIUS * cosA,
-      ],
-      rotationY: -angleRad,
-      paletteIndex: i % 5,
+      index: specs.length,
+      frameId: hang.frameId,
+      textureUrl: frame.webp ?? frame.src,
+      z: hang.z,
+      side: hang.side,
+      ...transform,
+      width: hang.width,
+      height: hang.width / parseRatio(frame.ratio),
+      centerY: PHOTO_CENTER_Y,
     });
   }
 
@@ -219,40 +288,53 @@ export function buildPrintSpecs(total: number): GalleryPrintSpec[] {
 }
 
 /**
- * Writes the camera position and look point. At a stop the eye is exactly
- * `standoff` metres out from the active print's centre along its normal; during
- * a drag it walks the inner arc between the two neighbouring normals. The look
- * point is the wall point on the camera's normal line: at a stop it is the
- * active print's centre, mid-drag it is the point being walked past. Camera up
- * stays (0, 1, 0), no group above the camera is rotated, and the focus yaw is
- * 0, so the focused print's plane is parallel to the image plane and its edges
- * stay square. Zero allocations: writes into the pre-allocated Vector3 outputs.
+ * Camera pose while walking: centred on the corridor curve at eye height,
+ * looking down the tangent with the supplied yaw offset. Zero allocations.
  */
-export function computeGalleryCameraPose(
-  s: number,
-  outPosition: THREE.Vector3,
-  outLookAt: THREE.Vector3,
-  total: number,
-  standoff: number = CAMERA_STANDOFF
+export function computeWalkCameraPose(
+  z: number,
+  yaw: number,
+  outPosition: Vector3,
+  outLookAt: Vector3
 ): void {
-  const angle = getCameraNormalAngleForS(s, total);
-  const lookX = PRINT_FRAME_RADIUS * Math.sin(angle);
-  const lookZ = -PRINT_FRAME_RADIUS * Math.cos(angle);
+  const slope = curveSlope(z);
+  const invLen = 1 / Math.sqrt(1 + slope * slope);
+  const tx = slope * invLen;
+  const tz = invLen;
+  const nx = tz;
+  const nz = -tx;
 
-  // Camera standoff on the print's inward normal, then the (zero) focus yaw
-  // orbits that offset about the print's vertical axis. The look point never
-  // moves, so vertical edges stay vertical; the 6 deg trial was rejected
-  // because its top/bottom edges still converge (see CAMERA_FOCUS_YAW_RAD).
-  const offsetX = -Math.sin(angle) * standoff;
-  const offsetZ = Math.cos(angle) * standoff;
-  const cosYaw = Math.cos(CAMERA_FOCUS_YAW_RAD);
-  const sinYaw = Math.sin(CAMERA_FOCUS_YAW_RAD);
+  const cosYaw = Math.cos(yaw);
+  const sinYaw = Math.sin(yaw);
+  const dirX = tx * cosYaw + nx * sinYaw;
+  const dirZ = tz * cosYaw + nz * sinYaw;
 
-  outPosition.set(
-    lookX + offsetX * cosYaw + offsetZ * sinYaw,
-    PRINT_CENTER_Y + CAMERA_EYE_LIFT,
-    lookZ - offsetX * sinYaw + offsetZ * cosYaw
+  const x = curveX(z);
+  outPosition.set(x, CAMERA_Y, z);
+  outLookAt.set(
+    x + dirX * CAMERA_LOOK_AHEAD,
+    CAMERA_Y,
+    z + dirZ * CAMERA_LOOK_AHEAD
   );
+}
 
-  outLookAt.set(lookX, PRINT_CENTER_Y, lookZ);
+/**
+ * Camera pose for a clicked / keyboard-selected chapter: 2.6 m out from the
+ * wall on the print's inward normal, at the print's centre height, looking
+ * back at its centre. Square-on, zero allocations.
+ */
+export function computeChapterFocusPose(
+  index: number,
+  outPosition: Vector3,
+  outLookAt: Vector3
+): void {
+  const spec = chapterHangCache[Math.min(chapterHangCache.length - 1, Math.max(0, index))];
+  if (!spec) return;
+
+  outLookAt.set(spec.wallX, spec.centerY, spec.wallZ);
+  outPosition.set(
+    spec.wallX + spec.inwardX * FOCUS_STANDOFF,
+    spec.centerY,
+    spec.wallZ + spec.inwardZ * FOCUS_STANDOFF
+  );
 }

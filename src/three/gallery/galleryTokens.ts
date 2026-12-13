@@ -7,6 +7,7 @@ export interface GalleryTokens {
   galleryCard: string;
   galleryFrame: string;
   galleryFrameFocus: string;
+  galleryPhotoFrame: string;
   galleryInk: string;
   galleryInk70: string;
   galleryInk50: string;
@@ -63,14 +64,15 @@ function mixColors(colorA: string, colorB: string, t: number): string {
  */
 export function resolveGalleryTokens(): GalleryTokens {
   const galleryWall = resolveColorToken('--gallery-wall', '#EDE9E1');
-  const galleryFloor = resolveColorToken('--gallery-floor', '#E2DDD2');
-  const gallerySkirting = resolveColorToken('--gallery-skirting', '#D6CFC1');
+  const galleryFloor = resolveColorToken('--gallery-floor', '#E4E0D8');
+  const gallerySkirting = resolveColorToken('--gallery-skirting', '#D8D1C4');
   const galleryFloorLine = resolveColorToken('--gallery-floor-line', '#C4BCAC');
   const galleryPictureRail = resolveColorToken('--gallery-picture-rail', '#D8D1C4');
-  const galleryCeiling = resolveColorToken('--gallery-ceiling', '#EFEBE4');
+  const galleryCeiling = resolveColorToken('--gallery-ceiling', '#F1EDE6');
   const galleryContactShadow = resolveColorToken('--gallery-contact-shadow', '#A79E8E');
   const galleryCard = resolveColorToken('--gallery-card', '#F6F2EA');
   const galleryFrame = resolveColorToken('--gallery-frame', '#A98A66');
+  const galleryPhotoFrame = resolveColorToken('--gallery-photo-frame', '#B9A489');
   const galleryInk = resolveColorToken('--gallery-ink', '#1A1A18');
   const galleryInk70 = resolveColorToken('--gallery-ink-70', '#4C4842');
   const galleryInk50 = resolveColorToken('--gallery-ink-50', '#7A746A');
@@ -97,6 +99,7 @@ export function resolveGalleryTokens(): GalleryTokens {
     galleryFrame,
     // A whisper of lift marks the focused print without washing the oak out.
     galleryFrameFocus: mixColors(galleryFrame, posterCream, 0.12),
+    galleryPhotoFrame,
     galleryInk,
     galleryInk70,
     galleryInk50,
