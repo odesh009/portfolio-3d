@@ -1919,6 +1919,27 @@
     let skipChapterStops = false;
     let guideSpeaking = false; // true while #guide-dialogue is visible
     let guideYawOffset = 0; // smoothed facing offset from the controller's walking yaw
+    let guideHeadYaw = 0; // smoothed head yaw offset from the body (rad)
+    let guideHeadPitch = 0; // smoothed head pitch (rad)
+    let guideHeadObj = null; // cached head group/bone for the current character
+    let guideHeadOwner = null; // character instance the cached head belongs to
+    let guideHeadWarned = false;
+    const guideHeadPos = new THREE.Vector3(); // preallocated head world position
+
+    // Resolve the guide's head once per character (procedural group or GLB Head bone).
+    function getGuideHead() {
+      if (!character) return null;
+      if (guideHeadOwner === character) return guideHeadObj;
+      guideHeadOwner = character;
+      guideHeadWarned = false;
+      guideHeadObj = character.head
+        || character.root.getObjectByName('Head')
+        || character.root.getObjectByName('head')
+        || character.root.getObjectByName('mixamorigHead')
+        || character.root.getObjectByName('mixamorig:Head')
+        || null;
+      return guideHeadObj;
+    }
 
     // Raycaster
     const raycaster = new THREE.Raycaster();
@@ -3406,25 +3427,43 @@
           character.root.rotation.y = walkingYaw + guideYawOffset;
         }
 
+        // Head aim: while the dialogue is open, put the gaze on the viewer.
+        const headObj = getGuideHead();
+        const headDamp = 1 - Math.exp(-7 * dt);
+        let yawTarget = 0;
+        let pitchTarget = 0;
+        if (guideSpeaking && headObj) {
+          headObj.getWorldPosition(guideHeadPos);
+          const dx = camera.position.x - guideHeadPos.x;
+          const dz = camera.position.z - guideHeadPos.z;
+          const yawWorld = Math.atan2(dx, dz) + Math.PI; // Rigs face -Z at yaw 0.
+          yawTarget = Math.atan2(
+            Math.sin(yawWorld - character.root.rotation.y),
+            Math.cos(yawWorld - character.root.rotation.y)
+          );
+          pitchTarget = Math.max(-0.45, Math.min(0.45,
+            Math.atan2(camera.position.y - guideHeadPos.y, Math.hypot(dx, dz))
+          ));
+        } else if (guideSpeaking && !headObj && !guideHeadWarned) {
+          console.warn('[journey] guide head not found — aiming the root at the camera only');
+          guideHeadWarned = true;
+        }
         if (guideSpeaking) {
-          if (character.head) {
-            // Pitch the procedural head ~6 degrees toward the camera, clamped to +/-0.12 rad.
-            const eyeY = character.root.position.y + 1.6;
-            const pitchTarget = Math.max(-0.12, Math.min(0.12, Math.sign(camera.position.y - eyeY) * (Math.PI / 30)));
-            character.head.rotation.x = Math.max(-0.12, Math.min(0.12,
-              character.head.rotation.x + (pitchTarget - character.head.rotation.x) * speakDamp
-            ));
-          } else if (character.isGltf) {
-            // The GLB root yaw already carries the body; let its Head bone lead the turn slightly.
-            const headBone = character.root.getObjectByName('Head') || character.root.getObjectByName('head');
-            if (headBone) {
-              const remaining = Math.atan2(
-                Math.sin(want - character.root.rotation.y),
-                Math.cos(want - character.root.rotation.y)
-              );
-              const headLead = Math.max(-0.55, Math.min(0.55, remaining));
-              headBone.rotation.y += headLead * 0.35;
-            }
+          guideHeadYaw += (yawTarget - guideHeadYaw) * headDamp;
+          guideHeadPitch += (pitchTarget - guideHeadPitch) * headDamp;
+        } else {
+          guideHeadYaw += (0 - guideHeadYaw) * headDamp;
+          guideHeadPitch += (0 - guideHeadPitch) * headDamp;
+        }
+        if (headObj && (guideSpeaking || Math.abs(guideHeadYaw) > 0.0005 || Math.abs(guideHeadPitch) > 0.0005)) {
+          if (character.isGltf) {
+            // AnimationMixer rewrites the bone pose every frame; layer the aim on top.
+            headObj.rotation.y += guideHeadYaw;
+            headObj.rotation.x += guideHeadPitch;
+          } else {
+            // The procedural controller drives this group itself; own it while aiming.
+            headObj.rotation.y = guideHeadYaw;
+            headObj.rotation.x = guideHeadPitch;
           }
         }
       }
