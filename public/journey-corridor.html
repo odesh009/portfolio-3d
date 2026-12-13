@@ -1924,7 +1924,6 @@
     let autoPilotPauseTimer = 0;
     let skipChapterStops = false;
     let guideSpeaking = false; // true while #guide-dialogue is visible
-    let guideYawOffset = 0; // smoothed facing offset from the controller's walking yaw
     let guideHeadYaw = 0; // smoothed head yaw offset from the rest pose (rad)
     let guideHeadPitch = 0; // smoothed head pitch offset from the rest pose (rad)
     let guideHeadRestX = 0; // head rest pitch captured at load (rad)
@@ -3398,6 +3397,9 @@
         character.root.position.z = currentZ;
 
         const isExplaining = (activeModalMilestone !== null) || (activeChapterDialogue !== null);
+        // character.update() overwrites root.rotation.y with the controller's
+        // walking heading; keep the yaw the gaze writer applied last frame.
+        const appliedYaw = character.root.rotation.y;
         character.update(
           dt,
           elapsed,
@@ -3410,59 +3412,48 @@
           introActive
         );
 
-        // Speaker facing: while the dialogue is open, turn the guide toward the viewer.
-        const walkingYaw = character.root.rotation.y;
-        const want = Math.atan2(
-          camera.position.x - character.root.position.x,
-          camera.position.z - character.root.position.z
-        ) + Math.PI; // Rigs face -Z at yaw 0; the follow camera sits behind at +Z.
-        const speakDamp = 1 - Math.exp(-6 * dt);
-
-        if (guideSpeaking) {
-          const wantDelta = Math.atan2(Math.sin(want - walkingYaw), Math.cos(want - walkingYaw));
-          guideYawOffset += (wantDelta - guideYawOffset) * speakDamp;
-        } else {
-          guideYawOffset += (0 - guideYawOffset) * speakDamp;
-        }
-        if (guideSpeaking || Math.abs(guideYawOffset) > 0.0005) {
-          character.root.rotation.y = walkingYaw + guideYawOffset;
-        }
+        // Speaker facing: while the dialogue is open, turn the whole body
+        // toward the viewer; otherwise settle back onto the walking heading.
+        const walkingYaw = character.root.rotation.y; // heading the loop computes
+        const rootTargetYaw = guideSpeaking
+          ? Math.atan2(
+              camera.position.x - character.root.position.x,
+              camera.position.z - character.root.position.z
+            ) + Math.PI // Rigs face -Z at yaw 0; the follow camera sits behind at +Z.
+          : walkingYaw;
+        const rootDamp = 1 - Math.exp(-5 * dt);
+        const rootDelta = shortestAngle(appliedYaw, rootTargetYaw);
+        // No clamp: a full 180° body turn is allowed. The shortest-angle delta
+        // means it approaches the target without overshooting or winding round.
+        character.root.rotation.y = appliedYaw + rootDelta * rootDamp;
 
         // Head aim: the single writer for the head rotation. The mixer has
         // already run inside character.update(), so this absolute assignment
         // overwrites the animated pose instead of layering on top of it.
         const headObj = getGuideHead();
         const headDamp = 1 - Math.exp(-6 * dt);
-        let yawTarget = 0;
         let pitchTarget = 0;
         if (guideSpeaking && headObj) {
           headObj.getWorldPosition(guideHeadPos);
-          const dx = camera.position.x - guideHeadPos.x;
-          const dz = camera.position.z - guideHeadPos.z;
-          const yawWorld = Math.atan2(dx, dz) + Math.PI; // Rigs face -Z at yaw 0.
-          yawTarget = shortestAngle(0, yawWorld - character.root.rotation.y);
-          pitchTarget = Math.atan2(camera.position.y - guideHeadPos.y, Math.hypot(dx, dz));
+          pitchTarget = Math.atan2(
+            camera.position.y - guideHeadPos.y,
+            Math.hypot(
+              camera.position.x - guideHeadPos.x,
+              camera.position.z - guideHeadPos.z
+            )
+          );
         } else if (guideSpeaking && !headObj && !guideHeadWarned) {
           console.warn('[journey] guide head not found — aiming the root at the camera only');
           guideHeadWarned = true;
         }
-        if (!guideSpeaking) {
-          // Relax back to the rest pose whenever the dialogue is closed.
-          yawTarget = 0;
-          pitchTarget = 0;
-        }
 
-        // Wrap yaw through the shortest path and clamp both axes so the head
-        // can never wind through a full circle.
-        yawTarget = shortestAngle(0, yawTarget);
-        yawTarget = Math.max(-0.9, Math.min(0.9, yawTarget));
-        pitchTarget = Math.max(-0.30, Math.min(0.30, pitchTarget));
-
-        guideHeadYaw += (yawTarget - guideHeadYaw) * headDamp;
+        // Head yaw offset is pinned to zero: the body already carries the full
+        // turn, so a second yaw would double-count it. Only a small chin lift
+        // (pitch) toward the monitor is layered onto the rest pose.
+        guideHeadYaw = 0;
+        pitchTarget = Math.max(-0.25, Math.min(0.25, pitchTarget));
         guideHeadPitch += (pitchTarget - guideHeadPitch) * headDamp;
-        guideHeadYaw = shortestAngle(0, guideHeadYaw);
-        guideHeadYaw = Math.max(-0.9, Math.min(0.9, guideHeadYaw));
-        guideHeadPitch = Math.max(-0.30, Math.min(0.30, guideHeadPitch));
+        guideHeadPitch = Math.max(-0.25, Math.min(0.25, guideHeadPitch));
 
         if (headObj) {
           headObj.rotation.x = guideHeadRestX + guideHeadPitch;
