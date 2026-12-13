@@ -2,7 +2,6 @@
 
 import {
   Component,
-  ReactNode,
   useCallback,
   useEffect,
   useMemo,
@@ -10,6 +9,7 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import type { ReactNode } from 'react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -17,17 +17,17 @@ import {
   JourneyContent,
   ROOM_ACCENT_HEX,
 } from '@/lib/journeyContent';
-import { PhotographyFrame, getPhotoDimensions } from '@/lib/photographyContent';
+import { getPhotoDimensions } from '@/lib/photographyContent';
+import type { PhotographyFrame } from '@/lib/photographyContent';
 import { useDeviceTier } from '@/hooks/useDeviceTier';
 import {
-  AUTO_WALK_IDLE_MS,
-  AUTO_WALK_SPEED,
   buildGalleryPieces,
-  GalleryPiece,
-  getCenteredPieceIndex,
   getPieceAriaLabel,
-  START_WALK,
-  wrapWalk,
+  IDLE_CRAWL_SPEED,
+  IDLE_DELAY_MS,
+  nearestEquivalentAngle,
+  STATION_START_ANGLE,
+  type GalleryPiece,
 } from '@/three/gallery/galleryLayout';
 import { GalleryStaticWall } from './GalleryStaticWall';
 
@@ -70,12 +70,12 @@ function subscribeReducedMotion(cb: () => void): () => void {
 }
 
 function getDocHidden(): boolean {
-  if (typeof document === 'undefined') return false;
+  if (typeof window === 'undefined') return false;
   return document.hidden;
 }
 
 function subscribeDocHidden(cb: () => void): () => void {
-  if (typeof document === 'undefined') return () => {};
+  if (typeof window === 'undefined') return () => {};
   document.addEventListener('visibilitychange', cb);
   return () => document.removeEventListener('visibilitychange', cb);
 }
@@ -96,13 +96,63 @@ interface JourneyExperienceProps {
   photos: PhotographyFrame[];
 }
 
+/** The ring's progress: a 40 px dial, one 2 px tick per station. */
+function TickRing({ total, active }: { total: number; active: number }) {
+  if (total <= 0) return null;
+  const activeIndex = ((active % total) + total) % total;
+
+  return (
+    <div className="flex shrink-0 items-center gap-1.5">
+      <svg
+        width="40"
+        height="40"
+        viewBox="0 0 40 40"
+        role="img"
+        aria-label={`Station ${activeIndex + 1} of ${total}`}
+        className="shrink-0"
+      >
+        <circle
+          cx="20"
+          cy="20"
+          r="18.5"
+          fill="none"
+          stroke="var(--line)"
+          strokeWidth="1"
+        />
+        {Array.from({ length: total }, (_, index) => {
+          const isActive = index === activeIndex;
+          return (
+            <line
+              key={index}
+              x1="20"
+              y1="1.5"
+              x2="20"
+              y2="4.5"
+              transform={`rotate(${(index / total) * 360} 20 20)`}
+              stroke={isActive ? 'var(--copper)' : 'var(--line)'}
+              strokeWidth="2"
+              strokeLinecap="butt"
+            />
+          );
+        })}
+      </svg>
+      <span
+        aria-hidden="true"
+        className="font-mono text-[10px] leading-none tabular-nums text-[var(--ink-50)]"
+      >
+        {String(activeIndex + 1).padStart(2, '0')}
+      </span>
+    </div>
+  );
+}
+
 export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
   const { meta, rooms } = content;
 
   const stageRef = useRef<HTMLElement>(null);
-  /** Metres along the wall: input writes the target, the scene damps it. */
-  const targetWalkRef = useRef(wrapWalk(START_WALK));
-  const currentWalkRef = useRef(wrapWalk(START_WALK));
+  /** Radians along the ring: input writes the target, the scene damps it. */
+  const targetWalkRef = useRef(STATION_START_ANGLE);
+  const currentWalkRef = useRef(STATION_START_ANGLE);
   const lastInputAtRef = useRef(0);
 
   const tier = useDeviceTier();
@@ -115,14 +165,6 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
   const isMobile = useSyncExternalStore(subscribeResize, getIsMobile, () => false);
 
   const pieces = useMemo(() => buildGalleryPieces(rooms, photos), [rooms, photos]);
-  const photoCount = useMemo(
-    () => pieces.filter((piece) => piece.kind === 'photo').length,
-    [pieces]
-  );
-  const initialActiveIndex = useMemo(() => {
-    const index = getCenteredPieceIndex(pieces, START_WALK);
-    return index >= 0 ? index : 0;
-  }, [pieces]);
 
   const [shouldMount, setShouldMount] = useState(false);
   const [hasFirstFrame, setHasFirstFrame] = useState(false);
@@ -130,12 +172,9 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
   const [isInView, setIsInView] = useState(true);
   const [drawCalls, setDrawCalls] = useState(0);
 
-  const [activeIndex, setActiveIndex] = useState(initialActiveIndex);
+  const [activeIndex, setActiveIndex] = useState(0);
   const [focusedPieceIndex, setFocusedPieceIndex] = useState<number | null>(null);
-  const [isPanelOpen, setIsPanelOpen] = useState(false);
-  const [isListOpen, setIsListOpen] = useState(false);
 
-  // No-WebGL and reduced-motion both keep the designed static hang.
   const use3D = tier !== 'none' && !hasError && !reducedMotion;
   const isStill = tier === 'still';
   const isHighTier = !isStill && (tier === 'high' || (tier === 'low' && !isMobile));
@@ -145,18 +184,18 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
     lastInputAtRef.current = performance.now();
   }, []);
 
-  // Pause rendering when the gallery is scrolled off-screen.
+  // Pause rendering when the ring is scrolled off-screen.
   useEffect(() => {
     if (!use3D) return;
-    const el = stageRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const element = stageRef.current;
+    if (!element || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         setIsInView(entry.isIntersecting);
       },
       { threshold: 0.01 }
     );
-    observer.observe(el);
+    observer.observe(element);
     return () => observer.disconnect();
   }, [use3D]);
 
@@ -185,15 +224,14 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
     };
   }, [use3D]);
 
-  // Idle auto-walk: 0.55 m/s along the parabola after 1.2 s of quiet. Any
-  // keydown, pointerdown or wheel cancels it and restarts the timer.
+  // Idle crawl: 0.0016 rad/s after 1.2 s of quiet, paused while a card is open
+  // or the ring is off-screen. Any keydown, pointerdown or wheel restarts it.
   useEffect(() => {
     if (
       !use3D ||
       isStill ||
       reducedMotion ||
-      isPanelOpen ||
-      isListOpen ||
+      focusedPieceIndex !== null ||
       !isInView ||
       isHidden ||
       pieces.length === 0
@@ -210,10 +248,8 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
     const tick = (now: number) => {
       const dt = Math.min((now - last) / 1000, 0.1);
       last = now;
-      if (now - lastInputAtRef.current >= AUTO_WALK_IDLE_MS) {
-        targetWalkRef.current = wrapWalk(
-          targetWalkRef.current + AUTO_WALK_SPEED * dt
-        );
+      if (now - lastInputAtRef.current >= IDLE_DELAY_MS) {
+        targetWalkRef.current += IDLE_CRAWL_SPEED * dt;
       }
       raf = window.requestAnimationFrame(tick);
     };
@@ -223,8 +259,7 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
     use3D,
     isStill,
     reducedMotion,
-    isPanelOpen,
-    isListOpen,
+    focusedPieceIndex,
     isInView,
     isHidden,
     pieces.length,
@@ -237,40 +272,46 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
   const focusPiece = useCallback(
     (index: number) => {
       registerInput();
-      setIsListOpen(false);
       const piece = pieces[index];
       if (!piece) return;
 
-      targetWalkRef.current = piece.u;
-      setActiveIndex(index);
-
-      const isClosing = isPanelOpen && focusedPieceIndex === index;
-      if (isClosing) {
-        setIsPanelOpen(false);
+      if (focusedPieceIndex === index) {
         setFocusedPieceIndex(null);
         return;
       }
 
+      targetWalkRef.current = nearestEquivalentAngle(
+        piece.angle,
+        targetWalkRef.current
+      );
+      setActiveIndex(index);
       setFocusedPieceIndex(index);
-      setIsPanelOpen(true);
     },
-    [pieces, isPanelOpen, focusedPieceIndex, registerInput]
+    [pieces, focusedPieceIndex, registerInput]
   );
+
+  const closeFocus = useCallback(() => {
+    registerInput();
+    setFocusedPieceIndex(null);
+  }, [registerInput]);
 
   const stepPiece = useCallback(
     (delta: number) => {
       registerInput();
       const count = pieces.length;
       if (count === 0) return;
+
       const base = focusedPieceIndex ?? activeIndex;
-      const next = (base + delta + count) % count;
-      targetWalkRef.current = pieces[next].u;
+      const next = ((base + delta) % count + count) % count;
+      const piece = pieces[next];
+      targetWalkRef.current = nearestEquivalentAngle(
+        piece.angle,
+        targetWalkRef.current
+      );
       setActiveIndex(next);
-      if (isPanelOpen) {
-        setFocusedPieceIndex(next);
-      }
+      if (focusedPieceIndex !== null) setFocusedPieceIndex(next);
     },
-    [pieces, focusedPieceIndex, activeIndex, isPanelOpen, registerInput]
+    [pieces, focusedPieceIndex, activeIndex, registerInput]
   );
 
   const jumpToPiece = useCallback(
@@ -279,51 +320,35 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
       const count = pieces.length;
       if (count === 0) return;
       const next = ((index % count) + count) % count;
-      targetWalkRef.current = pieces[next].u;
+      const piece = pieces[next];
+      targetWalkRef.current = nearestEquivalentAngle(
+        piece.angle,
+        targetWalkRef.current
+      );
       setActiveIndex(next);
-      if (isPanelOpen) setFocusedPieceIndex(next);
-      setIsListOpen(false);
+      if (focusedPieceIndex !== null) setFocusedPieceIndex(next);
     },
-    [pieces, isPanelOpen, registerInput]
+    [pieces, focusedPieceIndex, registerInput]
   );
-
-  const handleClosePanel = useCallback(() => {
-    registerInput();
-    setIsPanelOpen(false);
-    setFocusedPieceIndex(null);
-  }, [registerInput]);
-
-  const handleToggleList = useCallback(() => {
-    registerInput();
-    const next = !isListOpen;
-    setIsListOpen(next);
-    if (next) {
-      setIsPanelOpen(false);
-      setFocusedPieceIndex(null);
-    }
-  }, [isListOpen, registerInput]);
-
-  // Any walking gesture returns from a clicked piece to the wall.
-  const handleMotionInput = useCallback(() => {
-    registerInput();
-    setIsPanelOpen(false);
-    setFocusedPieceIndex(null);
-    setIsListOpen(false);
-  }, [registerInput]);
 
   const handleActiveIndexChange = useCallback((index: number) => {
     if (index >= 0) setActiveIndex(index);
   }, []);
 
-  // Keyboard: arrows step piece to piece, Home/End jump, Escape closes.
+  // Any walking gesture returns from a clicked piece to the ring.
+  const handleMotionInput = useCallback(() => {
+    registerInput();
+    setFocusedPieceIndex(null);
+  }, [registerInput]);
+
+  // Keyboard: arrows step station to station, Home/End jump, Escape closes.
+  // Every keydown also cancels the idle crawl, even a key that does nothing.
   useEffect(() => {
-    const onKeyDown = (e: KeyboardEvent) => {
-      // The reference listens to exactly keydown, pointerdown and wheel:
-      // any key cancels the idle walk, even when the key does nothing else.
+    const onKeyDown = (event: KeyboardEvent) => {
       registerInput();
 
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
-      const target = e.target as HTMLElement | null;
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target as HTMLElement | null;
       if (
         target &&
         (target.tagName === 'INPUT' ||
@@ -334,22 +359,20 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
         return;
       }
 
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
+      if (event.key === 'ArrowRight') {
+        event.preventDefault();
         stepPiece(1);
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
+      } else if (event.key === 'ArrowLeft') {
+        event.preventDefault();
         stepPiece(-1);
-      } else if (e.key === 'Home') {
-        e.preventDefault();
+      } else if (event.key === 'Home') {
+        event.preventDefault();
         jumpToPiece(0);
-      } else if (e.key === 'End') {
-        e.preventDefault();
+      } else if (event.key === 'End') {
+        event.preventDefault();
         jumpToPiece(pieces.length - 1);
-      } else if (e.key === 'Escape') {
-        setIsPanelOpen(false);
+      } else if (event.key === 'Escape') {
         setFocusedPieceIndex(null);
-        setIsListOpen(false);
       }
     };
 
@@ -365,45 +388,35 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
     setHasError(true);
   }, []);
 
-  const isLastRoom =
-    focusedPiece?.kind === 'chapter' &&
-    focusedPiece.roomIndex === rooms.length - 1;
+  const stageClass =
+    'relative h-[calc(100vh-4rem)] h-[calc(100dvh-4rem)] w-full overflow-hidden bg-[#0B0C0E]';
 
   return (
-    <div className="relative bg-[#1B1815] text-white">
+    <div className="relative bg-[var(--ground)] text-[var(--ink)]">
       <section
         ref={stageRef}
-        aria-label="The journey gallery wall walk"
+        aria-label="The night ring gallery walk"
         data-journey-calls={drawCalls}
         data-journey-pieces={pieces.length}
-        className="relative h-[calc(100vh-4rem)] h-[calc(100dvh-4rem)] w-full overflow-hidden bg-[#1B1815]"
+        className={stageClass}
       >
         <h1 className="sr-only">{meta.title}</h1>
         <p className="sr-only">
-          An endless gallery wall in a dark void. Chapter posters and photographs
-          alternate along a white parabolic ribbon; walking past either end reappears
-          at the other, so there is no end. Scroll, swipe or drag to walk, click a
-          piece to look closer, or use the Left and Right arrow keys.
+          An endless ring of chapter posters and photographs inside a dark room,
+          lit by pooled copper light. Scroll, swipe or drag to drift around the
+          ring; click a piece to face it and open its card. The walk never ends.
         </p>
 
         <div
           role="region"
-          aria-roledescription="interactive 3D gallery walk"
-          aria-label="Parabolic gallery wall"
+          aria-roledescription="interactive 3D gallery ring"
+          aria-label="The night ring"
           tabIndex={0}
           onPointerDown={registerInput}
           onWheel={registerInput}
           className="absolute inset-0 focus-visible:outline-none"
         >
-          {/* Dark void with a faint warm haze before the canvas's first frame. */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
-            style={{
-              background:
-                'radial-gradient(ellipse 70% 52% at 50% 46%, rgba(247,243,233,0.09) 0%, rgba(247,243,233,0.025) 36%, rgba(27,24,21,0) 70%)',
-            }}
-          />
+          <div aria-hidden="true" className="absolute inset-0 bg-[#0B0C0E]" />
 
           {use3D ? (
             shouldMount && (
@@ -442,118 +455,73 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
             />
           )}
 
-          {/* CLI-style view pill, top-right. */}
-          <div className="absolute right-[5%] top-5 z-40">
-            <div className="flex items-center gap-2.5 rounded-full border border-white/10 bg-[#0E1014]/80 px-4 py-2 backdrop-blur-md">
-              <span
-                aria-current="page"
-                className="font-mono text-[10.5px] uppercase leading-none tracking-[0.16em] text-white"
+          {/* Bottom-left: the ring's own names, in the site's language. */}
+          <div className="pointer-events-none absolute bottom-[5.625rem] left-4 right-4 z-30 md:bottom-[2.375rem] md:left-8 md:right-auto md:w-[32rem]">
+            {focusedPiece ? (
+              <aside
+                aria-label={
+                  focusedPiece.kind === 'chapter'
+                    ? `Chapter ${focusedPiece.room.index}: ${focusedPiece.room.title}`
+                    : `Photograph: ${focusedPiece.frame.caption}`
+                }
+                className="pointer-events-auto max-h-[calc(100dvh-13rem)] overflow-y-auto border-t border-[var(--line)] bg-[var(--ground)]/95 px-4 py-4 backdrop-blur-md md:px-5 md:py-5"
               >
-                GALLERY
-              </span>
-              <span aria-hidden="true" className="h-3 w-px bg-white/15" />
-              <button
-                type="button"
-                onClick={handleToggleList}
-                aria-expanded={isListOpen}
-                aria-controls="journey-list"
-                className="font-mono text-[10.5px] uppercase leading-none tracking-[0.16em] text-white/50 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
-              >
-                LIST
-              </button>
-            </div>
-          </div>
+                <div className="flex items-start justify-between gap-4">
+                  <p className="dossier-mono-label text-[var(--copper)]">
+                    {focusedPiece.kicker}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={closeFocus}
+                    aria-label={
+                      focusedPiece.kind === 'chapter'
+                        ? 'Close chapter card'
+                        : 'Close photograph card'
+                    }
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-[var(--line)] font-mono text-[13px] leading-none text-[var(--ink-50)] transition-colors hover:border-[var(--line-strong)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)]"
+                  >
+                    ×
+                  </button>
+                </div>
 
-          {/* The list view behind the pill: same wall, in reading order. */}
-          {isListOpen && (
-            <div
-              id="journey-list"
-              className="absolute right-[5%] top-[4.75rem] z-40 max-h-[min(62vh,30rem)] w-[min(23rem,calc(100vw-2.5rem))] overflow-y-auto rounded-2xl border border-white/10 bg-[#101216]/95 p-2 shadow-2xl backdrop-blur-md"
-            >
-              <p className="px-3 py-2 font-mono text-[10px] uppercase tracking-[0.16em] text-white/40">
-                THE WALL · {pieces.length} PIECES
-              </p>
-              <ol>
-                {pieces.map((piece, index) => (
-                  <li key={piece.id}>
-                    <button
-                      type="button"
-                      onClick={() => focusPiece(index)}
-                      className={`flex w-full items-baseline justify-between gap-3 rounded-lg px-3 py-2 text-left transition-colors hover:bg-white/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] ${
-                        index === activeIndex ? 'bg-white/[0.06]' : ''
-                      }`}
-                    >
-                      <span
-                        className={`truncate text-[13px] ${
-                          index === activeIndex ? 'text-white' : 'text-white/65'
-                        }`}
-                      >
-                        {piece.kind === 'chapter'
-                          ? `${piece.room.index} — ${piece.room.title}`
-                          : piece.frame.caption}
-                      </span>
-                      <span className="shrink-0 font-mono text-[9px] uppercase tracking-[0.12em] text-white/35">
-                        {piece.kind === 'chapter' ? 'CHAPTER' : 'PHOTO'}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
-
-          {/* Bottom-centre overlay: white over the void, one tick per piece. */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-[5.5%] z-30 mx-auto w-[min(92vw,720px)] text-center">
-            <p className="font-mono text-[11px] uppercase leading-none tracking-[0.18em] text-white/50">
-              {activePiece?.kicker ?? 'THE JOURNEY'}
-            </p>
-            <h2
-              aria-live="polite"
-              className="mt-1.5 font-sans text-[44px] font-bold leading-[1.02] tracking-[-0.01em] text-white [font-stretch:condensed] [text-shadow:0_2px_30px_rgba(11,12,14,0.85)]"
-            >
-              {activePiece?.title ?? meta.title}
-            </h2>
-            <button
-              type="button"
-              onClick={() => focusPiece(activeIndex)}
-              className="pointer-events-auto mt-2 inline-block border-b border-white/40 pb-0.5 font-mono text-[10.5px] uppercase leading-none tracking-[0.14em] text-white/80 transition-colors hover:border-white hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
-            >
-              LOOK CLOSER →
-            </button>
-
-            <div
-              role="group"
-              aria-label="Pieces on the wall"
-              className="pointer-events-auto mt-3 flex items-center justify-center gap-1"
-            >
-              {pieces.map((piece, index) => (
-                <button
-                  key={piece.id}
-                  type="button"
-                  onClick={() => focusPiece(index)}
-                  aria-label={getPieceAriaLabel(piece)}
-                  aria-current={index === activeIndex ? 'true' : undefined}
-                  className="group flex h-6 w-4 items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
+                <h2
+                  aria-live="polite"
+                  className="mt-2 font-serif italic text-[34px] leading-[1.02] tracking-[-0.01em] text-[var(--ink)]"
                 >
-                  <span
-                    className={`block w-full transition-all ${
-                      index === activeIndex
-                        ? 'h-[2px] bg-[var(--copper)]'
-                        : 'h-px bg-white/25 group-hover:bg-white/55'
-                    }`}
-                  />
-                </button>
-              ))}
-            </div>
+                  {focusedPiece.title}
+                </h2>
+
+                {focusedPiece.kind === 'chapter' ? (
+                  <ChapterPieceCard piece={focusedPiece} />
+                ) : (
+                  <PhotoPieceCard piece={focusedPiece} />
+                )}
+              </aside>
+            ) : (
+              <div>
+                <p className="dossier-mono-label mb-1 text-[var(--copper)]">
+                  {activePiece?.kicker ?? 'THE JOURNEY'}
+                </p>
+                <h2
+                  aria-live="polite"
+                  className="mb-1.5 font-serif italic text-[34px] leading-[1.02] tracking-[-0.01em] text-[var(--ink)]"
+                >
+                  {activePiece?.title ?? meta.title}
+                </h2>
+                <p className="mb-2 font-mono text-[10px] uppercase leading-[1.5] tracking-[0.14em] text-[var(--ink-50)]">
+                  DRAG OR SCROLL — THE RING DOES NOT END
+                </p>
+              </div>
+            )}
           </div>
 
-          {/* Infinite prev/next: two 44 px dark circles, bottom-right. */}
-          <div className="pointer-events-none absolute bottom-[15%] right-[5%] z-30 flex items-center gap-2.5">
+          {/* Bottom-right: two 44 px circles and the tick ring. */}
+          <div className="absolute bottom-5 right-4 z-40 flex items-center gap-3 md:bottom-7 md:right-8">
             <button
               type="button"
               onClick={() => stepPiece(-1)}
               aria-label="Previous piece"
-              className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-[#101216]/80 font-mono text-[15px] leading-none text-white/60 backdrop-blur-md transition-colors hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--line)] font-mono text-[15px] leading-none text-[var(--ink-70)] transition-colors hover:border-[var(--line-strong)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
             >
               ←
             </button>
@@ -561,143 +529,12 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
               type="button"
               onClick={() => stepPiece(1)}
               aria-label="Next piece"
-              className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-white/10 bg-[#101216]/80 font-mono text-[15px] leading-none text-white/60 backdrop-blur-md transition-colors hover:border-white/25 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
+              className="flex h-11 w-11 items-center justify-center rounded-full border border-[var(--line)] font-mono text-[15px] leading-none text-[var(--ink-70)] transition-colors hover:border-[var(--line-strong)] hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
             >
               →
             </button>
+            <TickRing total={pieces.length} active={activeIndex} />
           </div>
-
-          {/* Two-line grey hint, bottom-right. */}
-          <p className="pointer-events-none absolute bottom-[4.5%] right-[5%] z-30 hidden text-right font-mono text-[10px] uppercase leading-[1.7] tracking-[0.14em] text-white/40 md:block">
-            <span className="block">SCROLL OR SWIPE TO WALK ROUND</span>
-            <span className="block">CLICK A PIECE TO LOOK CLOSER</span>
-          </p>
-
-          {/* Clicked piece: a dark glass card, chapter copy or the photograph. */}
-          {isPanelOpen && focusedPiece && (
-            <aside
-              aria-live="polite"
-              aria-label={
-                focusedPiece.kind === 'chapter'
-                  ? `Chapter ${focusedPiece.room.index}: ${focusedPiece.room.title}`
-                  : `Photograph: ${focusedPiece.frame.caption}`
-              }
-              className="absolute bottom-6 right-6 z-40 max-h-[calc(100%-3rem)] w-[min(26rem,calc(100vw-3rem))] overflow-y-auto rounded-2xl border border-white/10 bg-[#111317]/95 p-5 text-white shadow-2xl backdrop-blur-md"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <span
-                  className="dossier-mono-label"
-                  style={{
-                    color:
-                      focusedPiece.kind === 'chapter'
-                        ? ROOM_ACCENT_HEX[focusedPiece.room.accent]
-                        : 'var(--copper)',
-                  }}
-                >
-                  {focusedPiece.kicker}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleClosePanel}
-                  aria-label="Close card"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-mono text-[16px] leading-none text-white/50 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)]"
-                >
-                  ×
-                </button>
-              </div>
-
-              {focusedPiece.kind === 'chapter' ? (
-                <>
-                  <h2 className="mt-2 font-serif text-[27px] italic leading-[1.08] tracking-[-0.01em] text-white">
-                    {focusedPiece.room.title}
-                  </h2>
-                  <p className="mt-1 font-serif text-[17px] italic leading-[1.3] text-white/55">
-                    {focusedPiece.room.subtitle}
-                  </p>
-
-                  {focusedPiece.room.guide && (
-                    <p className="mt-3 border-l-2 border-[var(--copper)] pl-3 font-serif text-[16px] italic leading-[1.34] text-white/85">
-                      ON THE WALL — &quot;{focusedPiece.room.guide}&quot;
-                    </p>
-                  )}
-
-                  <div className="mt-3 space-y-2.5 text-[14px] leading-[1.6] text-white/65">
-                    {focusedPiece.room.body.map((paragraph, pIdx) => (
-                      <p key={pIdx}>{paragraph}</p>
-                    ))}
-                  </div>
-
-                  <div className="mt-4 border-t border-white/10 pt-3">
-                    <div className="flex items-baseline gap-3">
-                      <span
-                        className="shrink-0 text-[24px] font-medium leading-none tabular-nums"
-                        style={{ color: ROOM_ACCENT_HEX[focusedPiece.room.accent] }}
-                      >
-                        {focusedPiece.room.stat.value}
-                      </span>
-                      <span className="font-mono text-[10.5px] uppercase leading-[1.35] tracking-[0.12em] text-white/55">
-                        {focusedPiece.room.stat.label}
-                      </span>
-                    </div>
-                    <p className="mt-2 font-mono text-[9.5px] uppercase leading-[1.5] tracking-[0.1em] text-white/35">
-                      ON THE WALL — {focusedPiece.room.objects.join(' · ')}
-                    </p>
-                  </div>
-
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-3">
-                    <Link
-                      href="/journey/v2"
-                      className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40 transition-colors hover:text-[var(--copper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)]"
-                    >
-                      v2 — the room walk-through →
-                    </Link>
-
-                    {isLastRoom && (
-                      <Link
-                        href={meta.end.href}
-                        className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--copper)] transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)]"
-                      >
-                        {meta.end.label} →
-                      </Link>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <>
-                  <Image
-                    src={focusedPiece.frame.webp ?? focusedPiece.frame.src}
-                    alt={focusedPiece.frame.alt}
-                    width={getPhotoDimensions(focusedPiece.frame).width}
-                    height={getPhotoDimensions(focusedPiece.frame).height}
-                    sizes="(max-width: 768px) 90vw, 416px"
-                    className="mt-3 h-auto w-full rounded-[3px] bg-white/5 object-cover"
-                  />
-                  <h2 className="mt-3 font-serif text-[25px] italic leading-[1.1] text-white">
-                    {focusedPiece.frame.caption}
-                  </h2>
-                  <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40">
-                    PUNE &amp; SAHYADRIS · PHOTOGRAPH
-                  </p>
-                  <p className="mt-2 text-[13.5px] leading-[1.55] text-white/55">
-                    {focusedPiece.frame.alt}
-                  </p>
-
-                  <div className="mt-4 flex items-center justify-between gap-3 border-t border-white/10 pt-3">
-                    <Link
-                      href="/photography"
-                      className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--copper)] transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)]"
-                    >
-                      THE PHOTOGRAPHY ROOM →
-                    </Link>
-                    <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-white/30">
-                      {String(focusedPiece.photoIndex + 1).padStart(2, '0')} /{' '}
-                      {String(photoCount).padStart(2, '0')}
-                    </span>
-                  </div>
-                </>
-              )}
-            </aside>
-          )}
 
           {/* Screen-reader route to the same look-closer action as a piece. */}
           <div className="sr-only">
@@ -744,5 +581,92 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
         </div>
       </section>
     </div>
+  );
+}
+
+function ChapterPieceCard({
+  piece,
+}: {
+  piece: Extract<GalleryPiece, { kind: 'chapter' }>;
+}) {
+  const accent = ROOM_ACCENT_HEX[piece.room.accent] ?? 'var(--copper)';
+
+  return (
+    <>
+      <p className="mt-1 font-serif italic text-[17px] leading-[1.3] text-[var(--ink-70)]">
+        {piece.room.subtitle}
+      </p>
+
+      {piece.room.guide && (
+        <p className="mt-3 border-l-2 border-[var(--copper)] pl-3 font-serif italic text-[16px] leading-[1.35] text-[var(--ink-70)]">
+          ON THE WALL — &quot;{piece.room.guide}&quot;
+        </p>
+      )}
+
+      <div className="mt-3 space-y-2 text-[14px] leading-[1.6] text-[var(--ink-70)]">
+        {piece.room.body.map((paragraph, index) => (
+          <p key={index}>{paragraph}</p>
+        ))}
+      </div>
+
+      <div className="mt-4 border-t border-[var(--line)] pt-3">
+        <div className="flex items-baseline gap-3">
+          <span
+            className="shrink-0 text-[24px] font-medium leading-none tabular-nums"
+            style={{ color: accent }}
+          >
+            {piece.room.stat.value}
+          </span>
+          <span className="font-mono text-[10.5px] uppercase leading-[1.35] tracking-[0.12em] text-[var(--ink-50)]">
+            {piece.room.stat.label}
+          </span>
+        </div>
+        <p className="mt-2 font-mono text-[9.5px] uppercase leading-[1.5] tracking-[0.1em] text-[var(--ink-50)]">
+          ON THE WALL — {piece.room.objects.join(' · ')}
+        </p>
+      </div>
+    </>
+  );
+}
+
+function PhotoPieceCard({
+  piece,
+}: {
+  piece: Extract<GalleryPiece, { kind: 'photo' }>;
+}) {
+  const dimensions = getPhotoDimensions(piece.frame);
+
+  return (
+    <>
+      <div
+        className="relative mt-3 border"
+        style={{ borderColor: 'rgba(201, 122, 70, 0.75)' }}
+      >
+        <Image
+          src={piece.frame.webp ?? piece.frame.src}
+          alt={piece.frame.alt}
+          width={dimensions.width}
+          height={dimensions.height}
+          sizes="(max-width: 768px) 90vw, 432px"
+          className="h-auto w-full object-cover"
+        />
+      </div>
+
+      <p className="mt-3 text-[13.5px] leading-[1.55] text-[var(--ink-70)]">
+        {piece.frame.alt}
+      </p>
+
+      <div className="mt-4 flex items-center justify-between gap-3 border-t border-[var(--line)] pt-3">
+        <Link
+          href="/photography"
+          className="font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--copper)] transition-colors hover:text-[var(--ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)]"
+        >
+          THE PHOTOGRAPHY ROOM →
+        </Link>
+        <span className="font-mono text-[9.5px] uppercase tracking-[0.12em] text-[var(--ink-50)]">
+          {String(piece.photoIndex + 1).padStart(2, '0')}
+        </span>
+      </div>
+    </>
   );
 }

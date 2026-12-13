@@ -25,36 +25,10 @@
   --paper-line: #D5D0C5;
   --paper-line-strong: #B5AEA0;
 
-  /* Daylight gallery on /journey — warm plaster, oak, and paper */
-  --gallery-wall: #FCFBF8;
-  --gallery-floor: #D3D1CC;
-  --gallery-floor-edge: #C9C6BF;
-  --gallery-skirting: #DCD6CC;
-  --gallery-floor-line: #C9C2B6;
-  --gallery-picture-rail: #DCD6CC;
-  --gallery-ceiling: #F2F2EF;
-  --gallery-contact-shadow: #B9B2A6;
-  --gallery-caption-plate: #E9E6DF;
-  --gallery-caption-ink: #4F4B46;
-  --gallery-caption-meta: #8A857E;
-  --gallery-card: #F6F2EA;
-  --gallery-frame: #A98A66;
-  --gallery-photo-frame: #B9A489;
+  /* Night ring on /journey — cream paper and ink type */
+  --gallery-poster-cream: #EFEAE0;
   --gallery-ink: #1A1A18;
   --gallery-ink-70: #4C4842;
-  --gallery-ink-50: #7A746A;
-  --gallery-ink-30: rgba(26, 26, 24, 0.3);
-  --gallery-line: #D8D1C4;
-  --gallery-veil: rgba(246, 242, 234, 0.68);
-  --gallery-veil-soft: rgba(246, 242, 234, 0.26);
-  --gallery-sky: #FFF7EC;
-  --gallery-bounce: #CBD3CC;
-  --gallery-poster-cream: #F8F2E6;
-  --gallery-poster-copper: #B2603A;
-  --gallery-poster-blue: #465B9E;
-  --gallery-poster-green: #2F6249;
-  --gallery-poster-sand: #B18A63;
-  --gallery-poster-clay: #8B6852;
 
   /* Radii */
   --radius-rule: 0px;

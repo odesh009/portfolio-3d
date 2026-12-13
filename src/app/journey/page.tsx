@@ -1,7 +1,5 @@
 import type { Metadata } from 'next';
 import { journeyContent } from '@/lib/journeyContent';
-import { photographyContent } from '@/lib/photographyContent';
-import { JourneyExperience } from '@/components/journey/JourneyExperience';
 
 export const metadata: Metadata = {
   title: 'The Journey | Om Deshmukh',
@@ -11,6 +9,23 @@ export const metadata: Metadata = {
 
 export default function JourneyPage() {
   return (
-    <JourneyExperience content={journeyContent} photos={photographyContent.meta.frames} />
+    <>
+      <iframe
+        src="/journey-corridor.html"
+        title="The journey — 3D corridor"
+        scrolling="no"
+        className="fixed inset-0 z-[60] h-screen w-screen border-0"
+      />
+      <noscript>
+        <div className="fixed inset-x-0 bottom-4 z-[61] flex justify-center px-4">
+          <a
+            href="/journey/v2"
+            className="rounded-full border border-white/20 bg-black/85 px-5 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-white"
+          >
+            Open the room walk-through
+          </a>
+        </div>
+      </noscript>
+    </>
   );
 }

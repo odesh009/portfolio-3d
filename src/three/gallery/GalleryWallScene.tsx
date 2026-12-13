@@ -8,127 +8,191 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Canvas, ThreeEvent, useFrame, useLoader, useThree } from '@react-three/fiber';
+import type { RefObject } from 'react';
+import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
+import type { ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
+  AMBIENT_COLOR,
+  AMBIENT_INTENSITY,
+  BOB_AMPLITUDE,
+  BOB_FREQUENCY,
   CAMERA_FAR,
   CAMERA_FOV,
   CAMERA_NEAR,
   CAPTION_HEIGHT,
-  CAPTION_WIDTH,
-  ChapterGalleryPiece,
   computeFocusCameraPose,
   computeWalkCameraPose,
-  GalleryPiece,
+  DAMPING_RATE,
+  DRAG_SENSITIVITY,
+  FILL_COLOR,
+  FILL_INTENSITY,
+  FILL_POSITION,
+  FRAME_COLOR,
+  FRAME_GAP,
+  FRAME_OPACITY,
+  FRAME_STANDOFF,
+  FRAME_THICKNESS,
+  getActivePieceIndex,
   getCaptionPlacement,
-  getCenteredPieceIndex,
-  GLOW_SCALE_HEIGHT,
-  GLOW_SCALE_WIDTH,
-  GLOW_STANDOFF,
-  PhotoGalleryPiece,
-  PIECE_STANDOFF,
-  shortestWalkDelta,
-  START_WALK,
+  type GalleryPiece,
+  MAX_STATION_LIGHTS,
+  MOTION_SPEED_NORM,
+  PHOTO_FACE_LIGHTNESS,
+  PLINTH_COLOR,
+  PLINTH_HEIGHT,
+  POSE_DAMPING_RATE,
+  POSE_EPSILON,
+  POSTER_FACE_LIGHTNESS,
+  REVEAL_COLOR,
+  REVEAL_HEIGHT,
+  RING_RADIUS,
+  ROLL_AMPLITUDE,
+  ROLL_FREQUENCY,
+  SPOT_ANGLE,
+  SPOT_COLOR,
+  SPOT_DECAY,
+  SPOT_DISTANCE,
+  SPOT_INTENSITY,
+  SPOT_LIFT,
+  SPOT_PENUMBRA,
+  SPOT_STANDOFF,
+  SPOT_TARGET_RISE,
+  STATION_START_ANGLE,
   VOID_COLOR,
-  WALL_BACK_DEPTH,
-  WALL_BACK_OPACITY,
   WALL_BOTTOM,
+  WALL_BUMP_SCALE,
   WALL_COLOR,
-  WALL_OPACITY,
+  WALL_METALNESS,
+  WALL_ROUGHNESS,
   WALL_SEGMENTS,
   WALL_TOP,
-  WALL_WIDTH,
-  WALL_HALF,
-  wallZAt,
-  wrapWalk,
+  WALL_VERTEX_RADIUS,
+  WALK_EPSILON,
+  WHEEL_SENSITIVITY,
+  shortestAngleDelta,
 } from './galleryLayout';
-import { GalleryTokens, resolveGalleryTokens } from './galleryTokens';
+import { resolveGalleryTokens } from './galleryTokens';
+import type { GalleryTokens } from './galleryTokens';
 import {
-  createSpotlightGlowTexture,
+  createPlasterBumpTexture,
   getCachedCaptionTexture,
   getCachedPosterTexture,
 } from './printTextures';
 
 const DRAG_CLICK_THRESHOLD_PX = 6;
-/** Metres per wheel pixel, exactly the reference's 0.0016. */
-const WHEEL_SENSITIVITY = 0.0016;
-/** Metres per dragged pixel, exactly the reference's 0.004. */
-const DRAG_SENSITIVITY = 0.004;
-const DAMPING_RATE = 4.2;
-const POSE_DAMPING_RATE = 5.0;
-const WALK_EPSILON = 0.0004;
-const POSE_EPSILON = 0.0004;
-const BOB_AMPLITUDE = 0.014;
-const BOB_FREQUENCY = 0.9;
-const ROLL_AMPLITUDE = 0.0025;
-const ROLL_FREQUENCY = 0.45;
-/** Walk speed that maps to full bob/roll amplitude. */
-const MOTION_SPEED_NORM = 0.55;
-/** Same lamp as before: 0.35 m in front of the print, intensity 0.9. */
-const POINT_LIGHT_STANDOFF = 0.35;
-const PHOTO_HAIRLINE_INSET = 0.0008;
-const PHOTO_HAIRLINE_LIFT = 0.0012;
 
 /**
- * The reference's 60-point parabola, extruded from y 0.1 to 3.5. The wall is
- * one ribbon, unlit, white and semi-transparent over the void.
+ * One seamless band around the ring: 32 segments, inward normals, and a UV
+ * that runs once around the circumference so the plaster tiles without a seam.
+ * Wound so the face is front-facing from inside the room.
  */
-function createParabolaWallGeometry(): THREE.BufferGeometry {
+function createRingBandGeometry(
+  radius: number,
+  bottom: number,
+  top: number,
+  segments: number
+): THREE.BufferGeometry {
   const positions: number[] = [];
+  const normals: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
 
-  for (let i = 0; i <= WALL_SEGMENTS; i++) {
-    const t = i / WALL_SEGMENTS;
-    const u = -WALL_HALF + WALL_WIDTH * t;
-    const z = wallZAt(u);
-    positions.push(u, WALL_BOTTOM, z, u, WALL_TOP, z);
-    uvs.push(t, 0, t, 1);
+  for (let i = 0; i <= segments; i += 1) {
+    const angle = (i / segments) * Math.PI * 2;
+    const sin = Math.sin(angle);
+    const cos = Math.cos(angle);
+    positions.push(radius * sin, bottom, radius * cos, radius * sin, top, radius * cos);
+    normals.push(-sin, 0, -cos, -sin, 0, -cos);
+    uvs.push(i / segments, 0, i / segments, 1);
   }
 
-  for (let i = 0; i < WALL_SEGMENTS; i++) {
-    const bottom = i * 2;
-    const top = bottom + 1;
-    const nextBottom = (i + 1) * 2;
-    const nextTop = nextBottom + 1;
-    indices.push(bottom, nextBottom, top, nextBottom, nextTop, top);
+  for (let i = 0; i < segments; i += 1) {
+    const bottomLeft = i * 2;
+    const topLeft = bottomLeft + 1;
+    const bottomRight = (i + 1) * 2;
+    const topRight = bottomRight + 1;
+    indices.push(bottomLeft, topLeft, bottomRight, bottomRight, topLeft, topRight);
   }
 
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
   geometry.computeBoundingSphere();
   return geometry;
 }
 
-/** The ribbon and its 5 cm rear copy; no floor, ceiling, plinth or fog. */
-function ParabolaWall() {
-  const geometry = useMemo(() => createParabolaWallGeometry(), []);
+/** The curved plaster, the dark plinth under it, and the top reveal line. */
+function NightRing() {
+  const gl = useThree((state) => state.gl);
+  const maxAnisotropy = useMemo(() => gl.capabilities.getMaxAnisotropy(), [gl]);
+
+  const wallGeometry = useMemo(
+    () =>
+      createRingBandGeometry(
+        WALL_VERTEX_RADIUS,
+        WALL_BOTTOM,
+        WALL_TOP,
+        WALL_SEGMENTS
+      ),
+    []
+  );
+  const plinthGeometry = useMemo(
+    () =>
+      createRingBandGeometry(
+        WALL_VERTEX_RADIUS - 0.001,
+        WALL_BOTTOM - PLINTH_HEIGHT,
+        WALL_BOTTOM,
+        WALL_SEGMENTS
+      ),
+    []
+  );
+  const revealGeometry = useMemo(
+    () =>
+      createRingBandGeometry(
+        WALL_VERTEX_RADIUS - 0.002,
+        WALL_TOP - REVEAL_HEIGHT,
+        WALL_TOP,
+        WALL_SEGMENTS
+      ),
+    []
+  );
+  const bumpMap = useMemo(() => createPlasterBumpTexture(), []);
 
   useEffect(() => {
-    return () => geometry.dispose();
-  }, [geometry]);
+    bumpMap.anisotropy = Math.min(8, Math.max(1, maxAnisotropy));
+    bumpMap.needsUpdate = true;
+  }, [bumpMap, maxAnisotropy]);
+
+  useEffect(() => {
+    return () => {
+      wallGeometry.dispose();
+      plinthGeometry.dispose();
+      revealGeometry.dispose();
+      bumpMap.dispose();
+    };
+  }, [wallGeometry, plinthGeometry, revealGeometry, bumpMap]);
 
   return (
     <>
-      <mesh geometry={geometry} position={[0, 0, -WALL_BACK_DEPTH]} renderOrder={-2}>
-        <meshBasicMaterial
+      <mesh geometry={wallGeometry}>
+        <meshStandardMaterial
           color={WALL_COLOR}
-          transparent
-          opacity={WALL_BACK_OPACITY}
-          depthWrite={false}
-          toneMapped={false}
+          roughness={WALL_ROUGHNESS}
+          metalness={WALL_METALNESS}
+          bumpMap={bumpMap}
+          bumpScale={WALL_BUMP_SCALE}
         />
       </mesh>
-      <mesh geometry={geometry} renderOrder={-1}>
-        <meshBasicMaterial
-          color={WALL_COLOR}
-          transparent
-          opacity={WALL_OPACITY}
-          depthWrite={false}
-          toneMapped={false}
-        />
+
+      <mesh geometry={plinthGeometry}>
+        <meshBasicMaterial color={PLINTH_COLOR} toneMapped={false} />
+      </mesh>
+
+      <mesh geometry={revealGeometry}>
+        <meshBasicMaterial color={REVEAL_COLOR} toneMapped={false} />
       </mesh>
     </>
   );
@@ -139,8 +203,6 @@ interface HangProps {
   map: THREE.Texture;
   tokens: GalleryTokens;
   maxAnisotropy: number;
-  glowTex: THREE.Texture;
-  showPhotoHairline: boolean;
   index: number;
   onFontsRedraw: () => void;
   onPieceClick: (index: number) => void;
@@ -148,87 +210,122 @@ interface HangProps {
 }
 
 /**
- * A flat print on the curved wall. The group sits on the parabola at the
- * piece's own u and turns with the wall normal, so the hang follows the bend.
+ * Four thin copper bars as one quad mesh in the print plane: a hairline that is
+ * still a mesh, so it stays unlit and exact in the dark. Corners meet without
+ * overlap by insetting the side bars between the top and bottom ones.
  */
+function createFrameGeometry(width: number, height: number): THREE.BufferGeometry {
+  const halfWidth = width * 0.5 + FRAME_GAP;
+  const halfHeight = height * 0.5 + FRAME_GAP;
+  const t = FRAME_THICKNESS;
+  const bars: Array<[number, number, number, number]> = [
+    [-halfWidth, halfHeight - t, halfWidth * 2, t],
+    [-halfWidth, -halfHeight, halfWidth * 2, t],
+    [-halfWidth, -halfHeight + t, t, halfHeight * 2 - t * 2],
+    [halfWidth - t, -halfHeight + t, t, halfHeight * 2 - t * 2],
+  ];
+
+  const positions: number[] = [];
+  const indices: number[] = [];
+
+  bars.forEach(([x, y, barWidth, barHeight]) => {
+    const base = positions.length / 3;
+    positions.push(
+      x,
+      y,
+      0,
+      x + barWidth,
+      y,
+      0,
+      x + barWidth,
+      y + barHeight,
+      0,
+      x,
+      y + barHeight,
+      0
+    );
+    indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  });
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+/** A cream print held off the plaster, with a copper hairline and a caption. */
 function Hang({
   piece,
   map,
   tokens,
   maxAnisotropy,
-  glowTex,
-  showPhotoHairline,
   index,
   onFontsRedraw,
   onPieceClick,
   onHoverChange,
 }: HangProps) {
-  const panelGeo = useMemo(
+  const panelGeometry = useMemo(
     () => new THREE.PlaneGeometry(piece.width, piece.height),
     [piece.width, piece.height]
   );
-  const glowGeo = useMemo(
-    () =>
-      new THREE.PlaneGeometry(
-        piece.width * GLOW_SCALE_WIDTH,
-        piece.height * GLOW_SCALE_HEIGHT
-      ),
-    [piece.width, piece.height]
+  const caption = useMemo(() => getCaptionPlacement(piece), [piece]);
+  const captionGeometry = useMemo(
+    () => new THREE.PlaneGeometry(caption.width, CAPTION_HEIGHT),
+    [caption.width]
   );
-  const captionGeo = useMemo(
-    () => new THREE.PlaneGeometry(CAPTION_WIDTH, CAPTION_HEIGHT),
-    []
-  );
-  const captionTex = useMemo(
+  const captionTexture = useMemo(
     () =>
       getCachedCaptionTexture(
         piece.caption.line1,
         piece.caption.line2,
-        piece.caption.meta,
-        CAPTION_WIDTH,
+        caption.width,
         CAPTION_HEIGHT,
         tokens,
         maxAnisotropy,
         onFontsRedraw
       ),
-    [piece.caption, tokens, maxAnisotropy, onFontsRedraw]
+    [piece.caption, caption.width, tokens, maxAnisotropy, onFontsRedraw]
   );
-  const caption = useMemo(() => getCaptionPlacement(piece), [piece]);
-  // Photographs have no printed border, so a hairline marks their own edge.
-  const hairlineGeo = useMemo(() => {
-    if (!showPhotoHairline) return null;
-    const halfWidth = (piece.width - PHOTO_HAIRLINE_INSET * 2) * 0.5;
-    const halfHeight = (piece.height - PHOTO_HAIRLINE_INSET * 2) * 0.5;
-    const geometry = new THREE.BufferGeometry().setFromPoints([
-      new THREE.Vector3(-halfWidth, halfHeight, 0),
-      new THREE.Vector3(halfWidth, halfHeight, 0),
-      new THREE.Vector3(halfWidth, -halfHeight, 0),
-      new THREE.Vector3(-halfWidth, -halfHeight, 0),
-    ]);
-    geometry.computeBoundingSphere();
-    return geometry;
-  }, [showPhotoHairline, piece.width, piece.height]);
+  const frameGeometry = useMemo(
+    () => createFrameGeometry(piece.width, piece.height),
+    [piece.width, piece.height]
+  );
+
+  // Unlit face tint: the paper keeps its cream against the dark void.
+  const faceLightness =
+    piece.kind === 'chapter' ? POSTER_FACE_LIGHTNESS : PHOTO_FACE_LIGHTNESS;
+  const faceColor = useMemo(
+    () => new THREE.Color(faceLightness, faceLightness, faceLightness),
+    [faceLightness]
+  );
+
+  // A photograph sits on a dark #0F1113 edge rather than a cream sheet.
+  const edgeGeometry = useMemo(() => {
+    if (piece.kind !== 'photo') return null;
+    return new THREE.PlaneGeometry(piece.width + 0.02, piece.height + 0.02);
+  }, [piece.kind, piece.width, piece.height]);
 
   useEffect(() => {
     return () => {
-      panelGeo.dispose();
-      glowGeo.dispose();
-      captionGeo.dispose();
-      hairlineGeo?.dispose();
+      panelGeometry.dispose();
+      captionGeometry.dispose();
+      frameGeometry.dispose();
+      edgeGeometry?.dispose();
     };
-  }, [panelGeo, glowGeo, captionGeo, hairlineGeo]);
+  }, [panelGeometry, captionGeometry, frameGeometry, edgeGeometry]);
 
   const handleClick = useCallback(
-    (e: ThreeEvent<MouseEvent>) => {
-      e.stopPropagation();
+    (event: ThreeEvent<MouseEvent>) => {
+      event.stopPropagation();
       onPieceClick(index);
     },
-    [onPieceClick, index]
+    [index, onPieceClick]
   );
 
   const handlePointerOver = useCallback(
-    (e: ThreeEvent<PointerEvent>) => {
-      e.stopPropagation();
+    (event: ThreeEvent<PointerEvent>) => {
+      event.stopPropagation();
       onHoverChange(true);
     },
     [onHoverChange]
@@ -238,76 +335,65 @@ function Hang({
     onHoverChange(false);
   }, [onHoverChange]);
 
+  const sin = Math.sin(piece.angle);
+  const cos = Math.cos(piece.angle);
+
   return (
-    <group position={[piece.u, 0, piece.z]} rotation={[0, piece.rotationY, 0]}>
-      {/* Additive pool, 2 mm off the plaster and behind the print. */}
+    <group
+      position={[RING_RADIUS * sin, 0, RING_RADIUS * cos]}
+      rotation={[0, piece.angle + Math.PI, 0]}
+    >
+      {edgeGeometry && (
+        <mesh
+          geometry={edgeGeometry}
+          position={[0, piece.centerY, piece.standoff - 0.0015]}
+        >
+          <meshBasicMaterial color="#0F1113" toneMapped={false} />
+        </mesh>
+      )}
+
       <mesh
-        geometry={glowGeo}
-        position={[0, piece.centerY, GLOW_STANDOFF]}
-        renderOrder={0}
+        geometry={panelGeometry}
+        position={[0, piece.centerY, piece.standoff]}
+        onClick={handleClick}
+        onPointerOver={handlePointerOver}
+        onPointerOut={handlePointerOut}
+      >
+        <meshBasicMaterial map={map} color={faceColor} toneMapped={false} />
+      </mesh>
+
+      <mesh
+        geometry={frameGeometry}
+        position={[0, piece.centerY, piece.standoff + FRAME_STANDOFF]}
       >
         <meshBasicMaterial
-          map={glowTex}
-          color="#FFFFFF"
+          color={FRAME_COLOR}
           transparent
-          opacity={1}
+          opacity={FRAME_OPACITY}
           depthWrite={false}
-          blending={THREE.AdditiveBlending}
           toneMapped={false}
         />
       </mesh>
 
       <mesh
-        geometry={panelGeo}
-        position={[0, piece.centerY, PIECE_STANDOFF]}
-        onClick={handleClick}
-        onPointerOver={handlePointerOver}
-        onPointerOut={handlePointerOut}
+        geometry={captionGeometry}
+        position={[caption.offsetX, caption.y, piece.standoff + FRAME_STANDOFF]}
       >
-        <meshBasicMaterial map={map} toneMapped={false} />
+        <meshBasicMaterial
+          map={captionTexture}
+          transparent
+          depthWrite={false}
+          toneMapped={false}
+        />
       </mesh>
-
-      {hairlineGeo && (
-        <lineLoop
-          geometry={hairlineGeo}
-          position={[0, piece.centerY, PIECE_STANDOFF + PHOTO_HAIRLINE_LIFT]}
-          renderOrder={1}
-        >
-          <lineBasicMaterial
-            color="#FFFFFF"
-            transparent
-            opacity={0.12}
-            depthWrite={false}
-            toneMapped={false}
-          />
-        </lineLoop>
-      )}
-
-      <mesh
-        geometry={captionGeo}
-        position={[caption.offsetX, caption.y, PIECE_STANDOFF]}
-      >
-        <meshBasicMaterial map={captionTex} toneMapped={false} />
-      </mesh>
-
-      <pointLight
-        position={[0, piece.centerY, POINT_LIGHT_STANDOFF]}
-        color="#FFF6E8"
-        intensity={0.9}
-        distance={3.2}
-        decay={2}
-      />
     </group>
   );
 }
 
 interface ChapterHangsProps {
-  pieces: ChapterGalleryPiece[];
-  indexes: number[];
-  chapterTotal: number;
+  pieces: Array<{ piece: Extract<GalleryPiece, { kind: 'chapter' }>; index: number }>;
   tokens: GalleryTokens;
   maxAnisotropy: number;
-  glowTex: THREE.Texture;
   onFontsRedraw: () => void;
   onPieceClick: (index: number) => void;
   onHoverChange: (hovered: boolean) => void;
@@ -315,26 +401,21 @@ interface ChapterHangsProps {
 
 function ChapterHangs({
   pieces,
-  indexes,
-  chapterTotal,
   tokens,
   maxAnisotropy,
-  glowTex,
   onFontsRedraw,
   onPieceClick,
   onHoverChange,
 }: ChapterHangsProps) {
   return (
     <>
-      {pieces.map((piece, i) => (
+      {pieces.map(({ piece, index }) => (
         <ChapterHang
           key={piece.id}
           piece={piece}
-          index={indexes[i]}
-          chapterTotal={chapterTotal}
+          index={index}
           tokens={tokens}
           maxAnisotropy={maxAnisotropy}
-          glowTex={glowTex}
           onFontsRedraw={onFontsRedraw}
           onPieceClick={onPieceClick}
           onHoverChange={onHoverChange}
@@ -347,47 +428,39 @@ function ChapterHangs({
 function ChapterHang({
   piece,
   index,
-  chapterTotal,
   tokens,
   maxAnisotropy,
-  glowTex,
   onFontsRedraw,
   onPieceClick,
   onHoverChange,
 }: {
-  piece: ChapterGalleryPiece;
+  piece: Extract<GalleryPiece, { kind: 'chapter' }>;
   index: number;
-  chapterTotal: number;
   tokens: GalleryTokens;
   maxAnisotropy: number;
-  glowTex: THREE.Texture;
   onFontsRedraw: () => void;
   onPieceClick: (index: number) => void;
   onHoverChange: (hovered: boolean) => void;
 }) {
-  const posterTex = useMemo(
+  const posterTexture = useMemo(
     () =>
       getCachedPosterTexture(
         piece.room,
-        chapterTotal,
         piece.width,
         piece.height,
-        piece.roomIndex % tokens.posterPalette.length,
         tokens,
         maxAnisotropy,
         onFontsRedraw
       ),
-    [piece, chapterTotal, tokens, maxAnisotropy, onFontsRedraw]
+    [piece.room, piece.width, piece.height, tokens, maxAnisotropy, onFontsRedraw]
   );
 
   return (
     <Hang
       piece={piece}
-      map={posterTex}
+      map={posterTexture}
       tokens={tokens}
       maxAnisotropy={maxAnisotropy}
-      glowTex={glowTex}
-      showPhotoHairline={false}
       index={index}
       onFontsRedraw={onFontsRedraw}
       onPieceClick={onPieceClick}
@@ -397,10 +470,9 @@ function ChapterHang({
 }
 
 interface PhotoHangsProps {
-  hangs: Array<{ piece: PhotoGalleryPiece; index: number }>;
+  hangs: Array<{ piece: Extract<GalleryPiece, { kind: 'photo' }>; index: number }>;
   tokens: GalleryTokens;
   maxAnisotropy: number;
-  glowTex: THREE.Texture;
   onFontsRedraw: () => void;
   onPieceClick: (index: number) => void;
   onHoverChange: (hovered: boolean) => void;
@@ -410,7 +482,6 @@ function PhotoHangs({
   hangs,
   tokens,
   maxAnisotropy,
-  glowTex,
   onFontsRedraw,
   onPieceClick,
   onHoverChange,
@@ -434,7 +505,7 @@ function PhotoHangs({
       texture.wrapS = THREE.ClampToEdgeWrapping;
       texture.wrapT = THREE.ClampToEdgeWrapping;
 
-      // object-fit: cover against the metadata ratio, never stretch.
+      // object-fit: cover against the native image ratio, never stretch.
       const image = texture.image as { width?: number; height?: number } | undefined;
       const imageAspect =
         image?.width && image?.height ? image.width / image.height : null;
@@ -473,8 +544,6 @@ function PhotoHangs({
             map={texture}
             tokens={tokens}
             maxAnisotropy={maxAnisotropy}
-            glowTex={glowTex}
-            showPhotoHairline
             index={index}
             onFontsRedraw={onFontsRedraw}
             onPieceClick={onPieceClick}
@@ -486,14 +555,126 @@ function PhotoHangs({
   );
 }
 
+/**
+ * Eight copper spots stand in for every station's single light. When there are
+ * more stations than lights, the eight nearest to the camera keep a lamp; the
+ * assignment only ever changes far outside the frame. Each spot sits 0.45 m in
+ * front of the plaster and 0.55 m above its print, aimed 12 cm above the piece
+ * centre, so the cone lands as one soft pool that dies within its own halo
+ * instead of running down onto the plinth.
+ */
+function StationLights({
+  pieces,
+  currentWalkRef,
+  focusedPieceIndex,
+  activeIndex,
+  paused,
+}: {
+  pieces: GalleryPiece[];
+  currentWalkRef: RefObject<number>;
+  focusedPieceIndex: number | null;
+  activeIndex: number;
+  paused: boolean;
+}) {
+  const scene = useThree((state) => state.scene);
+  const rig = useMemo(
+    () =>
+      Array.from({ length: MAX_STATION_LIGHTS }, () => {
+        const target = new THREE.Object3D();
+        const light = new THREE.SpotLight(
+          SPOT_COLOR,
+          SPOT_INTENSITY,
+          SPOT_DISTANCE,
+          SPOT_ANGLE,
+          SPOT_PENUMBRA,
+          SPOT_DECAY
+        );
+        light.target = target;
+        light.castShadow = false;
+        return { light, target };
+      }),
+    []
+  );
+
+  const positionLights = useCallback(() => {
+    const focused =
+      focusedPieceIndex !== null ? pieces[focusedPieceIndex] : undefined;
+    const anchor = focused ? focused.angle : currentWalkRef.current;
+
+    const order = pieces
+      .map((piece, index) => ({
+        index,
+        distance: Math.abs(shortestAngleDelta(piece.angle, anchor)),
+      }))
+      .sort((a, b) => a.distance - b.distance);
+
+    rig.forEach(({ light, target }, lightIndex) => {
+      const entry = order[lightIndex];
+      if (!entry) {
+        light.visible = false;
+        return;
+      }
+
+      const piece = pieces[entry.index];
+      const sin = Math.sin(piece.angle);
+      const cos = Math.cos(piece.angle);
+      const lightRadius = RING_RADIUS - SPOT_STANDOFF;
+      const pieceRadius = RING_RADIUS - piece.standoff;
+
+      light.visible = true;
+      light.position.set(
+        lightRadius * sin,
+        piece.centerY + SPOT_LIFT,
+        lightRadius * cos
+      );
+      target.position.set(
+        pieceRadius * sin,
+        piece.centerY + SPOT_TARGET_RISE,
+        pieceRadius * cos
+      );
+      target.updateMatrixWorld();
+      light.updateMatrixWorld();
+    });
+  }, [focusedPieceIndex, pieces, currentWalkRef, rig]);
+
+  useEffect(() => {
+    rig.forEach(({ light, target }) => {
+      scene.add(target);
+      scene.add(light);
+    });
+
+    return () => {
+      rig.forEach(({ light, target }) => {
+        scene.remove(light);
+        scene.remove(target);
+        light.dispose();
+      });
+    };
+  }, [rig, scene]);
+
+  // Demand-rendered tiers have no frame loop; keep their lamps in place when
+  // the station or focus changes, and place them once on mount.
+  useEffect(() => {
+    positionLights();
+  }, [positionLights, activeIndex, focusedPieceIndex]);
+
+  useFrame(() => {
+    if (paused) return;
+    positionLights();
+  });
+
+  return null;
+}
+
 interface WallWorldProps {
   pieces: GalleryPiece[];
   tokens: GalleryTokens;
-  targetWalkRef: React.MutableRefObject<number>;
-  currentWalkRef: React.MutableRefObject<number>;
+  targetWalkRef: RefObject<number>;
+  currentWalkRef: RefObject<number>;
   focusedPieceIndex: number | null;
   activeIndex: number;
   isStill: boolean;
+  stillVersion: number;
   reducedMotion: boolean;
   paused: boolean;
   onActiveIndexChange: (index: number) => void;
@@ -511,6 +692,7 @@ function WallWorld({
   focusedPieceIndex,
   activeIndex,
   isStill,
+  stillVersion,
   reducedMotion,
   paused,
   onActiveIndexChange,
@@ -525,32 +707,32 @@ function WallWorld({
   const lastActiveIndexRef = useRef(-1);
 
   const maxAnisotropy = useMemo(() => gl.capabilities.getMaxAnisotropy(), [gl]);
-  const glowTex = useMemo(() => createSpotlightGlowTexture(), []);
 
-  const chapterPieces = useMemo(
+  const chapterHangs = useMemo(
     () =>
       pieces
         .map((piece, index) => ({ piece, index }))
         .filter(
-          (entry): entry is { piece: ChapterGalleryPiece; index: number } =>
+          (
+            entry
+          ): entry is { piece: Extract<GalleryPiece, { kind: 'chapter' }>; index: number } =>
             entry.piece.kind === 'chapter'
         ),
     [pieces]
   );
+
   const photoHangs = useMemo(
     () =>
       pieces
         .map((piece, index) => ({ piece, index }))
         .filter(
-          (entry): entry is { piece: PhotoGalleryPiece; index: number } =>
+          (
+            entry
+          ): entry is { piece: Extract<GalleryPiece, { kind: 'photo' }>; index: number } =>
             entry.piece.kind === 'photo'
         ),
     [pieces]
   );
-
-  useEffect(() => {
-    return () => glowTex.dispose();
-  }, [glowTex]);
 
   const scratch = useMemo(
     () => ({
@@ -578,8 +760,8 @@ function WallWorld({
   );
 
   const handleFontsRedraw = useCallback(() => {
-    if (isStill) advance(performance.now());
-  }, [advance, isStill]);
+    if (isStill && !paused) advance(performance.now());
+  }, [advance, isStill, paused]);
 
   const applyPose = useCallback(
     (
@@ -597,12 +779,12 @@ function WallWorld({
     []
   );
 
-  // Demand-rendered tiers (save-data): snap to the written walk and make one
-  // frame whenever input, focus or content changes.
+  // Demand-rendered tiers: snap to the written walk and make one frame whenever
+  // input, focus or content changes.
   useEffect(() => {
     if (!isStill || paused) return;
 
-    const target = wrapWalk(targetWalkRef.current);
+    const target = targetWalkRef.current;
     currentWalkRef.current = target;
     const focused =
       focusedPieceIndex !== null ? pieces[focusedPieceIndex] : undefined;
@@ -614,13 +796,18 @@ function WallWorld({
     }
     applyPose(camera, scratch.posePos, scratch.poseLook, 0);
 
-    reportActive(focusedPieceIndex !== null ? focusedPieceIndex : activeIndex);
+    reportActive(
+      focusedPieceIndex !== null
+        ? focusedPieceIndex
+        : getActivePieceIndex(pieces, target)
+    );
     markFirstFrame();
 
     const raf = window.requestAnimationFrame(() => advance(performance.now()));
     return () => window.cancelAnimationFrame(raf);
   }, [
     isStill,
+    stillVersion,
     paused,
     focusedPieceIndex,
     activeIndex,
@@ -637,9 +824,9 @@ function WallWorld({
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.1);
-    const target = wrapWalk(targetWalkRef.current);
-    let current = wrapWalk(currentWalkRef.current);
-    const difference = shortestWalkDelta(current, target);
+    const target = targetWalkRef.current;
+    let current = currentWalkRef.current;
+    const difference = target - current;
     const snap = !initializedRef.current || reducedMotion || isStill;
     let applied = 0;
 
@@ -651,7 +838,7 @@ function WallWorld({
       current = target;
     } else {
       applied = difference * (1 - Math.exp(-DAMPING_RATE * dt));
-      current = wrapWalk(current + applied);
+      current += applied;
     }
     currentWalkRef.current = current;
 
@@ -668,13 +855,7 @@ function WallWorld({
       computeWalkCameraPose(current, bob, scratch.desiredPos, scratch.desiredLook);
     }
 
-    // Crossing the wrap teleports u by 30 m; snap the camera rather than
-    // letting the pose damper fly it across the whole frame.
-    const crossedWrap =
-      !focused &&
-      Math.abs(scratch.posePos.x - scratch.desiredPos.x) > WALL_HALF * 0.75;
-
-    if (snap || crossedWrap) {
+    if (snap) {
       scratch.posePos.copy(scratch.desiredPos);
       scratch.poseLook.copy(scratch.desiredLook);
     } else {
@@ -695,7 +876,7 @@ function WallWorld({
     reportActive(
       focusedPieceIndex !== null
         ? focusedPieceIndex
-        : getCenteredPieceIndex(pieces, current)
+        : getActivePieceIndex(pieces, current)
     );
     markFirstFrame();
   });
@@ -719,15 +900,26 @@ function WallWorld({
 
   return (
     <>
-      <ParabolaWall />
+      <ambientLight color={AMBIENT_COLOR} intensity={AMBIENT_INTENSITY} />
+      <directionalLight
+        color={FILL_COLOR}
+        intensity={FILL_INTENSITY}
+        position={FILL_POSITION}
+        castShadow={false}
+      />
+      <NightRing />
+      <StationLights
+        pieces={pieces}
+        currentWalkRef={currentWalkRef}
+        focusedPieceIndex={focusedPieceIndex}
+        activeIndex={activeIndex}
+        paused={paused}
+      />
 
       <ChapterHangs
-        pieces={chapterPieces.map((entry) => entry.piece)}
-        indexes={chapterPieces.map((entry) => entry.index)}
-        chapterTotal={chapterPieces.length}
+        pieces={chapterHangs}
         tokens={tokens}
         maxAnisotropy={maxAnisotropy}
-        glowTex={glowTex}
         onFontsRedraw={handleFontsRedraw}
         onPieceClick={onPieceClick}
         onHoverChange={onHoverPrintChange}
@@ -739,7 +931,6 @@ function WallWorld({
             hangs={photoHangs}
             tokens={tokens}
             maxAnisotropy={maxAnisotropy}
-            glowTex={glowTex}
             onFontsRedraw={handleFontsRedraw}
             onPieceClick={onPieceClick}
             onHoverChange={onHoverPrintChange}
@@ -752,8 +943,8 @@ function WallWorld({
 
 export interface GalleryWallSceneProps {
   pieces: GalleryPiece[];
-  targetWalkRef: React.MutableRefObject<number>;
-  currentWalkRef: React.MutableRefObject<number>;
+  targetWalkRef: RefObject<number>;
+  currentWalkRef: RefObject<number>;
   activeIndex: number;
   focusedPieceIndex: number | null;
   isHighTier: boolean;
@@ -793,45 +984,45 @@ export default function GalleryWallScene({
   const dragDistanceRef = useRef(0);
   const [isDragging, setIsDragging] = useState(false);
   const [isHoveringPiece, setIsHoveringPiece] = useState(false);
+  const [stillVersion, setStillVersion] = useState(0);
 
   const tokens = useMemo(() => resolveGalleryTokens(), []);
 
   const initialCamera = useMemo(() => {
     const position = new THREE.Vector3();
     const lookAt = new THREE.Vector3();
-    computeWalkCameraPose(START_WALK, 0, position, lookAt);
+    computeWalkCameraPose(STATION_START_ANGLE, 0, position, lookAt);
     return {
       position: [position.x, position.y, position.z] as [number, number, number],
       lookAt: [lookAt.x, lookAt.y, lookAt.z] as [number, number, number],
     };
   }, []);
 
-  // Wheel writes metres along the wall; u wraps so walking past the last
-  // piece continues into the first with no clamp.
+  // Wheel walks the ring. δθ = 0.0009 rad per pixel; θ wraps modulo 2π, so an
+  // endless loop has no clamp and no end card.
   useEffect(() => {
-    const el = wrapperRef.current;
-    if (!el) return;
+    const element = wrapperRef.current;
+    if (!element) return;
 
-    const handleWheel = (e: WheelEvent) => {
-      if (e.ctrlKey) return;
-      e.preventDefault();
-      e.stopPropagation();
+    const handleWheel = (event: WheelEvent) => {
+      if (event.ctrlKey) return;
+      event.preventDefault();
+      event.stopPropagation();
       onPointerInteract();
       onMotionInput();
 
-      const next = wrapWalk(
-        targetWalkRef.current + e.deltaY * WHEEL_SENSITIVITY
-      );
+      const next = targetWalkRef.current - event.deltaY * WHEEL_SENSITIVITY;
       targetWalkRef.current = next;
 
       if (isStill) {
         currentWalkRef.current = next;
-        onActiveIndexChange(getCenteredPieceIndex(pieces, next));
+        onActiveIndexChange(getActivePieceIndex(pieces, next));
+        setStillVersion((version) => version + 1);
       }
     };
 
-    el.addEventListener('wheel', handleWheel, { passive: false });
-    return () => el.removeEventListener('wheel', handleWheel);
+    element.addEventListener('wheel', handleWheel, { passive: false });
+    return () => element.removeEventListener('wheel', handleWheel);
   }, [
     isStill,
     pieces,
@@ -842,25 +1033,27 @@ export default function GalleryWallScene({
     onPointerInteract,
   ]);
 
-  // Horizontal drag: 0.004 m/px, with a click/drag threshold so a tap on a
-  // piece still opens it instead of counting as a walk.
+  // Horizontal drag: 0.0032 rad per pixel, with a click/drag threshold so a tap
+  // on a piece still opens it instead of counting as a walk.
   useEffect(() => {
-    const handleWindowPointerMove = (e: PointerEvent) => {
+    const handleWindowPointerMove = (event: PointerEvent) => {
       if (!isDraggingRef.current) return;
-      const dx = lastPointerXRef.current - e.clientX;
-      lastPointerXRef.current = e.clientX;
+
+      const dx = event.clientX - lastPointerXRef.current;
+      lastPointerXRef.current = event.clientX;
       dragDistanceRef.current += Math.abs(dx);
 
       if (dragDistanceRef.current >= DRAG_CLICK_THRESHOLD_PX) {
         onMotionInput();
       }
 
-      const next = wrapWalk(targetWalkRef.current + dx * DRAG_SENSITIVITY);
+      const next = targetWalkRef.current + dx * DRAG_SENSITIVITY;
       targetWalkRef.current = next;
 
       if (isStill) {
         currentWalkRef.current = next;
-        onActiveIndexChange(getCenteredPieceIndex(pieces, next));
+        onActiveIndexChange(getActivePieceIndex(pieces, next));
+        setStillVersion((version) => version + 1);
       }
     };
 
@@ -888,11 +1081,11 @@ export default function GalleryWallScene({
   ]);
 
   const handlePointerDown = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (e.button !== 0 && e.pointerType === 'mouse') return;
+    (event: React.PointerEvent<HTMLDivElement>) => {
+      if (event.button !== 0 && event.pointerType === 'mouse') return;
       onPointerInteract();
       isDraggingRef.current = true;
-      lastPointerXRef.current = e.clientX;
+      lastPointerXRef.current = event.clientX;
       dragDistanceRef.current = 0;
       setIsDragging(true);
     },
@@ -931,11 +1124,13 @@ export default function GalleryWallScene({
           far: CAMERA_FAR,
         }}
         onCreated={({ gl, scene, camera }) => {
-          // One 30 m ribbon in a #1B1815 void: no floor, ceiling or fog.
+          // The void is the clear colour: no floor, ceiling, fog or background
+          // plane, so #0B0C0E is exact on every pixel beyond the wall.
           const voidColor = new THREE.Color(VOID_COLOR);
           gl.setClearColor(voidColor, 1);
-          gl.toneMapping = THREE.NoToneMapping;
-          scene.background = voidColor;
+          gl.toneMapping = THREE.ACESFilmicToneMapping;
+          gl.toneMappingExposure = 1;
+          scene.background = null;
           scene.fog = null;
 
           camera.up.set(0, 1, 0);
@@ -955,8 +1150,8 @@ export default function GalleryWallScene({
           gl.domElement.tabIndex = -1;
           gl.domElement.addEventListener(
             'webglcontextlost',
-            (e) => {
-              e.preventDefault();
+            (event) => {
+              event.preventDefault();
               onError();
             },
             false
@@ -976,6 +1171,7 @@ export default function GalleryWallScene({
           focusedPieceIndex={focusedPieceIndex}
           activeIndex={activeIndex}
           isStill={isStill}
+          stillVersion={stillVersion}
           reducedMotion={reducedMotion}
           paused={paused}
           onActiveIndexChange={onActiveIndexChange}

@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Journey // 3D Interactive Life Corridor</title>
+
+  <!-- Google Fonts: Space Grotesk & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    :root {
+      --font-display: 'Space Grotesk', sans-serif;
+      --font-sans: 'Inter', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #09090b;
+      font-family: var(--font-sans);
+      color: #f8fafc;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: var(--font-display);
+    }
+
+    #webgl-canvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+      touch-action: none;
+    }
+
+    /* Glassmorphism Utilities */
+    .glass-panel {
+      background: rgba(12, 14, 22, 0.58);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.35);
+    }
+
+    .glass-modal {
+      background: rgba(10, 12, 20, 0.82);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Timeline Active Glow */
+    .era-btn {
+      transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .era-btn.active {
+      color: #ffffff;
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.3);
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.12);
+    }
+
+    /* Modal Transitions */
+    #story-modal {
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+    #story-modal.hidden-modal {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #story-modal.visible-modal {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    #story-modal-card {
+      transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
+    }
+    #story-modal.hidden-modal #story-modal-card {
+      transform: translateY(24px) scale(0.96);
+      opacity: 0;
+    }
+    #story-modal.visible-modal #story-modal-card {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+
+    /* Pulse Animation */
+    @keyframes softPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(0.85); }
+    }
+    .pulse-dot {
+      animation: softPulse 2s infinite ease-in-out;
+    }
+
+    /* Toast Notification */
+    #toast {
+      transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
+    }
+    #toast.toast-hidden {
+      transform: translate(-50%, 20px);
+      opacity: 0;
+      pointer-events: none;
+    }
+    #toast.toast-visible {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3D WebGL Canvas -->
+  <canvas id="webgl-canvas"></canvas>
+
+  <!-- HUD Overlay Layer -->
+  <div class="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between p-4 sm:p-6">
+
+    <!-- Top Bar -->
+    <header class="flex items-start justify-between gap-4">
+      <!-- Top-Left: Title & Dynamic Era Indicator -->
+      <div class="glass-panel rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 pointer-events-auto max-w-xs sm:max-w-md">
+        <div class="text-[10px] sm:text-xs font-display tracking-[0.2em] uppercase text-slate-300/80 mb-1">
+          THE JOURNEY // 3D INTERACTIVE EXPERIENCE
+        </div>
+        <div class="flex items-center gap-2.5">
+          <span id="era-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 pulse-dot shadow-[0_0_10px_rgba(251,191,36,0.9)]"></span>
+          <span id="era-label" class="font-display text-sm sm:text-base font-semibold text-white tracking-wide">
+            Era 1: School &amp; Foundations
+          </span>
+        </div>
+      </div>
+
+      <!-- Top-Right: Auto-Pilot & Controls Hint -->
+      <div class="flex flex-col sm:flex-row items-end sm:items-center gap-2.5 pointer-events-auto">
+        <button id="autopilot-btn" class="glass-panel hover:bg-white/15 active:scale-95 transition-all rounded-full px-4 py-2.5 text-xs sm:text-sm font-medium flex items-center gap-2 text-white cursor-pointer">
+          <svg id="autopilot-icon" class="w-4 h-4 text-cyan-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5.25 5.653c0-.856.917-1.398 1.667-.986l11.54 6.348a1.125 1.125 0 010 1.971l-11.54 6.347a1.125 1.125 0 01-1.667-.985V5.653z" />
+          </svg>
+          <span id="autopilot-text">Auto-Pilot Tour</span>
+        </button>
+
+        <div class="relative">
+          <button id="controls-btn" class="glass-panel hover:bg-white/15 active:scale-95 transition-all rounded-full px-3.5 py-2.5 text-xs sm:text-sm font-medium flex items-center gap-1.5 text-slate-200 cursor-pointer">
+            <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+            </svg>
+            <span class="hidden sm:inline">Controls</span>
+          </button>
+
+          <!-- Controls Popover -->
+          <div id="controls-popover" class="hidden absolute right-0 mt-2 w-64 glass-modal rounded-2xl p-4 text-xs text-slate-200 space-y-2.5">
+            <div class="font-display font-semibold text-white text-sm border-b border-white/10 pb-1.5">Navigation Controls</div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">Fly Forward / Back</span>
+              <span class="bg-white/10 px-2 py-0.5 rounded text-[11px] font-mono">Scroll / W S / ↑ ↓</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">Mobile Navigation</span>
+              <span class="bg-white/10 px-2 py-0.5 rounded text-[11px] font-mono">Swipe Up / Down</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">Look Around</span>
+              <span class="bg-white/10 px-2 py-0.5 rounded text-[11px] font-mono">Move Mouse</span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="text-slate-400">Inspect &amp; Upload</span>
+              <span class="bg-white/10 px-2 py-0.5 rounded text-[11px] font-mono">Click Wall Frame</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Center Subtle Hover Prompt -->
+    <div id="hover-hint" class="self-center opacity-0 transition-opacity duration-200 glass-panel rounded-full px-4 py-1.5 text-xs font-medium tracking-wide text-white flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-white animate-ping"></span>
+      <span>Click frame to view story &amp; upload photo</span>
+    </div>
+
+    <!-- Bottom-Center: Interactive 4-Chapter Timeline Scrubber -->
+    <footer class="self-center w-full max-w-2xl pointer-events-auto">
+      <div class="glass-panel rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2.5">
+        <!-- Chapter Buttons -->
+        <div class="grid grid-cols-4 gap-1.5 sm:gap-2">
+          <button data-era="0" class="era-btn active rounded-xl py-2 px-1.5 sm:px-3 text-[11px] sm:text-xs font-display font-medium text-slate-300 border border-transparent hover:text-white hover:bg-white/10 cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background-color:#C97A46"></span>
+            <span class="truncate">School &amp; Foundations</span>
+          </button>
+          <button data-era="1" class="era-btn rounded-xl py-2 px-1.5 sm:px-3 text-[11px] sm:text-xs font-display font-medium text-slate-300 border border-transparent hover:text-white hover:bg-white/10 cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background-color:#6B8CFF"></span>
+            <span class="truncate">Hardware &amp; Code</span>
+          </button>
+          <button data-era="2" class="era-btn rounded-xl py-2 px-1.5 sm:px-3 text-[11px] sm:text-xs font-display font-medium text-slate-300 border border-transparent hover:text-white hover:bg-white/10 cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background-color:#43D98B"></span>
+            <span class="truncate">Cloud &amp; Agents</span>
+          </button>
+          <button data-era="3" class="era-btn rounded-xl py-2 px-1.5 sm:px-3 text-[11px] sm:text-xs font-display font-medium text-slate-300 border border-transparent hover:text-white hover:bg-white/10 cursor-pointer flex flex-col sm:flex-row items-center justify-center gap-1 sm:gap-1.5">
+            <span class="w-2 h-2 rounded-full shrink-0" style="background-color:#43D98B"></span>
+            <span class="truncate">Modern Farming</span>
+          </button>
+        </div>
+
+        <!-- Progress Track -->
+        <div id="progress-track" class="relative h-2 bg-white/10 rounded-full overflow-hidden cursor-pointer">
+          <div id="progress-fill" class="absolute top-0 left-0 h-full w-0 rounded-full bg-gradient-to-r from-amber-400 via-cyan-400 via-fuchsia-400 to-emerald-400 transition-all duration-100"></div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Story Modal (Opens when clicking a 3D Wall Frame) -->
+  <div id="story-modal" class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-black/55 backdrop-blur-sm hidden-modal">
+    <div id="story-modal-card" class="glass-modal rounded-3xl w-full max-w-xl overflow-hidden flex flex-col">
+      <!-- Artwork Preview Header -->
+      <div class="relative w-full h-52 sm:h-64 bg-slate-900 overflow-hidden">
+        <img id="modal-preview-img" src="" alt="Milestone Artwork" class="w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-[#0a0c14] via-transparent to-black/30"></div>
+
+        <!-- Close Button -->
+        <button id="modal-close-btn" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-black/50 hover:bg-black/80 border border-white/15 flex items-center justify-center text-white transition-all cursor-pointer">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+
+        <!-- Era Badge -->
+        <div id="modal-era-badge" class="absolute bottom-4 left-6 px-3 py-1 rounded-full text-xs font-display font-semibold tracking-wider uppercase border">
+          ERA 1 • SCHOOL &amp; FOUNDATIONS
+        </div>
+      </div>
+
+      <!-- Modal Content -->
+      <div class="p-6 sm:p-7 space-y-4">
+        <div>
+          <h2 id="modal-title" class="font-display text-2xl sm:text-3xl font-bold text-white leading-tight">
+            School Days &amp; Curiosity
+          </h2>
+          <p id="modal-subtitle" class="text-xs sm:text-sm text-slate-400 mt-1 font-medium">
+            Chapter 01 • Where the Spark Began
+          </p>
+        </div>
+
+        <p id="modal-description" class="text-sm sm:text-base text-slate-300 leading-relaxed">
+          Description goes here.
+        </p>
+
+        <!-- Upload Custom Photo Action -->
+        <div class="pt-3 border-t border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <label class="flex-1 flex items-center justify-center gap-2.5 px-4 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-white text-sm font-medium cursor-pointer transition-all active:scale-[0.98]">
+            <svg class="w-5 h-5 text-cyan-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+            </svg>
+            <span>Upload Custom Photo to This Frame</span>
+            <input id="photo-upload-input" type="file" accept="image/*" class="hidden" />
+          </label>
+
+          <button id="modal-continue-btn" class="px-5 py-3 rounded-xl bg-white text-slate-950 hover:bg-slate-200 font-display font-semibold text-sm transition-all cursor-pointer active:scale-[0.98]">
+            Continue Journey
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-24 left-1/2 z-40 glass-modal rounded-full px-5 py-2.5 text-xs sm:text-sm font-medium text-white flex items-center gap-2.5 toast-hidden">
+    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+    <span id="toast-message">Photo mapped to 3D wall frame!</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURATION & MILESTONE DATA
+    // =========================================================================
+    const Z_START = 2;
+    const Z_END = -176;
+
+    const ERAS = [
+      {
+        id: 0,
+        name: "Era 1: School & Foundations",
+        shortName: "School & Foundations",
+        zStart: 2,
+        zEnd: -42,
+        jumpZ: -4,
+        bgColor: new THREE.Color(0x23170d),
+        fogColor: new THREE.Color(0x2a1b0e),
+        lightColor: new THREE.Color(0xffb84d),
+        accentHex: "#C97A46",
+        badgeClass: "bg-orange-500/20 text-orange-300 border-orange-400/40"
+      },
+      {
+        id: 1,
+        name: "Era 2: Hardware, Code & Cloud",
+        shortName: "Hardware & Code",
+        zStart: -42,
+        zEnd: -87,
+        jumpZ: -46,
+        bgColor: new THREE.Color(0x06101f),
+        fogColor: new THREE.Color(0x071529),
+        lightColor: new THREE.Color(0x38bdf8),
+        accentHex: "#6B8CFF",
+        badgeClass: "bg-indigo-500/20 text-indigo-300 border-indigo-400/40"
+      },
+      {
+        id: 2,
+        name: "Era 3: Cloud & Agents",
+        shortName: "Cloud & Agents",
+        zStart: -87,
+        zEnd: -131,
+        jumpZ: -91,
+        bgColor: new THREE.Color(0x061f18),
+        fogColor: new THREE.Color(0x082a1f),
+        lightColor: new THREE.Color(0x43d98b),
+        accentHex: "#43D98B",
+        badgeClass: "bg-emerald-500/20 text-emerald-300 border-emerald-400/40"
+      },
+      {
+        id: 3,
+        name: "Era 4: Modern Farming",
+        shortName: "Modern Farming",
+        zStart: -131,
+        zEnd: -176,
+        jumpZ: -136,
+        bgColor: new THREE.Color(0x0c241b),
+        fogColor: new THREE.Color(0x103023),
+        lightColor: new THREE.Color(0x34d399),
+        accentHex: "#43D98B",
+        badgeClass: "bg-emerald-500/20 text-emerald-300 border-emerald-400/40"
+      }
+    ];
+
+    const MILESTONES = [
+      {
+        id: 0,
+        eraId: 0,
+        z: -14,
+        side: -1, // Left
+        title: "The first desk",
+        subtitle: "Chapter 01 • School & Foundations",
+        description: "A school desk by a window, a CRT that hummed for ten minutes before it showed anything, and a cassette player sacrificed for the motor inside it. This is where the habit started: open the box, look at the parts, put it back together slightly better. No plan and no curriculum. Just the suspicion that the interesting part is always underneath the thing you can see.",
+        theme: "school_1",
+        accent: 0xc97a46
+      },
+      {
+        id: 1,
+        eraId: 0,
+        z: -32,
+        side: 1, // Right
+        title: "The lab bench",
+        subtitle: "Chapter 02 • School & Foundations",
+        description: "Engineering turned curiosity into a syllabus: circuit diagrams, subnetting, routing tables, and a lab bench that never had enough patch cables. The first real lesson was not technical. Two people can hold half a requirement each and both be certain they agree.",
+        theme: "school_2",
+        accent: 0xc97a46
+      },
+      {
+        id: 2,
+        eraId: 1,
+        z: -58,
+        side: -1,
+        title: "The server room",
+        subtitle: "Chapter 03 • Hardware & Code",
+        description: "Motherboards, cabling, switches, racks that had to keep running after everyone went home. The unglamorous layer everything else stands on, learned by carrying it. This is where uptime stopped being a number on a slide and became a thing you feel at two in the morning.",
+        theme: "tech_1",
+        accent: 0x6b8cff
+      },
+      {
+        id: 3,
+        eraId: 1,
+        z: -76,
+        side: 1,
+        title: "The code desk",
+        subtitle: "Chapter 04 • Hardware & Code",
+        description: "Java first, then everything after it. Objects, interfaces, tests, and the slow realisation that clean code is a design decision rather than a style preference. Two monitors, one mechanical keyboard, a coffee mug with a chip in the rim, and a decade of refactoring in between.",
+        theme: "tech_2",
+        accent: 0x6b8cff
+      },
+      {
+        id: 4,
+        eraId: 2,
+        z: -104,
+        side: -1,
+        title: "The cloud floor",
+        subtitle: "Chapter 05 • Cloud & Agents",
+        description: "Salesforce orgs, AWS accounts, integration buses, data models and governance. The work moved from writing features to drawing boundaries other teams could build inside. Forty percent cheaper, ten systems connected, a thousand products priced by rules — and the constant awareness that architecture is a promise other people have to keep.",
+        theme: "ai_1",
+        accent: 0x43d98b
+      },
+      {
+        id: 5,
+        eraId: 2,
+        z: -122,
+        side: 1,
+        title: "The agent lab",
+        subtitle: "Chapter 06 • Cloud & Agents",
+        description: "Memory, tools, evaluation, failure modes. Jugaad lives on the internet, two MCP servers sit inside other people's agents, and Hindsight remembers what the last conversation decided. The interesting part is not the model. It is the boundary: what the agent may do, what it must ask about, and what happens when the tool call fails.",
+        theme: "ai_2",
+        accent: 0x43d98b
+      },
+      {
+        id: 6,
+        eraId: 3,
+        z: -166,
+        side: -1,
+        title: "The grow room",
+        subtitle: "Chapter 07 • Modern Farming",
+        description: "Seven NFT channels on a steel rack, a reservoir, a pump on a timer and grow bars that run sixteen hours a day. No soil at all: the water carries the nutrients and the roots hang in the dark underneath. It is the same questions as a server room, only greener — what is the pH, what is the EC, is the pump actually alive, and what happens when the power drops for an hour. The prototypes are real; the claims stop where the demo does.",
+        theme: "farm_1",
+        accent: 0x43d98b
+      }
+    ];
+
+    // =========================================================================
+    // PROCEDURAL 2D CANVAS ARTWORK GENERATOR (High-Res 1024x640 Textures)
+    // =========================================================================
+    function createProceduralArtwork(milestone) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 640;
+      const ctx = canvas.getContext('2d');
+
+      // Base background gradient by theme
+      const grad = ctx.createLinearGradient(0, 0, 1024, 640);
+      if (milestone.eraId === 0) {
+        grad.addColorStop(0, '#3b210e');
+        grad.addColorStop(0.5, '#6b3a14');
+        grad.addColorStop(1, '#1e1108');
+      } else if (milestone.eraId === 1) {
+        grad.addColorStop(0, '#071b34');
+        grad.addColorStop(0.5, '#0c3158');
+        grad.addColorStop(1, '#030b17');
+      } else if (milestone.eraId === 2) {
+        grad.addColorStop(0, '#22073d');
+        grad.addColorStop(0.5, '#4c106e');
+        grad.addColorStop(1, '#0d041a');
+      } else {
+        grad.addColorStop(0, '#062c22');
+        grad.addColorStop(0.5, '#0e523a');
+        grad.addColorStop(1, '#061a14');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1024, 640);
+
+      // Subtle decorative grid
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < 1024; x += 48) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 640); ctx.stroke();
+      }
+      for (let y = 0; y < 640; y += 48) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1024, y); ctx.stroke();
+      }
+
+      // Custom Vector Illustrations per Era
+      ctx.save();
+      if (milestone.eraId === 0) {
+        // Warm sunburst + geometric book/compass motifs
+        const sunGrad = ctx.createRadialGradient(780, 180, 10, 780, 180, 260);
+        sunGrad.addColorStop(0, 'rgba(251, 191, 36, 0.75)');
+        sunGrad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = sunGrad;
+        ctx.fillRect(450, 0, 574, 480);
+
+        // Stylized open book / geometric blueprint
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.7)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(760, 240, 110, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(680, 310); ctx.lineTo(760, 140); ctx.lineTo(840, 310); ctx.closePath();
+        ctx.stroke();
+
+        // Floating golden dots
+        ctx.fillStyle = '#fde047';
+        for (let i = 0; i < 18; i++) {
+          ctx.beginPath();
+          ctx.arc(540 + (i * 27) % 420, 80 + (i * 53) % 340, 3 + (i % 4), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (milestone.eraId === 1) {
+        // Circuit board traces & glowing cloud nodes
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+        ctx.lineWidth = 3;
+        for (let i = 0; i < 7; i++) {
+          const y = 90 + i * 52;
+          ctx.beginPath();
+          ctx.moveTo(520, y);
+          ctx.lineTo(660 + (i % 3) * 40, y);
+          ctx.lineTo(700 + (i % 3) * 40, y + 25);
+          ctx.lineTo(940, y + 25);
+          ctx.stroke();
+
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(940, y + 25, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        // Wireframe server cube
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.85)';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(680, 130, 170, 170);
+        ctx.strokeRect(720, 170, 170, 170);
+      } else if (milestone.eraId === 2) {
+        // Neural Network Graph
+        const nodes = [
+          [580, 140], [580, 260], [580, 380],
+          [730, 100], [730, 200], [730, 300], [730, 400],
+          [880, 160], [880, 280], [880, 360]
+        ];
+        ctx.strokeStyle = 'rgba(232, 121, 249, 0.35)';
+        ctx.lineWidth = 2;
+        for (let i = 0; i < 3; i++) {
+          for (let j = 3; j < 7; j++) {
+            ctx.beginPath();
+            ctx.moveTo(nodes[i][0], nodes[i][1]);
+            ctx.lineTo(nodes[j][0], nodes[j][1]);
+            ctx.stroke();
+          }
+        }
+        for (let i = 3; i < 7; i++) {
+          for (let j = 7; j < 10; j++) {
+            ctx.beginPath();
+            ctx.moveTo(nodes[i][0], nodes[i][1]);
+            ctx.lineTo(nodes[j][0], nodes[j][1]);
+            ctx.stroke();
+          }
+        }
+        nodes.forEach(([nx, ny], idx) => {
+          ctx.fillStyle = idx % 2 === 0 ? '#e879f9' : '#38bdf8';
+          ctx.beginPath();
+          ctx.arc(nx, ny, 10, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        });
+      } else {
+        // Solarpunk sunrise, terraced hills & drone scan
+        const sun = ctx.createRadialGradient(800, 140, 15, 800, 140, 180);
+        sun.addColorStop(0, 'rgba(253, 224, 71, 0.95)');
+        sun.addColorStop(0.4, 'rgba(52, 211, 153, 0.4)');
+        sun.addColorStop(1, 'rgba(52, 211, 153, 0)');
+        ctx.fillStyle = sun;
+        ctx.fillRect(550, 0, 474, 380);
+
+        // Stylized crop waves
+        ctx.fillStyle = 'rgba(16, 185, 129, 0.35)';
+        ctx.beginPath();
+        ctx.moveTo(450, 460);
+        ctx.quadraticCurveTo(680, 280, 1024, 380);
+        ctx.lineTo(1024, 640);
+        ctx.lineTo(450, 640);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(110, 231, 183, 0.8)';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(480, 420);
+        ctx.quadraticCurveTo(720, 320, 1024, 410);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Dark gradient overlay at bottom-left for crisp typography
+      const textOverlay = ctx.createLinearGradient(0, 320, 0, 640);
+      textOverlay.addColorStop(0, 'rgba(0,0,0,0)');
+      textOverlay.addColorStop(1, 'rgba(0,0,0,0.82)');
+      ctx.fillStyle = textOverlay;
+      ctx.fillRect(0, 320, 1024, 320);
+
+      // Era Pill
+      const era = ERAS[milestone.eraId];
+      ctx.fillStyle = era.accentHex;
+      ctx.font = '600 22px "Space Grotesk", sans-serif';
+      ctx.fillText(era.name.toUpperCase(), 56, 455);
+
+      // Milestone Title
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '700 50px "Space Grotesk", sans-serif';
+      ctx.fillText(milestone.title, 56, 518);
+
+      // Subtitle
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.85)';
+      ctx.font = '400 26px "Inter", sans-serif';
+      ctx.fillText(milestone.subtitle, 56, 565);
+
+      // Subtle border
+      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(12, 12, 1000, 616);
+
+      return {
+        texture: new THREE.CanvasTexture(canvas),
+        dataUrl: canvas.toDataURL('image/png')
+      };
+    }
+
+    // =========================================================================
+    // MAIN 3D APPLICATION
+    // =========================================================================
+    let scene, camera, renderer;
+    let ambientLight, dirLight, cameraLight;
+    let targetZ = Z_START;
+    let currentZ = Z_START;
+    let mouseX = 0, mouseY = 0;
+    let autoPilot = false;
+    let activeModalMilestone = null;
+
+    // Animated scene collections
+    const floatingObjects = [];
+    const holographicRings = [];
+    const drones = [];
+    const windTurbines = [];
+    const galleryFrames = []; // { group, hitbox, borderMat, artMat, milestone, dataUrl }
+    const particles = {};
+
+    // Input state
+    const keys = { forward: false, backward: false };
+    let touchStartY = 0;
+
+    // Raycaster
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2(-10, -10);
+    let hoveredFrame = null;
+
+    function init() {
+      const canvas = document.getElementById('webgl-canvas');
+
+      // Scene & Fog
+      scene = new THREE.Scene();
+      scene.background = ERAS[0].bgColor.clone();
+      scene.fog = new THREE.FogExp2(ERAS[0].fogColor.getHex(), 0.022);
+
+      // Camera
+      camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 260);
+      camera.position.set(0, 2.2, Z_START);
+
+      // Renderer
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.15;
+
+      // Lights
+      ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+      scene.add(ambientLight);
+
+      dirLight = new THREE.DirectionalLight(0xfff5e4, 0.85);
+      dirLight.position.set(10, 20, 15);
+      scene.add(dirLight);
+
+      cameraLight = new THREE.PointLight(ERAS[0].lightColor.getHex(), 1.8, 35);
+      cameraLight.position.set(0, 3, Z_START);
+      scene.add(cameraLight);
+
+      // Build World
+      buildCorridorFloor();
+      buildEra1School();
+      buildEra2TechCloud();
+      buildEra3AIEngineering();
+      buildEra4SmartFarming();
+      buildGalleryFrames();
+
+      // Bind Events
+      bindEvents();
+
+      // Start Loop
+      animate();
+    }
+
+    // -------------------------------------------------------------------------
+    // CORRIDOR FLOOR & PATHWAY
+    // -------------------------------------------------------------------------
+    function buildCorridorFloor() {
+      const floorGeo = new THREE.PlaneGeometry(14, 230, 14, 115);
+      const floorMat = new THREE.MeshStandardMaterial({
+        color: 0x11131a,
+        roughness: 0.35,
+        metalness: 0.65
+      });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.set(0, 0, -95);
+      scene.add(floor);
+
+      // Glowing side rails along the entire corridor
+      const railGeo = new THREE.BoxGeometry(0.12, 0.08, 220);
+      const railMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.5 });
+
+      const leftRail = new THREE.Mesh(railGeo, railMat);
+      leftRail.position.set(-4.2, 0.05, -95);
+      scene.add(leftRail);
+
+      const rightRail = new THREE.Mesh(railGeo, railMat);
+      rightRail.position.set(4.2, 0.05, -95);
+      scene.add(rightRail);
+
+      // Subtle center guide strips
+      for (let z = 4; z > -185; z -= 6) {
+        const stripGeo = new THREE.PlaneGeometry(0.18, 2.2);
+        let color = 0xfbbf24;
+        if (z < -45 && z >= -90) color = 0x38bdf8;
+        else if (z < -90 && z >= -135) color = 0xe879f9;
+        else if (z < -135) color = 0x34d399;
+
+        const stripMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.45 });
+        const strip = new THREE.Mesh(stripGeo, stripMat);
+        strip.rotation.x = -Math.PI / 2;
+        strip.position.set(0, 0.02, z);
+        scene.add(strip);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // ERA 1: SCHOOL & FOUNDATIONS (Z: 0 to -45)
+    // -------------------------------------------------------------------------
+    function buildEra1School() {
+      const archMat = new THREE.MeshStandardMaterial({ color: 0x8c5327, roughness: 0.75, metalness: 0.1 });
+      const trimMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+
+      // Wooden/brick-toned architectural arches
+      for (let z = -4; z >= -42; z -= 9.5) {
+        const group = new THREE.Group();
+        const pillarGeo = new THREE.BoxGeometry(0.7, 6.2, 0.8);
+        const leftP = new THREE.Mesh(pillarGeo, archMat);
+        leftP.position.set(-5.2, 3.1, 0);
+        const rightP = new THREE.Mesh(pillarGeo, archMat);
+        rightP.position.set(5.2, 3.1, 0);
+
+        const beamGeo = new THREE.BoxGeometry(11.1, 0.7, 0.9);
+        const beam = new THREE.Mesh(beamGeo, archMat);
+        beam.position.set(0, 6.2, 0);
+
+        const glowStrip = new THREE.Mesh(new THREE.BoxGeometry(9.6, 0.08, 0.1), trimMat);
+        glowStrip.position.set(0, 5.82, 0.42);
+
+        group.add(leftP, rightP, beam, glowStrip);
+        group.position.z = z;
+        scene.add(group);
+      }
+
+      // Floating geometric books & golden polyhedra
+      const bookColors = [0xd97706, 0xb45309, 0x92400e, 0xf59e0b];
+      for (let i = 0; i < 16; i++) {
+        const isBook = i % 2 === 0;
+        let mesh;
+        if (isBook) {
+          mesh = new THREE.Mesh(
+            new THREE.BoxGeometry(0.7, 0.16, 0.95),
+            new THREE.MeshStandardMaterial({ color: bookColors[i % bookColors.length], roughness: 0.5 })
+          );
+        } else {
+          mesh = new THREE.Mesh(
+            new THREE.IcosahedronGeometry(0.35, 0),
+            new THREE.MeshStandardMaterial({ color: 0xfde047, wireframe: true })
+          );
+        }
+        const side = i % 2 === 0 ? -1 : 1;
+        mesh.position.set(
+          side * (2.6 + Math.random() * 2.2),
+          1.4 + Math.random() * 3.6,
+          -3 - Math.random() * 40
+        );
+        scene.add(mesh);
+        floatingObjects.push({
+          mesh,
+          baseY: mesh.position.y,
+          speed: 0.8 + Math.random() * 0.8,
+          rotSpeed: 0.008 + Math.random() * 0.01,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      // Warm golden dust particles
+      const dustCount = 260;
+      const dustPos = new Float32Array(dustCount * 3);
+      for (let i = 0; i < dustCount; i++) {
+        dustPos[i * 3] = (Math.random() - 0.5) * 14;
+        dustPos[i * 3 + 1] = Math.random() * 7;
+        dustPos[i * 3 + 2] = -Math.random() * 46;
+      }
+      const dustGeo = new THREE.BufferGeometry();
+      dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+      const dustMat = new THREE.PointsMaterial({ color: 0xfde68a, size: 0.09, transparent: true, opacity: 0.75 });
+      particles.dust = new THREE.Points(dustGeo, dustMat);
+      scene.add(particles.dust);
+    }
+
+    // -------------------------------------------------------------------------
+    // ERA 2: HARDWARE, CODE & CLOUD ARCHITECTURE (Z: -45 to -90)
+    // -------------------------------------------------------------------------
+    function buildEra2TechCloud() {
+      const obsidianMat = new THREE.MeshStandardMaterial({
+        color: 0x0b1120,
+        roughness: 0.2,
+        metalness: 0.85
+      });
+      const neonMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+
+      for (let z = -49; z >= -87; z -= 9.5) {
+        const group = new THREE.Group();
+        const pillarGeo = new THREE.BoxGeometry(0.55, 6.4, 0.7);
+        const leftP = new THREE.Mesh(pillarGeo, obsidianMat);
+        leftP.position.set(-5.2, 3.2, 0);
+        const rightP = new THREE.Mesh(pillarGeo, obsidianMat);
+        rightP.position.set(5.2, 3.2, 0);
+
+        const topBeam = new THREE.Mesh(new THREE.BoxGeometry(10.95, 0.55, 0.7), obsidianMat);
+        topBeam.position.set(0, 6.4, 0);
+
+        // Glowing cyan circuit strips
+        const stripL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 6.0, 0.08), neonMat);
+        stripL.position.set(-4.88, 3.1, 0.36);
+        const stripR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 6.0, 0.08), neonMat);
+        stripR.position.set(4.88, 3.1, 0.36);
+        const stripT = new THREE.Mesh(new THREE.BoxGeometry(9.8, 0.08, 0.08), neonMat);
+        stripT.position.set(0, 6.1, 0.36);
+
+        group.add(leftP, rightP, topBeam, stripL, stripR, stripT);
+        group.position.z = z;
+        scene.add(group);
+      }
+
+      // Floating server/cloud wireframe cubes
+      for (let i = 0; i < 14; i++) {
+        const cubeGroup = new THREE.Group();
+        const outer = new THREE.Mesh(
+          new THREE.BoxGeometry(0.9, 0.9, 0.9),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true })
+        );
+        const inner = new THREE.Mesh(
+          new THREE.BoxGeometry(0.38, 0.38, 0.38),
+          new THREE.MeshBasicMaterial({ color: 0x0ea5e9 })
+        );
+        cubeGroup.add(outer, inner);
+        const side = i % 2 === 0 ? -1 : 1;
+        cubeGroup.position.set(
+          side * (2.8 + Math.random() * 2.4),
+          1.5 + Math.random() * 3.8,
+          -47 - Math.random() * 41
+        );
+        scene.add(cubeGroup);
+        floatingObjects.push({
+          mesh: cubeGroup,
+          baseY: cubeGroup.position.y,
+          speed: 1.0 + Math.random() * 0.6,
+          rotSpeed: 0.012,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      // Rushing data-stream particles
+      const streamCount = 320;
+      const streamPos = new Float32Array(streamCount * 3);
+      for (let i = 0; i < streamCount; i++) {
+        streamPos[i * 3] = (Math.random() - 0.5) * 13;
+        streamPos[i * 3 + 1] = 0.5 + Math.random() * 6.5;
+        streamPos[i * 3 + 2] = -45 - Math.random() * 46;
+      }
+      const streamGeo = new THREE.BufferGeometry();
+      streamGeo.setAttribute('position', new THREE.BufferAttribute(streamPos, 3));
+      const streamMat = new THREE.PointsMaterial({ color: 0x38bdf8, size: 0.11, transparent: true, opacity: 0.85 });
+      particles.stream = new THREE.Points(streamGeo, streamMat);
+      scene.add(particles.stream);
+    }
+
+    // -------------------------------------------------------------------------
+    // ERA 3: AI ENGINEERING (Z: -90 to -135)
+    // -------------------------------------------------------------------------
+    function buildEra3AIEngineering() {
+      // Holographic rotating rings framing the corridor
+      const ringColors = [0xe879f9, 0xa855f7, 0x38bdf8];
+      for (let i = 0; i < 5; i++) {
+        const z = -95 - i * 9.5;
+        const ringGeo = new THREE.TorusGeometry(5.4, 0.06, 12, 64);
+        const ringMat = new THREE.MeshBasicMaterial({
+          color: ringColors[i % ringColors.length],
+          transparent: true,
+          opacity: 0.75
+        });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.position.set(0, 3.2, z);
+        scene.add(ring);
+        holographicRings.push({ mesh: ring, speed: (i % 2 === 0 ? 1 : -1) * 0.008 });
+      }
+
+      // Animated 3D Neural Network wrapping around the corridor
+      const nodePositions = [];
+      const nodeCount = 64;
+      const nodeGeo = new THREE.SphereGeometry(0.14, 12, 12);
+
+      for (let i = 0; i < nodeCount; i++) {
+        const angle = (i / nodeCount) * Math.PI * 10;
+        const radius = 5.0 + (i % 3) * 0.9;
+        const x = Math.cos(angle) * radius;
+        const y = 3.2 + Math.sin(angle) * (radius * 0.55);
+        const z = -92 - (i / nodeCount) * 42;
+
+        const color = i % 3 === 0 ? 0xe879f9 : (i % 3 === 1 ? 0x38bdf8 : 0xc084fc);
+        const nodeMesh = new THREE.Mesh(nodeGeo, new THREE.MeshBasicMaterial({ color }));
+        nodeMesh.position.set(x, Math.max(0.8, y), z);
+        scene.add(nodeMesh);
+        nodePositions.push(nodeMesh.position);
+      }
+
+      // Synaptic connection lines between nearby nodes
+      const lineVerts = [];
+      for (let i = 0; i < nodePositions.length; i++) {
+        for (let j = i + 1; j < nodePositions.length; j++) {
+          if (nodePositions[i].distanceTo(nodePositions[j]) < 5.2) {
+            lineVerts.push(
+              nodePositions[i].x, nodePositions[i].y, nodePositions[i].z,
+              nodePositions[j].x, nodePositions[j].y, nodePositions[j].z
+            );
+          }
+        }
+      }
+      const lineGeo = new THREE.BufferGeometry();
+      lineGeo.setAttribute('position', new THREE.Float32BufferAttribute(lineVerts, 3));
+      const lineMat = new THREE.LineBasicMaterial({ color: 0xd946ef, transparent: true, opacity: 0.35 });
+      const neuralLines = new THREE.LineSegments(lineGeo, lineMat);
+      scene.add(neuralLines);
+    }
+
+    // -------------------------------------------------------------------------
+    // ERA 4: FUTURE MODERN SMART FARMING (Z: -135 to -185)
+    // -------------------------------------------------------------------------
+    function buildEra4SmartFarming() {
+      // Luminous emerald glass greenhouse arches
+      const ribMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3, metalness: 0.6 });
+      const glassMat = new THREE.MeshBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.22, side: THREE.DoubleSide });
+
+      for (let z = -140; z >= -178; z -= 9.5) {
+        const arch = new THREE.Mesh(new THREE.TorusGeometry(6.2, 0.14, 10, 32, Math.PI), ribMat);
+        arch.position.set(0, 0.2, z);
+        scene.add(arch);
+
+        const glassPanel = new THREE.Mesh(new THREE.TorusGeometry(6.0, 0.5, 4, 24, Math.PI), glassMat);
+        glassPanel.position.set(0, 0.2, z);
+        scene.add(glassPanel);
+      }
+
+      // Stylized 3D terraced green crop rows on both sides
+      const soilMat = new THREE.MeshStandardMaterial({ color: 0x3f2e21, roughness: 0.9 });
+      const cropMat = new THREE.MeshStandardMaterial({ color: 0x10b981, roughness: 0.6 });
+
+      for (let side of [-1, 1]) {
+        for (let row = 0; row < 3; row++) {
+          const x = side * (6.2 + row * 2.2);
+          const y = row * 0.45;
+          const bed = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.5, 48), soilMat);
+          bed.position.set(x, y + 0.25, -162);
+          scene.add(bed);
+
+          const foliage = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.55, 47.5), cropMat);
+          foliage.position.set(x, y + 0.72, -162);
+          scene.add(foliage);
+        }
+      }
+
+      // Autonomous Agricultural Drones with cyan scanning cones
+      const droneConfigs = [
+        { x: -7.5, y: 4.0, z: -146 },
+        { x: 7.5, y: 4.2, z: -158 },
+        { x: -7.8, y: 3.8, z: -170 },
+        { x: 7.2, y: 4.5, z: -176 }
+      ];
+      droneConfigs.forEach((cfg, idx) => {
+        const drone = new THREE.Group();
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(0.9, 0.22, 0.9),
+          new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.5, roughness: 0.2 })
+        );
+        const core = new THREE.Mesh(
+          new THREE.SphereGeometry(0.16, 12, 12),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+        );
+        core.position.y = -0.12;
+
+        // Scanning cone
+        const cone = new THREE.Mesh(
+          new THREE.ConeGeometry(1.4, 3.2, 16, 1, true),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.16, side: THREE.DoubleSide })
+        );
+        cone.position.y = -1.7;
+
+        drone.add(body, core, cone);
+        drone.position.set(cfg.x, cfg.y, cfg.z);
+        scene.add(drone);
+        drones.push({ group: drone, baseY: cfg.y, baseX: cfg.x, phase: idx * 1.5 });
+      });
+
+      // Spinning White Wind Turbines in the distance
+      const turbinePositions = [
+        { x: -16, z: -202 },
+        { x: 0, z: -214 },
+        { x: 18, z: -198 }
+      ];
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+      turbinePositions.forEach((pos, idx) => {
+        const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.45, 16, 12), whiteMat);
+        tower.position.set(pos.x, 8, pos.z);
+        scene.add(tower);
+
+        const rotorHub = new THREE.Group();
+        rotorHub.position.set(pos.x, 16, pos.z + 0.35);
+        for (let b = 0; b < 3; b++) {
+          const blade = new THREE.Mesh(new THREE.BoxGeometry(0.28, 5.2, 0.08), whiteMat);
+          blade.position.y = 2.6;
+          const pivot = new THREE.Group();
+          pivot.rotation.z = (b * Math.PI * 2) / 3;
+          pivot.add(blade);
+          rotorHub.add(pivot);
+        }
+        scene.add(rotorHub);
+        windTurbines.push({ hub: rotorHub, speed: 0.015 + idx * 0.004 });
+      });
+
+      // Warm Glowing Sunrise Sun ahead
+      const sunMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(9, 32, 32),
+        new THREE.MeshBasicMaterial({ color: 0xfde047 })
+      );
+      sunMesh.position.set(0, 14, -230);
+      scene.add(sunMesh);
+
+      const sunHalo = new THREE.Mesh(
+        new THREE.SphereGeometry(14, 32, 32),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.22 })
+      );
+      sunHalo.position.copy(sunMesh.position);
+      scene.add(sunHalo);
+    }
+
+    // -------------------------------------------------------------------------
+    // 8 GLOWING 3D GALLERY WALL FRAMES
+    // -------------------------------------------------------------------------
+    function buildGalleryFrames() {
+      MILESTONES.forEach((m) => {
+        const group = new THREE.Group();
+
+        // Generate procedural artwork
+        const { texture, dataUrl } = createProceduralArtwork(m);
+        texture.anisotropy = 4;
+
+        // Outer sleek bezel
+        const bezel = new THREE.Mesh(
+          new THREE.BoxGeometry(4.2, 2.75, 0.16),
+          new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25, metalness: 0.8 })
+        );
+        group.add(bezel);
+
+        // Glowing neon border frame
+        const borderMat = new THREE.MeshBasicMaterial({
+          color: m.accent,
+          transparent: true,
+          opacity: 0.65
+        });
+        const border = new THREE.Mesh(new THREE.BoxGeometry(4.32, 2.87, 0.1), borderMat);
+        border.position.z = -0.02;
+        group.add(border);
+
+        // Artwork plane (clickable hitbox)
+        const artMat = new THREE.MeshBasicMaterial({ map: texture });
+        const artPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.92, 2.45), artMat);
+        artPlane.position.z = 0.09;
+        artPlane.userData = { milestoneId: m.id };
+        group.add(artPlane);
+
+        // Position alternating Left & Right walls, angled gently inward
+        const xPos = m.side * 4.45;
+        group.position.set(xPos, 2.45, m.z);
+        group.rotation.y = m.side === -1 ? (Math.PI / 2 - 0.22) : (-Math.PI / 2 + 0.22);
+
+        scene.add(group);
+        galleryFrames.push({
+          group,
+          hitbox: artPlane,
+          borderMat,
+          artMat,
+          milestone: m,
+          dataUrl
+        });
+      });
+    }
+
+    // =========================================================================
+    // INTERACTION, EVENTS & PHOTO UPLOAD
+    // =========================================================================
+    function bindEvents() {
+      // Resize
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // Mouse Wheel Scroll-to-Fly
+      window.addEventListener('wheel', (e) => {
+        if (activeModalMilestone !== null) return;
+        stopAutoPilot();
+        targetZ -= e.deltaY * 0.022;
+        clampTargetZ();
+      }, { passive: true });
+
+      // Touch Swipe Navigation
+      window.addEventListener('touchstart', (e) => {
+        if (activeModalMilestone !== null) return;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      window.addEventListener('touchmove', (e) => {
+        if (activeModalMilestone !== null) return;
+        stopAutoPilot();
+        const deltaY = touchStartY - e.touches[0].clientY;
+        touchStartY = e.touches[0].clientY;
+        targetZ -= deltaY * 0.06;
+        clampTargetZ();
+      }, { passive: true });
+
+      // Keyboard W/S & Arrow Keys
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && activeModalMilestone !== null) {
+          closeStoryModal();
+          return;
+        }
+        if (activeModalMilestone !== null) return;
+        if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') {
+          stopAutoPilot();
+          keys.forward = true;
+        }
+        if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') {
+          stopAutoPilot();
+          keys.backward = true;
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') keys.forward = false;
+        if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') keys.backward = false;
+      });
+
+      // Mouse Move Parallax & Raycasting
+      window.addEventListener('mousemove', (e) => {
+        mouseX = (e.clientX / window.innerWidth) * 2 - 1;
+        mouseY = -(e.clientY / window.innerHeight) * 2 + 1;
+        pointer.x = mouseX;
+        pointer.y = mouseY;
+      });
+
+      // Click on 3D Wall Frame
+      window.addEventListener('click', (e) => {
+        if (activeModalMilestone !== null) return;
+        // Ignore clicks on UI buttons
+        if (e.target.closest('button') || e.target.closest('header') || e.target.closest('footer')) return;
+
+        raycaster.setFromCamera(pointer, camera);
+        const hitboxes = galleryFrames.map(f => f.hitbox);
+        const intersects = raycaster.intersectObjects(hitboxes);
+
+        if (intersects.length > 0) {
+          const mId = intersects[0].object.userData.milestoneId;
+          const frameObj = galleryFrames.find(f => f.milestone.id === mId);
+          if (frameObj) {
+            stopAutoPilot();
+            // Smoothly focus camera near the frame
+            targetZ = Math.min(Z_START, Math.max(Z_END, frameObj.milestone.z + 6.2));
+            openStoryModal(frameObj);
+          }
+        }
+      });
+
+      // Auto-Pilot Toggle
+      document.getElementById('autopilot-btn').addEventListener('click', () => {
+        autoPilot = !autoPilot;
+        updateAutoPilotUI();
+      });
+
+      // Controls Popover Toggle
+      const controlsBtn = document.getElementById('controls-btn');
+      const controlsPop = document.getElementById('controls-popover');
+      controlsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        controlsPop.classList.toggle('hidden');
+      });
+      window.addEventListener('click', (e) => {
+        if (!controlsPop.contains(e.target) && e.target !== controlsBtn) {
+          controlsPop.classList.add('hidden');
+        }
+      });
+
+      // Timeline Chapter Buttons
+      document.querySelectorAll('.era-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopAutoPilot();
+          const eraIdx = parseInt(btn.getAttribute('data-era'), 10);
+          targetZ = ERAS[eraIdx].jumpZ;
+        });
+      });
+
+      // Progress Bar Scrubbing
+      const track = document.getElementById('progress-track');
+      track.addEventListener('click', (e) => {
+        stopAutoPilot();
+        const rect = track.getBoundingClientRect();
+        const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        targetZ = Z_START + pct * (Z_END - Z_START);
+      });
+
+      // Modal Close Buttons
+      document.getElementById('modal-close-btn').addEventListener('click', closeStoryModal);
+      document.getElementById('modal-continue-btn').addEventListener('click', closeStoryModal);
+      document.getElementById('story-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'story-modal') closeStoryModal();
+      });
+
+      // Custom Photo Upload Handler
+      document.getElementById('photo-upload-input').addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file || activeModalMilestone === null) return;
+
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            // Draw image onto a 1024x640 canvas with cover-fit cropping so any photo looks great
+            const offCanvas = document.createElement('canvas');
+            offCanvas.width = 1024;
+            offCanvas.height = 640;
+            const ctx = offCanvas.getContext('2d');
+
+            const scale = Math.max(1024 / img.width, 640 / img.height);
+            const w = img.width * scale;
+            const h = img.height * scale;
+            ctx.drawImage(img, (1024 - w) / 2, (640 - h) / 2, w, h);
+
+            const newTexture = new THREE.CanvasTexture(offCanvas);
+            newTexture.anisotropy = 4;
+
+            const frameObj = galleryFrames.find(f => f.milestone.id === activeModalMilestone.id);
+            if (frameObj) {
+              frameObj.artMat.map = newTexture;
+              frameObj.artMat.needsUpdate = true;
+              frameObj.dataUrl = offCanvas.toDataURL('image/jpeg', 0.9);
+              document.getElementById('modal-preview-img').src = frameObj.dataUrl;
+              showToast('Custom photo applied to 3D wall frame!');
+            }
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+    }
+
+    function clampTargetZ() {
+      targetZ = Math.min(Z_START, Math.max(Z_END, targetZ));
+    }
+
+    function stopAutoPilot() {
+      if (autoPilot) {
+        autoPilot = false;
+        updateAutoPilotUI();
+      }
+    }
+
+    function updateAutoPilotUI() {
+      const text = document.getElementById('autopilot-text');
+      const btn = document.getElementById('autopilot-btn');
+      if (autoPilot) {
+        text.textContent = 'Pause Tour';
+        btn.classList.add('ring-2', 'ring-cyan-400/60');
+      } else {
+        text.textContent = 'Auto-Pilot Tour';
+        btn.classList.remove('ring-2', 'ring-cyan-400/60');
+      }
+    }
+
+    function openStoryModal(frameObj) {
+      const m = frameObj.milestone;
+      const era = ERAS[m.eraId];
+      activeModalMilestone = m;
+
+      document.getElementById('modal-preview-img').src = frameObj.dataUrl;
+      const badge = document.getElementById('modal-era-badge');
+      badge.textContent = era.name;
+      badge.className = `absolute bottom-4 left-6 px-3 py-1 rounded-full text-xs font-display font-semibold tracking-wider uppercase border ${era.badgeClass}`;
+
+      document.getElementById('modal-title').textContent = m.title;
+      document.getElementById('modal-subtitle').textContent = m.subtitle;
+      document.getElementById('modal-description').textContent = m.description;
+
+      const modal = document.getElementById('story-modal');
+      modal.classList.remove('hidden-modal');
+      modal.classList.add('visible-modal');
+    }
+
+    function closeStoryModal() {
+      activeModalMilestone = null;
+      const modal = document.getElementById('story-modal');
+      modal.classList.remove('visible-modal');
+      modal.classList.add('hidden-modal');
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.remove('toast-hidden');
+      toast.classList.add('toast-visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('toast-visible');
+        toast.classList.add('toast-hidden');
+      }, 3000);
+    }
+
+    // =========================================================================
+    // ATMOSPHERE INTERPOLATION & HUD SYNC
+    // =========================================================================
+    let lastEraIdx = -1;
+
+    function updateAtmosphereAndHUD(z) {
+      // Progress 0..1
+      const progress = Math.max(0, Math.min(1, (Z_START - z) / (Z_START - Z_END)));
+      document.getElementById('progress-fill').style.width = `${progress * 100}%`;
+
+      // Determine current era & blend factor
+      let eraIdx = 0;
+      if (z < -135) eraIdx = 3;
+      else if (z < -90) eraIdx = 2;
+      else if (z < -45) eraIdx = 1;
+      else eraIdx = 0;
+
+      // Smooth color interpolation across boundaries
+      const eraFloat = progress * 3;
+      const lowerIdx = Math.min(3, Math.floor(eraFloat));
+      const upperIdx = Math.min(3, lowerIdx + 1);
+      const t = eraFloat - lowerIdx;
+
+      scene.background.lerpColors(ERAS[lowerIdx].bgColor, ERAS[upperIdx].bgColor, t);
+      scene.fog.color.lerpColors(ERAS[lowerIdx].fogColor, ERAS[upperIdx].fogColor, t);
+      cameraLight.color.lerpColors(ERAS[lowerIdx].lightColor, ERAS[upperIdx].lightColor, t);
+
+      // Update HUD text & active timeline button only when era changes
+      if (eraIdx !== lastEraIdx) {
+        lastEraIdx = eraIdx;
+        const era = ERAS[eraIdx];
+        document.getElementById('era-label').textContent = era.name;
+        const dot = document.getElementById('era-dot');
+        dot.style.backgroundColor = era.accentHex;
+        dot.style.boxShadow = `0 0 12px ${era.accentHex}`;
+
+        document.querySelectorAll('.era-btn').forEach(btn => {
+          const idx = parseInt(btn.getAttribute('data-era'), 10);
+          btn.classList.toggle('active', idx === eraIdx);
+        });
+      }
+    }
+
+    // =========================================================================
+    // ANIMATION LOOP (60fps)
+    // =========================================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const elapsed = clock.getElapsedTime();
+
+      // Keyboard movement
+      if (keys.forward) { targetZ -= 0.45; clampTargetZ(); }
+      if (keys.backward) { targetZ += 0.45; clampTargetZ(); }
+
+      // Auto-Pilot Tour
+      if (autoPilot && activeModalMilestone === null) {
+        targetZ -= 0.14;
+        if (targetZ <= Z_END) {
+          targetZ = Z_START; // Loop gracefully
+        }
+      }
+
+      // Smooth Z-axis camera glide
+      currentZ += (targetZ - currentZ) * 0.075;
+      camera.position.z = currentZ;
+
+      // Subtle mouse-move camera parallax
+      const targetX = mouseX * 0.65;
+      const targetY = 2.2 + mouseY * 0.35;
+      camera.position.x += (targetX - camera.position.x) * 0.06;
+      camera.position.y += (targetY - camera.position.y) * 0.06;
+      camera.lookAt(camera.position.x * 0.25, 2.2, currentZ - 14);
+
+      // Move camera light with user
+      cameraLight.position.set(camera.position.x, camera.position.y + 1.2, currentZ - 2);
+
+      // Animate Floating Objects (Books, Polyhedra, Server Cubes)
+      for (let i = 0; i < floatingObjects.length; i++) {
+        const obj = floatingObjects[i];
+        obj.mesh.position.y = obj.baseY + Math.sin(elapsed * obj.speed + obj.phase) * 0.25;
+        obj.mesh.rotation.y += obj.rotSpeed;
+        obj.mesh.rotation.x += obj.rotSpeed * 0.5;
+      }
+
+      // Animate Holographic AI Rings
+      for (let i = 0; i < holographicRings.length; i++) {
+        holographicRings[i].mesh.rotation.z += holographicRings[i].speed;
+      }
+
+      // Animate Agricultural Drones
+      for (let i = 0; i < drones.length; i++) {
+        const d = drones[i];
+        d.group.position.y = d.baseY + Math.sin(elapsed * 1.6 + d.phase) * 0.28;
+        d.group.position.x = d.baseX + Math.cos(elapsed * 0.9 + d.phase) * 0.4;
+      }
+
+      // Animate Wind Turbines
+      for (let i = 0; i < windTurbines.length; i++) {
+        windTurbines[i].hub.rotation.z -= windTurbines[i].speed;
+      }
+
+      // Animate Era 2 Data Stream Particles rushing past
+      if (particles.stream) {
+        const pos = particles.stream.geometry.attributes.position;
+        for (let i = 0; i < pos.count; i++) {
+          let z = pos.getZ(i) + 0.22;
+          if (z > -45) z = -91;
+          pos.setZ(i, z);
+        }
+        pos.needsUpdate = true;
+      }
+
+      // Animate Era 1 Golden Dust gently drifting
+      if (particles.dust) {
+        particles.dust.rotation.y = Math.sin(elapsed * 0.1) * 0.05;
+      }
+
+      // Raycasting Hover Highlight on 3D Wall Frames
+      if (activeModalMilestone === null) {
+        raycaster.setFromCamera(pointer, camera);
+        const hitboxes = galleryFrames.map(f => f.hitbox);
+        const intersects = raycaster.intersectObjects(hitboxes);
+
+        let newHovered = null;
+        if (intersects.length > 0 && intersects[0].distance < 26) {
+          const mId = intersects[0].object.userData.milestoneId;
+          newHovered = galleryFrames.find(f => f.milestone.id === mId);
+        }
+
+        if (hoveredFrame && hoveredFrame !== newHovered) {
+          hoveredFrame.borderMat.opacity = 0.65;
+          hoveredFrame.group.scale.set(1, 1, 1);
+        }
+
+        hoveredFrame = newHovered;
+        const hintEl = document.getElementById('hover-hint');
+        if (hoveredFrame) {
+          hoveredFrame.borderMat.opacity = 1.0;
+          hoveredFrame.group.scale.set(1.04, 1.04, 1.04);
+          document.body.style.cursor = 'pointer';
+          hintEl.style.opacity = '1';
+        } else {
+          document.body.style.cursor = 'default';
+          hintEl.style.opacity = '0';
+        }
+      }
+
+      // Update Atmosphere & HUD
+      updateAtmosphereAndHUD(currentZ);
+
+      renderer.render(scene, camera);
+    }
+
+    // Start on window load
+    window.onload = init;
+  </script>
+</body>
+</html>
