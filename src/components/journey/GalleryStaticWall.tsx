@@ -3,8 +3,8 @@
 import Image from 'next/image';
 import { getPhotoDimensions } from '@/lib/photographyContent';
 import {
+  GalleryPiece,
   getPieceAriaLabel,
-  RingPiece,
 } from '@/three/gallery/galleryLayout';
 
 const PALETTE_VARS = [
@@ -16,13 +16,13 @@ const PALETTE_VARS = [
 ];
 
 interface GalleryStaticWallProps {
-  pieces: RingPiece[];
+  pieces: GalleryPiece[];
   activeIndex: number;
   onSelect: (index: number) => void;
 }
 
 /**
- * No-WebGL / reduced-motion fallback: the same ring hangs in the void as a
+ * No-WebGL / reduced-motion fallback: the same hang sits in the void as a
  * still, scrollable row of posters and photographs. The chrome, ticks, cards
  * and keyboard navigation are the live experience's, only the camera is gone.
  */
@@ -32,7 +32,7 @@ export function GalleryStaticWall({
   onSelect,
 }: GalleryStaticWallProps) {
   return (
-    <div className="absolute inset-0 overflow-hidden bg-[var(--ground)]">
+    <div className="absolute inset-0 overflow-hidden bg-[#1B1815]">
       {/* The white ribbon in the dark, behind the hang. */}
       <div
         aria-hidden="true"

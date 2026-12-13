@@ -22,6 +22,7 @@ export interface GalleryTokens {
   galleryContactShadow: string;
   galleryCaptionPlate: string;
   galleryCaptionInk: string;
+  galleryCaptionMeta: string;
   galleryVeil: string;
 
   /** Lighting */
@@ -73,8 +74,9 @@ export function resolveGalleryTokens(): GalleryTokens {
   const galleryPictureRail = resolveColorToken('--gallery-picture-rail', '#DCD6CC');
   const galleryCeiling = resolveColorToken('--gallery-ceiling', '#F2F2EF');
   const galleryContactShadow = resolveColorToken('--gallery-contact-shadow', '#B9B2A6');
-  const galleryCaptionPlate = resolveColorToken('--gallery-caption-plate', '#EFEDE8');
-  const galleryCaptionInk = resolveColorToken('--gallery-caption-ink', '#6B6660');
+  const galleryCaptionPlate = resolveColorToken('--gallery-caption-plate', '#E9E6DF');
+  const galleryCaptionInk = resolveColorToken('--gallery-caption-ink', '#4F4B46');
+  const galleryCaptionMeta = resolveColorToken('--gallery-caption-meta', '#8A857E');
   const galleryCard = resolveColorToken('--gallery-card', '#F6F2EA');
   const galleryFrame = resolveColorToken('--gallery-frame', '#A98A66');
   const galleryPhotoFrame = resolveColorToken('--gallery-photo-frame', '#B9A489');
@@ -119,6 +121,7 @@ export function resolveGalleryTokens(): GalleryTokens {
     galleryContactShadow,
     galleryCaptionPlate,
     galleryCaptionInk,
+    galleryCaptionMeta,
     galleryVeil,
 
     gallerySky,

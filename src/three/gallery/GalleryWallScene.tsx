@@ -11,60 +11,136 @@ import React, {
 import { Canvas, ThreeEvent, useFrame, useLoader, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
+  CAMERA_FAR,
   CAMERA_FOV,
+  CAMERA_NEAR,
   CAPTION_HEIGHT,
   CAPTION_WIDTH,
-  ChapterRingPiece,
+  ChapterGalleryPiece,
   computeFocusCameraPose,
-  computeOrbitCameraPose,
+  computeWalkCameraPose,
+  GalleryPiece,
   getCaptionPlacement,
-  getNearestPieceIndex,
-  getSpotlightPlacement,
-  GLOW_ALPHA,
-  GLOW_RADIUS,
-  GLOW_SCALE,
-  PhotoRingPiece,
-  PIECE_RADIUS,
-  PLINTH_COLOR,
-  PLINTH_HEIGHT,
-  RingPiece,
-  RING_RADIUS,
-  RING_SEGMENTS,
-  shortestAngle,
-  START_ANGLE,
+  getCenteredPieceIndex,
+  GLOW_SCALE_HEIGHT,
+  GLOW_SCALE_WIDTH,
+  GLOW_STANDOFF,
+  PhotoGalleryPiece,
+  PIECE_STANDOFF,
+  shortestWalkDelta,
+  START_WALK,
+  VOID_COLOR,
+  WALL_BACK_DEPTH,
+  WALL_BACK_OPACITY,
   WALL_BOTTOM,
-  WALL_CENTER_Y,
-  WALL_HEIGHT,
-  wrapTheta,
+  WALL_COLOR,
+  WALL_OPACITY,
+  WALL_SEGMENTS,
+  WALL_TOP,
+  WALL_WIDTH,
+  WALL_HALF,
+  wallZAt,
+  wrapWalk,
 } from './galleryLayout';
 import { GalleryTokens, resolveGalleryTokens } from './galleryTokens';
 import {
-  createRingWallGradientTexture,
   createSpotlightGlowTexture,
   getCachedCaptionTexture,
   getCachedPosterTexture,
 } from './printTextures';
 
 const DRAG_CLICK_THRESHOLD_PX = 6;
-const WHEEL_SENSITIVITY = 0.0011;
-const DRAG_SENSITIVITY = 0.0042;
+/** Metres per wheel pixel, exactly the reference's 0.0016. */
+const WHEEL_SENSITIVITY = 0.0016;
+/** Metres per dragged pixel, exactly the reference's 0.004. */
+const DRAG_SENSITIVITY = 0.004;
 const DAMPING_RATE = 4.2;
 const POSE_DAMPING_RATE = 5.0;
-const ANGLE_EPSILON = 0.0002;
+const WALK_EPSILON = 0.0004;
 const POSE_EPSILON = 0.0004;
 const BOB_AMPLITUDE = 0.014;
-const BOB_FREQUENCY = 3.4;
+const BOB_FREQUENCY = 0.9;
 const ROLL_AMPLITUDE = 0.0025;
-const ROLL_FREQUENCY = 1.7;
-/** Angular speed that maps to full bob/roll amplitude. */
-const MOTION_SPEED_NORM = 0.12;
+const ROLL_FREQUENCY = 0.45;
+/** Walk speed that maps to full bob/roll amplitude. */
+const MOTION_SPEED_NORM = 0.55;
+/** Same lamp as before: 0.35 m in front of the print, intensity 0.9. */
+const POINT_LIGHT_STANDOFF = 0.35;
+const PHOTO_HAIRLINE_INSET = 0.0008;
+const PHOTO_HAIRLINE_LIFT = 0.0012;
 
-interface RingHangProps {
-  piece: RingPiece;
+/**
+ * The reference's 60-point parabola, extruded from y 0.1 to 3.5. The wall is
+ * one ribbon, unlit, white and semi-transparent over the void.
+ */
+function createParabolaWallGeometry(): THREE.BufferGeometry {
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const indices: number[] = [];
+
+  for (let i = 0; i <= WALL_SEGMENTS; i++) {
+    const t = i / WALL_SEGMENTS;
+    const u = -WALL_HALF + WALL_WIDTH * t;
+    const z = wallZAt(u);
+    positions.push(u, WALL_BOTTOM, z, u, WALL_TOP, z);
+    uvs.push(t, 0, t, 1);
+  }
+
+  for (let i = 0; i < WALL_SEGMENTS; i++) {
+    const bottom = i * 2;
+    const top = bottom + 1;
+    const nextBottom = (i + 1) * 2;
+    const nextTop = nextBottom + 1;
+    indices.push(bottom, nextBottom, top, nextBottom, nextTop, top);
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geometry.setIndex(indices);
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+/** The ribbon and its 5 cm rear copy; no floor, ceiling, plinth or fog. */
+function ParabolaWall() {
+  const geometry = useMemo(() => createParabolaWallGeometry(), []);
+
+  useEffect(() => {
+    return () => geometry.dispose();
+  }, [geometry]);
+
+  return (
+    <>
+      <mesh geometry={geometry} position={[0, 0, -WALL_BACK_DEPTH]} renderOrder={-2}>
+        <meshBasicMaterial
+          color={WALL_COLOR}
+          transparent
+          opacity={WALL_BACK_OPACITY}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+      <mesh geometry={geometry} renderOrder={-1}>
+        <meshBasicMaterial
+          color={WALL_COLOR}
+          transparent
+          opacity={WALL_OPACITY}
+          depthWrite={false}
+          toneMapped={false}
+        />
+      </mesh>
+    </>
+  );
+}
+
+interface HangProps {
+  piece: GalleryPiece;
   map: THREE.Texture;
   tokens: GalleryTokens;
   maxAnisotropy: number;
   glowTex: THREE.Texture;
+  showPhotoHairline: boolean;
   index: number;
   onFontsRedraw: () => void;
   onPieceClick: (index: number) => void;
@@ -72,176 +148,32 @@ interface RingHangProps {
 }
 
 /**
- * Curved panel that follows the plaster. A flat plane tangent to the ring
- * would push its outer edges behind the 24-gon wall; this strip keeps every
- * vertex inside the nearest chord, so the print reads as flush at any angle.
+ * A flat print on the curved wall. The group sits on the parabola at the
+ * piece's own u and turns with the wall normal, so the hang follows the bend.
  */
-function createCurvedPanelGeometry(
-  angle: number,
-  radius: number,
-  width: number,
-  height: number,
-  centerY: number
-): THREE.BufferGeometry {
-  const segments = Math.max(10, Math.ceil(width * 10));
-  const span = width / radius;
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const uvs: number[] = [];
-  const indices: number[] = [];
-
-  for (let i = 0; i <= segments; i++) {
-    const t = i / segments;
-    const a = angle - span * 0.5 + span * t;
-    const cos = Math.cos(a);
-    const sin = Math.sin(a);
-    const x = radius * cos;
-    const z = radius * sin;
-    positions.push(
-      x, centerY + height * 0.5, z,
-      x, centerY - height * 0.5, z
-    );
-    normals.push(
-      -cos, 0, -sin,
-      -cos, 0, -sin
-    );
-    uvs.push(t, 1, t, 0);
-  }
-
-  for (let i = 0; i < segments; i++) {
-    const top = i * 2;
-    const bottom = top + 1;
-    const nextTop = (i + 1) * 2;
-    const nextBottom = nextTop + 1;
-    // Inward-facing winding for a camera inside the ring.
-    indices.push(top, bottom, nextTop, bottom, nextBottom, nextTop);
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geometry.setIndex(indices);
-  geometry.computeBoundingSphere();
-  return geometry;
-}
-
-function RingRoom({ pieces }: { pieces: RingPiece[] }) {
-  const wallGeo = useMemo(
-    () =>
-      new THREE.CylinderGeometry(
-        RING_RADIUS,
-        RING_RADIUS,
-        WALL_HEIGHT,
-        RING_SEGMENTS,
-        1,
-        true
-      ),
-    []
-  );
-  const plinthGeo = useMemo(
-    () =>
-      new THREE.CylinderGeometry(
-        RING_RADIUS - 0.002,
-        RING_RADIUS - 0.002,
-        PLINTH_HEIGHT,
-        RING_SEGMENTS,
-        1,
-        true
-      ),
-    []
-  );
-  // Pools are baked from the content angles so the unlit plaster still falls
-  // to shadow between hangs; adding a piece rebuilds this map automatically.
-  const wallTex = useMemo(
-    () => createRingWallGradientTexture(pieces.map((piece) => piece.angle)),
-    [pieces]
-  );
-
-  useEffect(() => {
-    return () => {
-      wallGeo.dispose();
-      plinthGeo.dispose();
-      wallTex.dispose();
-    };
-  }, [wallGeo, plinthGeo, wallTex]);
-
-  return (
-    <>
-      <mesh geometry={wallGeo} position={[0, WALL_CENTER_Y, 0]}>
-        <meshBasicMaterial
-          map={wallTex}
-          side={THREE.BackSide}
-          toneMapped={false}
-        />
-      </mesh>
-
-      {/* A 6 cm dark plinth at the foot; the top edge is the void. */}
-      <mesh geometry={plinthGeo} position={[0, WALL_BOTTOM + PLINTH_HEIGHT * 0.5, 0]}>
-        <meshBasicMaterial
-          color={PLINTH_COLOR}
-          side={THREE.BackSide}
-          toneMapped={false}
-        />
-      </mesh>
-    </>
-  );
-}
-
-function RingSpotlight({ piece }: { piece: RingPiece }) {
-  const target = useMemo(() => new THREE.Object3D(), []);
-  const placement = useMemo(() => getSpotlightPlacement(piece), [piece]);
-
-  return (
-    <>
-      <primitive object={target} position={placement.target} />
-      <spotLight
-        position={placement.position}
-        target={target}
-        color="#FFF6E8"
-        intensity={4}
-        distance={5.5}
-        angle={0.5}
-        penumbra={0.9}
-        decay={1.2}
-        castShadow={false}
-      />
-    </>
-  );
-}
-
 function Hang({
   piece,
   map,
   tokens,
   maxAnisotropy,
   glowTex,
+  showPhotoHairline,
   index,
   onFontsRedraw,
   onPieceClick,
   onHoverChange,
-}: RingHangProps) {
+}: HangProps) {
   const panelGeo = useMemo(
-    () =>
-      createCurvedPanelGeometry(
-        piece.angle,
-        PIECE_RADIUS,
-        piece.width,
-        piece.height,
-        piece.centerY
-      ),
-    [piece.angle, piece.width, piece.height, piece.centerY]
+    () => new THREE.PlaneGeometry(piece.width, piece.height),
+    [piece.width, piece.height]
   );
   const glowGeo = useMemo(
     () =>
-      createCurvedPanelGeometry(
-        piece.angle,
-        GLOW_RADIUS,
-        piece.width * GLOW_SCALE,
-        piece.height * GLOW_SCALE,
-        piece.centerY
+      new THREE.PlaneGeometry(
+        piece.width * GLOW_SCALE_WIDTH,
+        piece.height * GLOW_SCALE_HEIGHT
       ),
-    [piece.angle, piece.width, piece.height, piece.centerY]
+    [piece.width, piece.height]
   );
   const captionGeo = useMemo(
     () => new THREE.PlaneGeometry(CAPTION_WIDTH, CAPTION_HEIGHT),
@@ -262,22 +194,29 @@ function Hang({
     [piece.caption, tokens, maxAnisotropy, onFontsRedraw]
   );
   const caption = useMemo(() => getCaptionPlacement(piece), [piece]);
-  const captionPosition = useMemo<[number, number, number]>(
-    () => [
-      caption.radius * Math.cos(caption.angle),
-      caption.y,
-      caption.radius * Math.sin(caption.angle),
-    ],
-    [caption]
-  );
+  // Photographs have no printed border, so a hairline marks their own edge.
+  const hairlineGeo = useMemo(() => {
+    if (!showPhotoHairline) return null;
+    const halfWidth = (piece.width - PHOTO_HAIRLINE_INSET * 2) * 0.5;
+    const halfHeight = (piece.height - PHOTO_HAIRLINE_INSET * 2) * 0.5;
+    const geometry = new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(-halfWidth, halfHeight, 0),
+      new THREE.Vector3(halfWidth, halfHeight, 0),
+      new THREE.Vector3(halfWidth, -halfHeight, 0),
+      new THREE.Vector3(-halfWidth, -halfHeight, 0),
+    ]);
+    geometry.computeBoundingSphere();
+    return geometry;
+  }, [showPhotoHairline, piece.width, piece.height]);
 
   useEffect(() => {
     return () => {
       panelGeo.dispose();
       glowGeo.dispose();
       captionGeo.dispose();
+      hairlineGeo?.dispose();
     };
-  }, [panelGeo, glowGeo, captionGeo]);
+  }, [panelGeo, glowGeo, captionGeo, hairlineGeo]);
 
   const handleClick = useCallback(
     (e: ThreeEvent<MouseEvent>) => {
@@ -300,14 +239,18 @@ function Hang({
   }, [onHoverChange]);
 
   return (
-    <>
-      {/* Additive 1.1× pool, 2 mm behind the piece and still ahead of plaster. */}
-      <mesh geometry={glowGeo} renderOrder={-1}>
+    <group position={[piece.u, 0, piece.z]} rotation={[0, piece.rotationY, 0]}>
+      {/* Additive pool, 2 mm off the plaster and behind the print. */}
+      <mesh
+        geometry={glowGeo}
+        position={[0, piece.centerY, GLOW_STANDOFF]}
+        renderOrder={0}
+      >
         <meshBasicMaterial
           map={glowTex}
-          color="#FFF6E8"
+          color="#FFFFFF"
           transparent
-          opacity={GLOW_ALPHA}
+          opacity={1}
           depthWrite={false}
           blending={THREE.AdditiveBlending}
           toneMapped={false}
@@ -316,6 +259,7 @@ function Hang({
 
       <mesh
         geometry={panelGeo}
+        position={[0, piece.centerY, PIECE_STANDOFF]}
         onClick={handleClick}
         onPointerOver={handlePointerOver}
         onPointerOut={handlePointerOut}
@@ -323,17 +267,42 @@ function Hang({
         <meshBasicMaterial map={map} toneMapped={false} />
       </mesh>
 
-      <group position={captionPosition} rotation={[0, caption.rotationY, 0]}>
-        <mesh geometry={captionGeo}>
-          <meshBasicMaterial map={captionTex} toneMapped={false} />
-        </mesh>
-      </group>
-    </>
+      {hairlineGeo && (
+        <lineLoop
+          geometry={hairlineGeo}
+          position={[0, piece.centerY, PIECE_STANDOFF + PHOTO_HAIRLINE_LIFT]}
+          renderOrder={1}
+        >
+          <lineBasicMaterial
+            color="#FFFFFF"
+            transparent
+            opacity={0.12}
+            depthWrite={false}
+            toneMapped={false}
+          />
+        </lineLoop>
+      )}
+
+      <mesh
+        geometry={captionGeo}
+        position={[caption.offsetX, caption.y, PIECE_STANDOFF]}
+      >
+        <meshBasicMaterial map={captionTex} toneMapped={false} />
+      </mesh>
+
+      <pointLight
+        position={[0, piece.centerY, POINT_LIGHT_STANDOFF]}
+        color="#FFF6E8"
+        intensity={0.9}
+        distance={3.2}
+        decay={2}
+      />
+    </group>
   );
 }
 
 interface ChapterHangsProps {
-  pieces: ChapterRingPiece[];
+  pieces: ChapterGalleryPiece[];
   indexes: number[];
   chapterTotal: number;
   tokens: GalleryTokens;
@@ -386,7 +355,7 @@ function ChapterHang({
   onPieceClick,
   onHoverChange,
 }: {
-  piece: ChapterRingPiece;
+  piece: ChapterGalleryPiece;
   index: number;
   chapterTotal: number;
   tokens: GalleryTokens;
@@ -418,6 +387,7 @@ function ChapterHang({
       tokens={tokens}
       maxAnisotropy={maxAnisotropy}
       glowTex={glowTex}
+      showPhotoHairline={false}
       index={index}
       onFontsRedraw={onFontsRedraw}
       onPieceClick={onPieceClick}
@@ -427,7 +397,7 @@ function ChapterHang({
 }
 
 interface PhotoHangsProps {
-  hangs: Array<{ piece: PhotoRingPiece; index: number }>;
+  hangs: Array<{ piece: PhotoGalleryPiece; index: number }>;
   tokens: GalleryTokens;
   maxAnisotropy: number;
   glowTex: THREE.Texture;
@@ -504,6 +474,7 @@ function PhotoHangs({
             tokens={tokens}
             maxAnisotropy={maxAnisotropy}
             glowTex={glowTex}
+            showPhotoHairline
             index={index}
             onFontsRedraw={onFontsRedraw}
             onPieceClick={onPieceClick}
@@ -515,11 +486,11 @@ function PhotoHangs({
   );
 }
 
-interface RingWorldProps {
-  pieces: RingPiece[];
+interface WallWorldProps {
+  pieces: GalleryPiece[];
   tokens: GalleryTokens;
-  targetThetaRef: React.MutableRefObject<number>;
-  currentThetaRef: React.MutableRefObject<number>;
+  targetWalkRef: React.MutableRefObject<number>;
+  currentWalkRef: React.MutableRefObject<number>;
   focusedPieceIndex: number | null;
   activeIndex: number;
   isStill: boolean;
@@ -532,11 +503,11 @@ interface RingWorldProps {
   onDrawCalls: (calls: number) => void;
 }
 
-function RingWorld({
+function WallWorld({
   pieces,
   tokens,
-  targetThetaRef,
-  currentThetaRef,
+  targetWalkRef,
+  currentWalkRef,
   focusedPieceIndex,
   activeIndex,
   isStill,
@@ -547,11 +518,10 @@ function RingWorld({
   onHoverPrintChange,
   onFirstFrame,
   onDrawCalls,
-}: RingWorldProps) {
+}: WallWorldProps) {
   const { gl, camera, advance } = useThree();
   const initializedRef = useRef(false);
   const firstFrameRef = useRef(false);
-  const walkPhaseRef = useRef(0);
   const lastActiveIndexRef = useRef(-1);
 
   const maxAnisotropy = useMemo(() => gl.capabilities.getMaxAnisotropy(), [gl]);
@@ -562,7 +532,7 @@ function RingWorld({
       pieces
         .map((piece, index) => ({ piece, index }))
         .filter(
-          (entry): entry is { piece: ChapterRingPiece; index: number } =>
+          (entry): entry is { piece: ChapterGalleryPiece; index: number } =>
             entry.piece.kind === 'chapter'
         ),
     [pieces]
@@ -572,16 +542,14 @@ function RingWorld({
       pieces
         .map((piece, index) => ({ piece, index }))
         .filter(
-          (entry): entry is { piece: PhotoRingPiece; index: number } =>
+          (entry): entry is { piece: PhotoGalleryPiece; index: number } =>
             entry.piece.kind === 'photo'
         ),
     [pieces]
   );
 
   useEffect(() => {
-    return () => {
-      glowTex.dispose();
-    };
+    return () => glowTex.dispose();
   }, [glowTex]);
 
   const scratch = useMemo(
@@ -614,7 +582,12 @@ function RingWorld({
   }, [advance, isStill]);
 
   const applyPose = useCallback(
-    (nextCamera: THREE.Camera, position: THREE.Vector3, lookAt: THREE.Vector3, roll: number) => {
+    (
+      nextCamera: THREE.Camera,
+      position: THREE.Vector3,
+      lookAt: THREE.Vector3,
+      roll: number
+    ) => {
       nextCamera.up.set(0, 1, 0);
       nextCamera.position.copy(position);
       nextCamera.lookAt(lookAt);
@@ -624,26 +597,24 @@ function RingWorld({
     []
   );
 
-  // Demand-rendered tiers (save-data): snap to the written angle and make one
+  // Demand-rendered tiers (save-data): snap to the written walk and make one
   // frame whenever input, focus or content changes.
   useEffect(() => {
     if (!isStill || paused) return;
 
-    const target = wrapTheta(targetThetaRef.current);
-    currentThetaRef.current = target;
+    const target = wrapWalk(targetWalkRef.current);
+    currentWalkRef.current = target;
     const focused =
       focusedPieceIndex !== null ? pieces[focusedPieceIndex] : undefined;
 
     if (focused) {
       computeFocusCameraPose(focused, scratch.posePos, scratch.poseLook);
     } else {
-      computeOrbitCameraPose(target, 0, scratch.posePos, scratch.poseLook);
+      computeWalkCameraPose(target, 0, scratch.posePos, scratch.poseLook);
     }
     applyPose(camera, scratch.posePos, scratch.poseLook, 0);
 
-    reportActive(
-      focusedPieceIndex !== null ? focusedPieceIndex : activeIndex
-    );
+    reportActive(focusedPieceIndex !== null ? focusedPieceIndex : activeIndex);
     markFirstFrame();
 
     const raf = window.requestAnimationFrame(() => advance(performance.now()));
@@ -654,8 +625,8 @@ function RingWorld({
     focusedPieceIndex,
     activeIndex,
     pieces,
-    targetThetaRef,
-    currentThetaRef,
+    targetWalkRef,
+    currentWalkRef,
     scratch,
     applyPose,
     camera,
@@ -666,44 +637,44 @@ function RingWorld({
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.1);
-    const target = wrapTheta(targetThetaRef.current);
-    let current = wrapTheta(currentThetaRef.current);
-    const turning = shortestAngle(current, target);
+    const target = wrapWalk(targetWalkRef.current);
+    let current = wrapWalk(currentWalkRef.current);
+    const difference = shortestWalkDelta(current, target);
     const snap = !initializedRef.current || reducedMotion || isStill;
     let applied = 0;
 
     if (snap) {
-      applied = turning;
+      applied = difference;
       current = target;
-    } else if (Math.abs(turning) < ANGLE_EPSILON) {
-      applied = turning;
+    } else if (Math.abs(difference) < WALK_EPSILON) {
+      applied = difference;
       current = target;
     } else {
-      applied = turning * (1 - Math.exp(-DAMPING_RATE * dt));
-      current = wrapTheta(current + applied);
+      applied = difference * (1 - Math.exp(-DAMPING_RATE * dt));
+      current = wrapWalk(current + applied);
     }
-    currentThetaRef.current = current;
+    currentWalkRef.current = current;
 
     const speed = dt > 0 ? Math.abs(applied) / dt : 0;
-    const motion = snap
-      ? 0
-      : Math.min(1, speed / MOTION_SPEED_NORM);
-    walkPhaseRef.current += applied;
-
-    const bob =
-      BOB_AMPLITUDE * Math.sin(walkPhaseRef.current * BOB_FREQUENCY) * motion;
-    const roll =
-      ROLL_AMPLITUDE * Math.sin(walkPhaseRef.current * ROLL_FREQUENCY) * motion;
+    const motion = snap ? 0 : Math.min(1, speed / MOTION_SPEED_NORM);
+    const bob = BOB_AMPLITUDE * Math.sin(current * BOB_FREQUENCY) * motion;
+    const roll = ROLL_AMPLITUDE * Math.sin(current * ROLL_FREQUENCY) * motion;
 
     const focused =
       focusedPieceIndex !== null ? pieces[focusedPieceIndex] : undefined;
     if (focused) {
       computeFocusCameraPose(focused, scratch.desiredPos, scratch.desiredLook);
     } else {
-      computeOrbitCameraPose(current, bob, scratch.desiredPos, scratch.desiredLook);
+      computeWalkCameraPose(current, bob, scratch.desiredPos, scratch.desiredLook);
     }
 
-    if (snap) {
+    // Crossing the wrap teleports u by 30 m; snap the camera rather than
+    // letting the pose damper fly it across the whole frame.
+    const crossedWrap =
+      !focused &&
+      Math.abs(scratch.posePos.x - scratch.desiredPos.x) > WALL_HALF * 0.75;
+
+    if (snap || crossedWrap) {
       scratch.posePos.copy(scratch.desiredPos);
       scratch.poseLook.copy(scratch.desiredLook);
     } else {
@@ -718,13 +689,13 @@ function RingWorld({
       }
     }
 
-    applyPose(state.camera, scratch.posePos, scratch.poseLook, roll);
+    applyPose(state.camera, scratch.posePos, scratch.poseLook, focused ? 0 : roll);
     initializedRef.current = true;
 
     reportActive(
       focusedPieceIndex !== null
         ? focusedPieceIndex
-        : getNearestPieceIndex(pieces, target)
+        : getCenteredPieceIndex(pieces, current)
     );
     markFirstFrame();
   });
@@ -748,7 +719,7 @@ function RingWorld({
 
   return (
     <>
-      <RingRoom pieces={pieces} />
+      <ParabolaWall />
 
       <ChapterHangs
         pieces={chapterPieces.map((entry) => entry.piece)}
@@ -775,18 +746,14 @@ function RingWorld({
           />
         </Suspense>
       )}
-
-      {pieces.map((piece) => (
-        <RingSpotlight key={`light:${piece.id}`} piece={piece} />
-      ))}
     </>
   );
 }
 
 export interface GalleryWallSceneProps {
-  pieces: RingPiece[];
-  targetThetaRef: React.MutableRefObject<number>;
-  currentThetaRef: React.MutableRefObject<number>;
+  pieces: GalleryPiece[];
+  targetWalkRef: React.MutableRefObject<number>;
+  currentWalkRef: React.MutableRefObject<number>;
   activeIndex: number;
   focusedPieceIndex: number | null;
   isHighTier: boolean;
@@ -804,8 +771,8 @@ export interface GalleryWallSceneProps {
 
 export default function GalleryWallScene({
   pieces,
-  targetThetaRef,
-  currentThetaRef,
+  targetWalkRef,
+  currentWalkRef,
   activeIndex,
   focusedPieceIndex,
   isHighTier,
@@ -832,15 +799,15 @@ export default function GalleryWallScene({
   const initialCamera = useMemo(() => {
     const position = new THREE.Vector3();
     const lookAt = new THREE.Vector3();
-    computeOrbitCameraPose(wrapTheta(START_ANGLE), 0, position, lookAt);
+    computeWalkCameraPose(START_WALK, 0, position, lookAt);
     return {
       position: [position.x, position.y, position.z] as [number, number, number],
       lookAt: [lookAt.x, lookAt.y, lookAt.z] as [number, number, number],
     };
   }, []);
 
-  // Wheel writes the same angular parameter the drag writes; θ is wrapped so
-  // walking past the last piece continues into the first with no clamp.
+  // Wheel writes metres along the wall; u wraps so walking past the last
+  // piece continues into the first with no clamp.
   useEffect(() => {
     const el = wrapperRef.current;
     if (!el) return;
@@ -852,14 +819,14 @@ export default function GalleryWallScene({
       onPointerInteract();
       onMotionInput();
 
-      const next = wrapTheta(
-        targetThetaRef.current + e.deltaY * WHEEL_SENSITIVITY
+      const next = wrapWalk(
+        targetWalkRef.current + e.deltaY * WHEEL_SENSITIVITY
       );
-      targetThetaRef.current = next;
+      targetWalkRef.current = next;
 
       if (isStill) {
-        currentThetaRef.current = next;
-        onActiveIndexChange(getNearestPieceIndex(pieces, next));
+        currentWalkRef.current = next;
+        onActiveIndexChange(getCenteredPieceIndex(pieces, next));
       }
     };
 
@@ -868,14 +835,14 @@ export default function GalleryWallScene({
   }, [
     isStill,
     pieces,
-    targetThetaRef,
-    currentThetaRef,
+    targetWalkRef,
+    currentWalkRef,
     onActiveIndexChange,
     onMotionInput,
     onPointerInteract,
   ]);
 
-  // Horizontal drag: 0.0042 rad/px, with a click/drag threshold so a tap on a
+  // Horizontal drag: 0.004 m/px, with a click/drag threshold so a tap on a
   // piece still opens it instead of counting as a walk.
   useEffect(() => {
     const handleWindowPointerMove = (e: PointerEvent) => {
@@ -888,12 +855,12 @@ export default function GalleryWallScene({
         onMotionInput();
       }
 
-      const next = wrapTheta(targetThetaRef.current + dx * DRAG_SENSITIVITY);
-      targetThetaRef.current = next;
+      const next = wrapWalk(targetWalkRef.current + dx * DRAG_SENSITIVITY);
+      targetWalkRef.current = next;
 
       if (isStill) {
-        currentThetaRef.current = next;
-        onActiveIndexChange(getNearestPieceIndex(pieces, next));
+        currentWalkRef.current = next;
+        onActiveIndexChange(getCenteredPieceIndex(pieces, next));
       }
     };
 
@@ -914,8 +881,8 @@ export default function GalleryWallScene({
   }, [
     isStill,
     pieces,
-    targetThetaRef,
-    currentThetaRef,
+    targetWalkRef,
+    currentWalkRef,
     onActiveIndexChange,
     onMotionInput,
   ]);
@@ -960,12 +927,12 @@ export default function GalleryWallScene({
         camera={{
           position: initialCamera.position,
           fov: CAMERA_FOV,
-          near: 0.05,
-          far: 40,
+          near: CAMERA_NEAR,
+          far: CAMERA_FAR,
         }}
         onCreated={({ gl, scene, camera }) => {
-          // The ring floats in a dark void: no floor, no ceiling, no fog.
-          const voidColor = new THREE.Color('#0B0C0E');
+          // One 30 m ribbon in a #1B1815 void: no floor, ceiling or fog.
+          const voidColor = new THREE.Color(VOID_COLOR);
           gl.setClearColor(voidColor, 1);
           gl.toneMapping = THREE.NoToneMapping;
           scene.background = voidColor;
@@ -1001,11 +968,11 @@ export default function GalleryWallScene({
           powerPreference: 'high-performance',
         }}
       >
-        <RingWorld
+        <WallWorld
           pieces={pieces}
           tokens={tokens}
-          targetThetaRef={targetThetaRef}
-          currentThetaRef={currentThetaRef}
+          targetWalkRef={targetWalkRef}
+          currentWalkRef={currentWalkRef}
           focusedPieceIndex={focusedPieceIndex}
           activeIndex={activeIndex}
           isStill={isStill}

@@ -21,13 +21,13 @@ import { PhotographyFrame, getPhotoDimensions } from '@/lib/photographyContent';
 import { useDeviceTier } from '@/hooks/useDeviceTier';
 import {
   AUTO_WALK_IDLE_MS,
-  AUTO_WALK_UNITS_PER_SECOND,
-  buildRingPieces,
+  AUTO_WALK_SPEED,
+  buildGalleryPieces,
+  GalleryPiece,
+  getCenteredPieceIndex,
   getPieceAriaLabel,
-  getRingStep,
-  RingPiece,
-  START_ANGLE,
-  wrapTheta,
+  START_WALK,
+  wrapWalk,
 } from '@/three/gallery/galleryLayout';
 import { GalleryStaticWall } from './GalleryStaticWall';
 
@@ -100,9 +100,9 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
   const { meta, rooms } = content;
 
   const stageRef = useRef<HTMLElement>(null);
-  /** The one angular parameter: input writes the target, the scene damps it. */
-  const targetThetaRef = useRef(wrapTheta(START_ANGLE));
-  const currentThetaRef = useRef(wrapTheta(START_ANGLE));
+  /** Metres along the wall: input writes the target, the scene damps it. */
+  const targetWalkRef = useRef(wrapWalk(START_WALK));
+  const currentWalkRef = useRef(wrapWalk(START_WALK));
   const lastInputAtRef = useRef(0);
 
   const tier = useDeviceTier();
@@ -114,11 +114,15 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
   );
   const isMobile = useSyncExternalStore(subscribeResize, getIsMobile, () => false);
 
-  const pieces = useMemo(() => buildRingPieces(rooms, photos), [rooms, photos]);
+  const pieces = useMemo(() => buildGalleryPieces(rooms, photos), [rooms, photos]);
   const photoCount = useMemo(
     () => pieces.filter((piece) => piece.kind === 'photo').length,
     [pieces]
   );
+  const initialActiveIndex = useMemo(() => {
+    const index = getCenteredPieceIndex(pieces, START_WALK);
+    return index >= 0 ? index : 0;
+  }, [pieces]);
 
   const [shouldMount, setShouldMount] = useState(false);
   const [hasFirstFrame, setHasFirstFrame] = useState(false);
@@ -126,7 +130,7 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
   const [isInView, setIsInView] = useState(true);
   const [drawCalls, setDrawCalls] = useState(0);
 
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(initialActiveIndex);
   const [focusedPieceIndex, setFocusedPieceIndex] = useState<number | null>(null);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [isListOpen, setIsListOpen] = useState(false);
@@ -181,8 +185,8 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
     };
   }, [use3D]);
 
-  // Idle auto-walk: one piece unit per slot, so 0.09 units/s is 0.09 slots/s
-  // regardless of how many rooms or photographs the owner adds later.
+  // Idle auto-walk: 0.55 m/s along the parabola after 1.2 s of quiet. Any
+  // keydown, pointerdown or wheel cancels it and restarts the timer.
   useEffect(() => {
     if (
       !use3D ||
@@ -201,15 +205,14 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
       lastInputAtRef.current = performance.now();
     }
 
-    const step = getRingStep(pieces.length);
     let raf = 0;
     let last = performance.now();
     const tick = (now: number) => {
       const dt = Math.min((now - last) / 1000, 0.1);
       last = now;
       if (now - lastInputAtRef.current >= AUTO_WALK_IDLE_MS) {
-        targetThetaRef.current = wrapTheta(
-          targetThetaRef.current + AUTO_WALK_UNITS_PER_SECOND * step * dt
+        targetWalkRef.current = wrapWalk(
+          targetWalkRef.current + AUTO_WALK_SPEED * dt
         );
       }
       raf = window.requestAnimationFrame(tick);
@@ -227,7 +230,7 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
     pieces.length,
   ]);
 
-  const activePiece: RingPiece | undefined = pieces[activeIndex] ?? pieces[0];
+  const activePiece: GalleryPiece | undefined = pieces[activeIndex] ?? pieces[0];
   const focusedPiece =
     focusedPieceIndex !== null ? pieces[focusedPieceIndex] : undefined;
 
@@ -238,7 +241,7 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
       const piece = pieces[index];
       if (!piece) return;
 
-      targetThetaRef.current = wrapTheta(piece.angle);
+      targetWalkRef.current = piece.u;
       setActiveIndex(index);
 
       const isClosing = isPanelOpen && focusedPieceIndex === index;
@@ -261,7 +264,7 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
       if (count === 0) return;
       const base = focusedPieceIndex ?? activeIndex;
       const next = (base + delta + count) % count;
-      targetThetaRef.current = wrapTheta(pieces[next].angle);
+      targetWalkRef.current = pieces[next].u;
       setActiveIndex(next);
       if (isPanelOpen) {
         setFocusedPieceIndex(next);
@@ -276,7 +279,7 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
       const count = pieces.length;
       if (count === 0) return;
       const next = ((index % count) + count) % count;
-      targetThetaRef.current = wrapTheta(pieces[next].angle);
+      targetWalkRef.current = pieces[next].u;
       setActiveIndex(next);
       if (isPanelOpen) setFocusedPieceIndex(next);
       setIsListOpen(false);
@@ -300,7 +303,7 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
     }
   }, [isListOpen, registerInput]);
 
-  // Any walking gesture returns from a clicked piece to the ring.
+  // Any walking gesture returns from a clicked piece to the wall.
   const handleMotionInput = useCallback(() => {
     registerInput();
     setIsPanelOpen(false);
@@ -315,6 +318,10 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
   // Keyboard: arrows step piece to piece, Home/End jump, Escape closes.
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
+      // The reference listens to exactly keydown, pointerdown and wheel:
+      // any key cancels the idle walk, even when the key does nothing else.
+      registerInput();
+
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
       if (
@@ -326,8 +333,6 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
       ) {
         return;
       }
-
-      registerInput();
 
       if (e.key === 'ArrowRight') {
         e.preventDefault();
@@ -365,26 +370,26 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
     focusedPiece.roomIndex === rooms.length - 1;
 
   return (
-    <div className="relative bg-[var(--ground)] text-white">
+    <div className="relative bg-[#1B1815] text-white">
       <section
         ref={stageRef}
-        aria-label="The journey circular gallery walk"
+        aria-label="The journey gallery wall walk"
         data-journey-calls={drawCalls}
         data-journey-pieces={pieces.length}
-        className="relative h-[calc(100vh-4rem)] h-[calc(100dvh-4rem)] w-full overflow-hidden bg-[var(--ground)]"
+        className="relative h-[calc(100vh-4rem)] h-[calc(100dvh-4rem)] w-full overflow-hidden bg-[#1B1815]"
       >
         <h1 className="sr-only">{meta.title}</h1>
         <p className="sr-only">
-          A closed circular gallery in a dark void. Chapter posters and photographs
-          alternate around the full ring, so walking past the last piece continues into
-          the first — there is no end. Scroll, swipe or drag to walk, click a piece to
-          look closer, or use the Left and Right arrow keys.
+          An endless gallery wall in a dark void. Chapter posters and photographs
+          alternate along a white parabolic ribbon; walking past either end reappears
+          at the other, so there is no end. Scroll, swipe or drag to walk, click a
+          piece to look closer, or use the Left and Right arrow keys.
         </p>
 
         <div
           role="region"
           aria-roledescription="interactive 3D gallery walk"
-          aria-label="Circular gallery ring"
+          aria-label="Parabolic gallery wall"
           tabIndex={0}
           onPointerDown={registerInput}
           onWheel={registerInput}
@@ -396,7 +401,7 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
             className="pointer-events-none absolute inset-0"
             style={{
               background:
-                'radial-gradient(ellipse 70% 52% at 50% 46%, rgba(247,243,233,0.09) 0%, rgba(247,243,233,0.025) 36%, rgba(11,12,14,0) 70%)',
+                'radial-gradient(ellipse 70% 52% at 50% 46%, rgba(247,243,233,0.09) 0%, rgba(247,243,233,0.025) 36%, rgba(27,24,21,0) 70%)',
             }}
           />
 
@@ -410,8 +415,8 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
                 <GalleryErrorBoundary onError={handleError}>
                   <GalleryWallScene
                     pieces={pieces}
-                    targetThetaRef={targetThetaRef}
-                    currentThetaRef={currentThetaRef}
+                    targetWalkRef={targetWalkRef}
+                    currentWalkRef={currentWalkRef}
                     activeIndex={activeIndex}
                     focusedPieceIndex={focusedPieceIndex}
                     isHighTier={isHighTier}
@@ -459,14 +464,14 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
             </div>
           </div>
 
-          {/* The list view behind the pill: same ring, in reading order. */}
+          {/* The list view behind the pill: same wall, in reading order. */}
           {isListOpen && (
             <div
               id="journey-list"
               className="absolute right-[5%] top-[4.75rem] z-40 max-h-[min(62vh,30rem)] w-[min(23rem,calc(100vw-2.5rem))] overflow-y-auto rounded-2xl border border-white/10 bg-[#101216]/95 p-2 shadow-2xl backdrop-blur-md"
             >
               <p className="px-3 py-2 font-mono text-[10px] uppercase tracking-[0.16em] text-white/40">
-                THE RING · {pieces.length} PIECES
+                THE WALL · {pieces.length} PIECES
               </p>
               <ol>
                 {pieces.map((piece, index) => (
@@ -504,7 +509,7 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
             </p>
             <h2
               aria-live="polite"
-              className="mt-1.5 font-serif text-[clamp(30px,4.5vw,40px)] italic leading-[1.02] tracking-[-0.01em] text-white [text-shadow:0_2px_30px_rgba(11,12,14,0.85)]"
+              className="mt-1.5 font-sans text-[44px] font-bold leading-[1.02] tracking-[-0.01em] text-white [font-stretch:condensed] [text-shadow:0_2px_30px_rgba(11,12,14,0.85)]"
             >
               {activePiece?.title ?? meta.title}
             </h2>
@@ -518,7 +523,7 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
 
             <div
               role="group"
-              aria-label="Pieces in the ring"
+              aria-label="Pieces on the wall"
               className="pointer-events-auto mt-3 flex items-center justify-center gap-1"
             >
               {pieces.map((piece, index) => (
@@ -730,7 +735,7 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
             </article>
           ))}
           {photos.length > 0 && (
-            <section aria-label="Photographs on the ring">
+            <section aria-label="Photographs on the wall">
               {photos.map((photo) => (
                 <p key={photo.id}>{photo.alt}</p>
               ))}

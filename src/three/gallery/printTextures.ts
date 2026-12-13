@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { JourneyRoom } from '@/lib/journeyContent';
 import { GalleryTokens } from './galleryTokens';
+import { WALL_BOTTOM, WALL_HEIGHT } from './galleryLayout';
 
 const POSTER_TARGET_WIDTH = 1100;
 // The foot grid below is specified in design pixels against a 400 px poster;
@@ -380,9 +381,9 @@ export function getCachedPosterTexture(
 }
 
 /**
- * A small light gallery plate under each piece: two serif lines at 8 pt in
- * #6B6660 and a smaller grey meta line, all on #EFEDE8 with no border. The
- * canvas is 10:4, the plate's physical ratio, so type scales with the plate.
+ * A light gallery plate under each piece: two serif lines at 9 pt in #4F4B46
+ * and a smaller #8A857E third line on #E9E6DF with no border. The canvas
+ * matches the 13 × 4.8 cm plate, so type scales with the plate.
  */
 function drawCaptionToCanvas(
   canvas: HTMLCanvasElement,
@@ -398,10 +399,10 @@ function drawCaptionToCanvas(
   const h = canvas.height;
   const paddingX = Math.round(w * 0.055);
   const textWidth = w - paddingX * 2;
-  // 8 pt on a 10 cm plate is 0.0282 of the plate width.
-  const serifPx = Math.max(10, Math.round(w * 0.0282));
+  // 9 pt on a 13 cm plate is 3.175 mm, or 0.0244 of the plate width.
+  const serifPx = Math.max(12, Math.round(w * 0.0244));
   // The third line is a quiet 6.5 pt meta, held back from the serif copy.
-  const metaPx = Math.max(8, Math.round(w * 0.0197));
+  const metaPx = Math.max(9, Math.round(w * 0.0176));
 
   ctx.globalAlpha = 1;
   ctx.fillStyle = tokens.galleryCaptionPlate;
@@ -414,7 +415,7 @@ function drawCaptionToCanvas(
   ctx.fillText(line1, paddingX, Math.round(h * 0.25), textWidth);
   ctx.fillText(line2, paddingX, Math.round(h * 0.52), textWidth);
 
-  ctx.globalAlpha = 0.62;
+  ctx.fillStyle = tokens.galleryCaptionMeta;
   ctx.font = `500 ${metaPx}px ${tokens.monoFont}`;
   ctx.fillText(
     line3.toUpperCase(),
@@ -422,7 +423,6 @@ function drawCaptionToCanvas(
     Math.round(h * 0.79),
     textWidth
   );
-  ctx.globalAlpha = 1;
 }
 
 export function getCachedCaptionTexture(
@@ -695,29 +695,37 @@ export function createContactShadowTexture(
 }
 
 /**
- * Soft white spotlight pool painted on the plaster behind each piece. The map
- * holds a full-strength radial falloff; the material applies the 0.12 alpha
- * from the ring spec, so the centre never blows out the plaster it sits on.
- * Additive blending lifts the plaster into a halo without tinting it.
+ * Soft elliptical spotlight pool painted on the plaster behind each piece.
+ * The canvas is 256 × 320 and the radial gradient is measured on the short
+ * axis, then stretched 1.25× vertically so the falloff fills the full ellipse.
+ * Alpha runs 0.55 → 0.34 → 0.12 → 0 at radii 0 → 0.35 → 0.62 → 1: additive
+ * over the #6E6D68 plaster lifts it to roughly #FDFBF4 at the core.
  */
 export function createSpotlightGlowTexture(): THREE.CanvasTexture {
-  const size = 512;
+  const width = 256;
+  const height = 320;
   const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     throw new Error('Could not create spotlight glow canvas context');
   }
 
-  const center = size * 0.5;
-  const gradient = ctx.createRadialGradient(center, center, 0, center, center, center);
-  gradient.addColorStop(0, 'rgba(255, 255, 255, 1)');
-  gradient.addColorStop(0.45, 'rgba(255, 255, 255, 0.62)');
-  gradient.addColorStop(0.72, 'rgba(255, 255, 255, 0.22)');
+  ctx.save();
+  ctx.translate(width * 0.5, height * 0.5);
+  ctx.scale(1, height / width);
+  const radius = width * 0.5;
+  const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, radius);
+  gradient.addColorStop(0, 'rgba(255, 255, 255, 0.55)');
+  gradient.addColorStop(0.35, 'rgba(255, 255, 255, 0.34)');
+  gradient.addColorStop(0.62, 'rgba(255, 255, 255, 0.12)');
   gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
   ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, size, size);
+  ctx.beginPath();
+  ctx.arc(0, 0, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -730,104 +738,70 @@ export function createSpotlightGlowTexture(): THREE.CanvasTexture {
   return texture;
 }
 
-interface GradientStop {
-  t: number;
-  rgb: [number, number, number];
-}
-
-function sampleGradient(stops: readonly GradientStop[], t: number): [number, number, number] {
-  const clamped = Math.min(1, Math.max(0, t));
-  for (let i = 0; i < stops.length - 1; i++) {
-    const a = stops[i];
-    const b = stops[i + 1];
-    if (clamped <= b.t) {
-      const span = b.t - a.t;
-      const local = span > 0 ? (clamped - a.t) / span : 0;
-      const eased = local * local * (3 - 2 * local);
-      return [
-        Math.round(a.rgb[0] + (b.rgb[0] - a.rgb[0]) * eased),
-        Math.round(a.rgb[1] + (b.rgb[1] - a.rgb[1]) * eased),
-        Math.round(a.rgb[2] + (b.rgb[2] - a.rgb[2]) * eased),
-      ];
-    }
-  }
-  return stops[stops.length - 1].rgb;
-}
-
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
 }
 
-function angularDistance(a: number, b: number): number {
-  const tau = Math.PI * 2;
-  return Math.abs((((a - b + Math.PI) % tau) + tau) % tau - Math.PI);
+interface WallWashStop {
+  y: number;
+  rgb: [number, number, number];
 }
 
 /**
- * The unlit plaster map for the closed ring. A vertical wash sets the tone:
- * its brightest band is 1.4–2.2 m (the eye-to-crown zone), and above and below
- * it the wall settles to #2A2B2E so the ribbon melts into the void. Because a
- * meshBasicMaterial wall cannot receive the spotlights, the horizontal pool
- * mask is baked here as well, derived from the actual piece angles: bright
- * plaster at each hang, #2A2B2E between them. U wraps at 2π and the pool
- * distance is periodic, so the 24-segment cylinder's seam is invisible.
- * `v = 0` is the wall foot.
+ * The plaster's vertical wash, in metres. #6E6D68 holds from 0.9 to 2.6 m,
+ * darkens to #4A4945 at 0.4 and 3.0 m, and reaches the #0B0C0E void at 0.2
+ * and 3.3 m. The additive pool quads supply the local light; nothing
+ * horizontal is baked, so the plaster stays a visible mid grey between hangs.
  */
-export function createRingWallGradientTexture(
-  poolAngles: readonly number[] = [],
-  bandHex: string = '#DEDBD5',
-  edgeHex: string = '#2A2B2E'
-): THREE.DataTexture {
+const WALL_WASH_STOPS: readonly WallWashStop[] = [
+  { y: 0.2, rgb: parseHexRgb('#0B0C0E') },
+  { y: 0.4, rgb: parseHexRgb('#4A4945') },
+  { y: 0.9, rgb: parseHexRgb('#6E6D68') },
+  { y: 2.6, rgb: parseHexRgb('#6E6D68') },
+  { y: 3.0, rgb: parseHexRgb('#4A4945') },
+  { y: 3.3, rgb: parseHexRgb('#0B0C0E') },
+];
+
+function sampleWallWash(worldY: number): [number, number, number] {
+  const first = WALL_WASH_STOPS[0];
+  if (worldY <= first.y) return first.rgb;
+  for (let i = 1; i < WALL_WASH_STOPS.length; i++) {
+    const next = WALL_WASH_STOPS[i];
+    if (worldY <= next.y) {
+      const prev = WALL_WASH_STOPS[i - 1];
+      const t = smoothstep(prev.y, next.y, worldY);
+      return [
+        prev.rgb[0] + (next.rgb[0] - prev.rgb[0]) * t,
+        prev.rgb[1] + (next.rgb[1] - prev.rgb[1]) * t,
+        prev.rgb[2] + (next.rgb[2] - prev.rgb[2]) * t,
+      ];
+    }
+  }
+  return WALL_WASH_STOPS[WALL_WASH_STOPS.length - 1].rgb;
+}
+
+/**
+ * Unlit plaster map for the closed ring. The vertical wash above keeps the
+ * wall face a readable mid grey between hangs, so the pieces sit on plaster
+ * rather than floating on black. The additive glow quads brighten the grey to
+ * near white at each piece; the cylinder's U seam is irrelevant because the
+ * wash never varies horizontally. `v = 0` is the wall foot.
+ */
+export function createRingWallGradientTexture(): THREE.DataTexture {
   const width = 1024;
   const height = 512;
   const data = new Uint8Array(width * height * 4);
-  const edge = parseHexRgb(edgeHex);
-  const stops: GradientStop[] = [
-    { t: 0, rgb: edge },
-    { t: 0.05, rgb: [51, 52, 55] },
-    { t: 0.14, rgb: [94, 92, 88] },
-    { t: 0.24, rgb: [158, 153, 144] },
-    { t: 0.34, rgb: [205, 200, 190] },
-    { t: 0.38, rgb: parseHexRgb(bandHex) },
-    { t: 0.6, rgb: parseHexRgb(bandHex) },
-    { t: 0.67, rgb: [201, 196, 186] },
-    { t: 0.76, rgb: [148, 143, 134] },
-    { t: 0.87, rgb: [79, 78, 74] },
-    { t: 0.95, rgb: [47, 48, 51] },
-    { t: 1, rgb: edge },
-  ];
-
-  const poolStep =
-    poolAngles.length > 0 ? (Math.PI * 2) / poolAngles.length : 0;
-  const columnPool = new Float32Array(width);
-  for (let x = 0; x < width; x++) {
-    if (poolStep === 0) {
-      columnPool[x] = 1;
-      continue;
-    }
-    // CylinderGeometry maps U to theta = 2πu and places the vertex at
-    // (R sin θ, R cos θ), so the world angle is π/2 − 2πu. Account for that
-    // offset/mirror here or the baked pools would sit 90° off the hang.
-    const angle = Math.PI * 0.5 - (x / width) * Math.PI * 2;
-    let nearest = Number.POSITIVE_INFINITY;
-    for (let i = 0; i < poolAngles.length; i++) {
-      const distance = angularDistance(angle, poolAngles[i]);
-      if (distance < nearest) nearest = distance;
-    }
-    // Full brightness across the piece, falling to the dark plaster halfway
-    // to the next hang. The glow quad adds the local core on top.
-    columnPool[x] = 1 - smoothstep(0.2, 0.5, nearest / poolStep);
-  }
 
   for (let y = 0; y < height; y++) {
-    const [baseR, baseG, baseB] = sampleGradient(stops, y / (height - 1));
+    const worldY = WALL_BOTTOM + (y / (height - 1)) * WALL_HEIGHT;
+    const [baseR, baseG, baseB] = sampleWallWash(worldY);
+
     for (let x = 0; x < width; x++) {
-      const pool = columnPool[x];
       const idx = (y * width + x) * 4;
-      data[idx] = Math.round(edge[0] + (baseR - edge[0]) * pool);
-      data[idx + 1] = Math.round(edge[1] + (baseG - edge[1]) * pool);
-      data[idx + 2] = Math.round(edge[2] + (baseB - edge[2]) * pool);
+      data[idx] = Math.round(baseR);
+      data[idx + 1] = Math.round(baseG);
+      data[idx + 2] = Math.round(baseB);
       data[idx + 3] = 255;
     }
   }
