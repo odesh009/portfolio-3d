@@ -556,6 +556,72 @@ export function createFloorGradientTexture(
   return texture;
 }
 
+/**
+ * Baked plaster wash for the unlit corridor walls: #FCFBF8 at eye height,
+ * #F1EFEA into the top and bottom edges, #EDEAE4 down the far end of the
+ * corridor. A little baked grain keeps the plaster from reading as flat paint.
+ * DataTexture rows start at v = 0, so row 0 is the floor edge.
+ */
+export function createWallGradientTexture(
+  eyeHex: string,
+  edgeHex: string,
+  farHex: string,
+  eyeRatio: number
+): THREE.DataTexture {
+  const width = 1024;
+  const height = 512;
+  const data = new Uint8Array(width * height * 4);
+  const eye = parseHexRgb(eyeHex);
+  const edge = parseHexRgb(edgeHex);
+  const far = parseHexRgb(farHex);
+  const eyeClamp = Math.min(0.9, Math.max(0.1, eyeRatio));
+
+  for (let y = 0; y < height; y++) {
+    const fromBottom = y / (height - 1);
+    const distance =
+      fromBottom < eyeClamp
+        ? (eyeClamp - fromBottom) / eyeClamp
+        : (fromBottom - eyeClamp) / (1 - eyeClamp);
+    const t = Math.min(1, Math.max(0, distance));
+    const edgeMix = t * t * (3 - 2 * t);
+    const baseR = eye[0] + (edge[0] - eye[0]) * edgeMix;
+    const baseG = eye[1] + (edge[1] - eye[1]) * edgeMix;
+    const baseB = eye[2] + (edge[2] - eye[2]) * edgeMix;
+
+    for (let x = 0; x < width; x++) {
+      const u = x / (width - 1);
+      const farT = Math.min(1, Math.max(0, (u - 0.55) / 0.45));
+      const farMix = farT * farT * (3 - 2 * farT);
+      const grain = (pseudoNoise(y * width + x) - 0.5) * 4;
+      const idx = (y * width + x) * 4;
+
+      data[idx] = Math.max(
+        0,
+        Math.min(255, Math.round(baseR + (far[0] - baseR) * farMix + grain))
+      );
+      data[idx + 1] = Math.max(
+        0,
+        Math.min(255, Math.round(baseG + (far[1] - baseG) * farMix + grain))
+      );
+      data[idx + 2] = Math.max(
+        0,
+        Math.min(255, Math.round(baseB + (far[2] - baseB) * farMix + grain))
+      );
+      data[idx + 3] = 255;
+    }
+  }
+
+  const texture = new THREE.DataTexture(data, width, height, THREE.RGBAFormat);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  return texture;
+}
+
 function parseHexRgb(hex: string): [number, number, number] {
   const clean = hex.replace('#', '').trim();
   const full =
@@ -592,6 +658,41 @@ export function createContactShadowTexture(
   gradient.addColorStop(0.72, `rgba(${r}, ${g}, ${b}, ${alpha * 0.55})`);
   gradient.addColorStop(0.9, `rgba(${r}, ${g}, ${b}, ${alpha * 0.18})`);
   gradient.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.minFilter = THREE.LinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.generateMipmaps = false;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+/**
+ * Soft white spotlight pool painted on the plaster behind each piece: white at
+ * 28% alpha in the centre, falling to zero at the quad edge. Additive blending
+ * lifts the already-white plaster into a halo without tinting it.
+ */
+export function createSpotlightGlowTexture(): THREE.CanvasTexture {
+  const size = 512;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Could not create spotlight glow canvas context');
+  }
+
+  const center = size * 0.5;
+  const gradient = ctx.createRadialGradient(center, center, 0, center, center, center);
+  gradient.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+  gradient.addColorStop(0.45, 'rgba(255, 255, 255, 0.19)');
+  gradient.addColorStop(0.72, 'rgba(255, 255, 255, 0.08)');
+  gradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, size, size);
 

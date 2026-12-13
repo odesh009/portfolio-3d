@@ -18,6 +18,7 @@ import {
   buildPhotoHangSpecs,
   CAMERA_FOV,
   CAMERA_PORTRAIT_FOV,
+  CAMERA_Y,
   CAPTION_GAP,
   CAPTION_HEIGHT,
   CAPTION_WIDTH,
@@ -47,7 +48,8 @@ import { GalleryTokens, resolveGalleryTokens } from './galleryTokens';
 import {
   createContactShadowTexture,
   createFloorGradientTexture,
-  createPlasterGrainTextures,
+  createSpotlightGlowTexture,
+  createWallGradientTexture,
   getCachedCaptionTexture,
   getCachedPosterTexture,
 } from './printTextures';
@@ -58,7 +60,20 @@ const DRAG_SENSITIVITY = 0.004;
 const DAMPING_RATE = 4.2;
 const IDLE_EPSILON = 0.001;
 const YAW_EPSILON = 0.001;
-const PLASTER_BUMP_SCALE = 0.006;
+
+/** Baked wall wash: eye-height white, edge cream, far end a shade deeper. */
+const WALL_EYE_HEX = '#FCFBF8';
+const WALL_EDGE_HEX = '#F1EFEA';
+const WALL_FAR_HEX = '#EDEAE4';
+
+/** One additive pool per hang, 1.5x the piece and 12% above its centre. */
+const GLOW_SCALE = 1.5;
+const GLOW_Y_OFFSET_RATIO = 0.12;
+/**
+ * 3.5 mm off the wall: just in front of the plaster, 0.5 mm behind the print
+ * plane, so the pool haloes the piece without washing the artwork itself.
+ */
+const GLOW_WALL_OFFSET = 0.0015;
 
 /**
  * Both walls as one buffer geometry: 12 quads per side, plus the two end caps
@@ -126,7 +141,10 @@ function createCorridorWallGeometry(): THREE.BufferGeometry {
       cap.normalX, 0, cap.normalZ,
       cap.normalX, 0, cap.normalZ
     );
-    uvs.push(0, 0, 1, 0, 1, 1, 0, 1);
+    // Sample the baked wash at the cap's station: near white at the entrance,
+    // the deep far tone across the end wall.
+    const capU = cap.z === 0 ? 0 : 1;
+    uvs.push(capU, 0, capU, 0, capU, 1, capU, 1);
     indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   }
 
@@ -271,6 +289,44 @@ function createFocusRingGeometry(width: number, height: number): THREE.BufferGeo
   return geo;
 }
 
+/**
+ * Additive spotlight pool behind a hang. Sits behind the print plane, so only
+ * the halo on the plaster shows and the artwork itself stays clean.
+ */
+function SpotlightGlow({
+  width,
+  height,
+  texture,
+}: {
+  width: number;
+  height: number;
+  texture: THREE.Texture;
+}) {
+  const glowGeo = useMemo(
+    () => new THREE.PlaneGeometry(width * GLOW_SCALE, height * GLOW_SCALE),
+    [width, height]
+  );
+
+  useEffect(() => {
+    return () => glowGeo.dispose();
+  }, [glowGeo]);
+
+  return (
+    <mesh
+      geometry={glowGeo}
+      position={[0, height * GLOW_Y_OFFSET_RATIO, GLOW_WALL_OFFSET]}
+    >
+      <meshBasicMaterial
+        map={texture}
+        transparent
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+        toneMapped={false}
+      />
+    </mesh>
+  );
+}
+
 interface GalleryPrintProps {
   room: JourneyRoom;
   total: number;
@@ -278,6 +334,7 @@ interface GalleryPrintProps {
   tokens: GalleryTokens;
   maxAnisotropy: number;
   shadowTex: THREE.Texture;
+  glowTex: THREE.Texture;
   showFocusRing: boolean;
   onFontsRedraw: () => void;
   onClickPrint: (index: number) => void;
@@ -291,6 +348,7 @@ function GalleryPrint({
   tokens,
   maxAnisotropy,
   shadowTex,
+  glowTex,
   showFocusRing,
   onFontsRedraw,
   onClickPrint,
@@ -386,6 +444,8 @@ function GalleryPrint({
       ]}
       rotation={[0, spec.rotationY, 0]}
     >
+      <SpotlightGlow width={spec.width} height={spec.height} texture={glowTex} />
+
       {/* Baked contact shadow: 8% larger, 2 cm down-right, no depth write. */}
       <mesh
         geometry={shadowGeo}
@@ -431,6 +491,7 @@ interface GalleryPhotoProps {
   tokens: GalleryTokens;
   maxAnisotropy: number;
   shadowTex: THREE.Texture;
+  glowTex: THREE.Texture;
   onFontsRedraw: () => void;
 }
 
@@ -440,6 +501,7 @@ function GalleryPhoto({
   tokens,
   maxAnisotropy,
   shadowTex,
+  glowTex,
   onFontsRedraw,
 }: GalleryPhotoProps) {
   const photoGeo = useMemo(
@@ -493,6 +555,8 @@ function GalleryPhoto({
       ]}
       rotation={[0, spec.rotationY, 0]}
     >
+      <SpotlightGlow width={spec.width} height={spec.height} texture={glowTex} />
+
       {/* Same baked contact shadow as the chapter prints. */}
       <mesh
         geometry={shadowGeo}
@@ -522,12 +586,14 @@ function PhotoHangs({
   tokens,
   maxAnisotropy,
   shadowTex,
+  glowTex,
   onFontsRedraw,
 }: {
   specs: PhotoHangSpec[];
   tokens: GalleryTokens;
   maxAnisotropy: number;
   shadowTex: THREE.Texture;
+  glowTex: THREE.Texture;
   onFontsRedraw: () => void;
 }) {
   const urls = useMemo(() => specs.map((spec) => spec.textureUrl), [specs]);
@@ -588,6 +654,7 @@ function PhotoHangs({
             tokens={tokens}
             maxAnisotropy={maxAnisotropy}
             shadowTex={shadowTex}
+            glowTex={glowTex}
             onFontsRedraw={onFontsRedraw}
           />
         );
@@ -612,9 +679,17 @@ function CorridorRoom({ tokens }: { tokens: GalleryTokens }) {
     []
   );
 
-  const grain = useMemo(
-    () => createPlasterGrainTextures(tokens.galleryWall, tokens.galleryWallAccent),
-    [tokens.galleryWall, tokens.galleryWallAccent]
+  // Walls are unlit: the daylight wash and plaster grain are baked, so the
+  // material renders its own colour instead of losing it to the light rig.
+  const wallTex = useMemo(
+    () =>
+      createWallGradientTexture(
+        WALL_EYE_HEX,
+        WALL_EDGE_HEX,
+        WALL_FAR_HEX,
+        CAMERA_Y / WALL_HEIGHT
+      ),
+    []
   );
   const floorTex = useMemo(
     () => createFloorGradientTexture(tokens.galleryFloorCenter, tokens.galleryFloorEdge),
@@ -628,37 +703,17 @@ function CorridorRoom({ tokens }: { tokens: GalleryTokens }) {
       ceilingGeo.dispose();
       skirtingGeo.dispose();
       junctionGeo.dispose();
-      grain.colorMap.dispose();
-      grain.bumpMap.dispose();
+      wallTex.dispose();
       floorTex.dispose();
     };
-  }, [wallGeo, floorGeo, ceilingGeo, skirtingGeo, junctionGeo, grain, floorTex]);
+  }, [wallGeo, floorGeo, ceilingGeo, skirtingGeo, junctionGeo, wallTex, floorTex]);
 
   return (
     <>
-      {/* Bright ambient fill and two soft keys: one at the entrance, one
-          behind the far half so the end of the room never falls dark. */}
-      <ambientLight color={tokens.galleryCeiling} intensity={1.05} />
-      <directionalLight
-        position={[3, 7.5, -4]}
-        color={tokens.gallerySky}
-        intensity={0.5}
-        castShadow={false}
-      />
-      <directionalLight
-        position={[0, 6, 16]}
-        color={tokens.gallerySky}
-        intensity={0.35}
-        castShadow={false}
-      />
-
       <mesh geometry={wallGeo}>
-        <meshStandardMaterial
-          map={grain.colorMap}
-          bumpMap={grain.bumpMap}
-          bumpScale={PLASTER_BUMP_SCALE}
-          roughness={0.95}
-          metalness={0}
+        <meshBasicMaterial
+          map={wallTex}
+          toneMapped={false}
           side={THREE.DoubleSide}
         />
       </mesh>
@@ -758,10 +813,14 @@ function GalleryWorld({
     () => createContactShadowTexture(tokens.galleryContactShadow, 0.18),
     [tokens.galleryContactShadow]
   );
+  const glowTex = useMemo(() => createSpotlightGlowTexture(), []);
 
   useEffect(() => {
-    return () => contactShadowTex.dispose();
-  }, [contactShadowTex]);
+    return () => {
+      contactShadowTex.dispose();
+      glowTex.dispose();
+    };
+  }, [contactShadowTex, glowTex]);
 
   const markFirstFrame = useCallback(() => {
     if (firstFrameRef.current) return;
@@ -976,6 +1035,7 @@ function GalleryWorld({
             tokens={tokens}
             maxAnisotropy={maxAnisotropy}
             shadowTex={contactShadowTex}
+            glowTex={glowTex}
             showFocusRing={keyboardFocusVisible && activeIndex === index}
             onFontsRedraw={handleFontsRedraw}
             onClickPrint={onPrintClick}
@@ -991,6 +1051,7 @@ function GalleryWorld({
             tokens={tokens}
             maxAnisotropy={maxAnisotropy}
             shadowTex={contactShadowTex}
+            glowTex={glowTex}
             onFontsRedraw={handleFontsRedraw}
           />
         </Suspense>

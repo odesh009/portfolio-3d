@@ -65,13 +65,13 @@ function mixColors(colorA: string, colorB: string, t: number): string {
  * warm neutrals, so cream serif type keeps its edge under the bright lights.
  */
 export function resolveGalleryTokens(): GalleryTokens {
-  const galleryWall = resolveColorToken('--gallery-wall', '#F6F3EE');
-  const galleryFloor = resolveColorToken('--gallery-floor', '#EFECE7');
-  const galleryFloorEdge = resolveColorToken('--gallery-floor-edge', '#E2DDD2');
+  const galleryWall = resolveColorToken('--gallery-wall', '#FCFBF8');
+  const galleryFloor = resolveColorToken('--gallery-floor', '#D3D1CC');
+  const galleryFloorEdge = resolveColorToken('--gallery-floor-edge', '#C9C6BF');
   const gallerySkirting = resolveColorToken('--gallery-skirting', '#DCD6CC');
   const galleryFloorLine = resolveColorToken('--gallery-floor-line', '#C9C2B6');
   const galleryPictureRail = resolveColorToken('--gallery-picture-rail', '#DCD6CC');
-  const galleryCeiling = resolveColorToken('--gallery-ceiling', '#FAF8F4');
+  const galleryCeiling = resolveColorToken('--gallery-ceiling', '#F2F2EF');
   const galleryContactShadow = resolveColorToken('--gallery-contact-shadow', '#B9B2A6');
   const galleryCaptionPlate = resolveColorToken('--gallery-caption-plate', '#EFEDE8');
   const galleryCaptionInk = resolveColorToken('--gallery-caption-ink', '#6B6660');

@@ -24,14 +24,14 @@ const GalleryWallScene = dynamic(() => import('@/three/gallery/GalleryWallScene'
 });
 
 /**
- * Idle auto-walk: after 4 s without a drag, wheel or key, targetWalk creeps
- * forward at 0.055 m/s — about 0.33 m over a 6 s idle, matching the reference.
- * Any pointer-down, wheel or key stops it instantly; the timer restarts on the
- * next input. A focused/opened chapter suspends it entirely so the card does
- * not drift away underneath the reader.
+ * Idle auto-walk: 1.2 s without a drag, wheel or key and targetWalk creeps
+ * forward at 0.09 m/s, matching the reference's prompt drift. Any
+ * pointer-down, wheel or keydown stamps lastInputAtRef through registerInput,
+ * so the walk stops instantly and the timer restarts on the next input. An
+ * open chapter card still suspends it; a focused print is not input.
  */
-const AUTO_WALK_IDLE_MS = 4000;
-const AUTO_WALK_SPEED = 0.055;
+const AUTO_WALK_IDLE_MS = 1200;
+const AUTO_WALK_SPEED = 0.09;
 
 interface ErrorBoundaryProps {
   onError: () => void;
@@ -192,7 +192,6 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
       !use3D ||
       isStill ||
       reducedMotion ||
-      focusedPrintIndex !== null ||
       isPanelOpen ||
       !isInView ||
       isHidden
@@ -222,7 +221,6 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
     use3D,
     isStill,
     reducedMotion,
-    focusedPrintIndex,
     isPanelOpen,
     isInView,
     isHidden,
