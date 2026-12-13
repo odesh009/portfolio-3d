@@ -97,6 +97,18 @@ body {
     background: var(--copper);
 }
 
+/* ===== SITE NAV =====
+ * Translucent instrument glass: 72% ground with a 10px backdrop blur.
+ * The 1px bottom rule stays var(--line) at 60% so it reads over content.
+ */
+.site-nav-surface {
+    background-color: rgba(11, 12, 14, 0.72);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(35, 38, 43, 0.6);
+    border-bottom-color: color-mix(in srgb, var(--line) 60%, transparent);
+}
+
 /* ===== UTILITY CLASSES ===== */
 .gradient-text {
     background: linear-gradient(135deg, var(--blue), var(--green));
