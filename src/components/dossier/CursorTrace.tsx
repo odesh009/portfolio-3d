@@ -2,40 +2,36 @@
 
 import { useEffect, useRef } from 'react';
 
-const SAMPLE_COUNT = 28;
-const WIDTH_NEWEST = 1.6;
-const WIDTH_OLDEST = 0.4;
-const ALPHA_NEWEST = 0.55;
-const FADE_MS = 700;
-const DAMPING = 18;
-const FRAME_MS = 16;
-const COPPER = '#C97A46';
-
-interface TraceSample {
+interface PathSample {
   x: number;
   y: number;
   t: number;
 }
 
-const EXCLUDED_SELECTOR = [
-  'input',
-  'textarea',
-  'select',
-  '[contenteditable]:not([contenteditable="false"])',
-  '[role="dialog"]',
-  '[aria-modal="true"]',
-  '[data-cursor-trace="off"]',
-].join(', ');
-
-function isPointerOnModalOrInput(target: EventTarget | null): boolean {
-  if (!(target instanceof Element)) return false;
-  return target.closest(EXCLUDED_SELECTOR) !== null;
+interface Particle {
+  life: number;
 }
 
+interface TrailStyle {
+  path: { life: number };
+  spawn: { life: number };
+}
+
+interface TrailOptions {
+  size: number;
+  amount: number;
+}
+
+type StopTrail = () => void;
+
+const TRAIL_COLORS = ['#C97A46', '#6B8CFF', '#43D98B', '#C97A46'] as const;
+const PATH_LIFE_MS = 480;
+const MAX_DPR = 2;
+
 /**
- * Hand-drawn ink trail for the home dossier. A fixed, click-through canvas
- * sits above the page content but beneath the sticky nav. Samples live in a
- * preallocated ring buffer so the rAF loop allocates nothing per frame.
+ * Pointer ribbon ported from Prakash Collective's trail script. The canvas is
+ * fixed above the page, the path is one smoothed quadratic polyline, and the
+ * particle spawner is deliberately inert: no dots, no pointerdown burst.
  */
 export function CursorTrace() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -44,198 +40,157 @@ export function CursorTrace() {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    // Reduced-motion users get no canvas work at all.
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (reducedMotion.matches) return;
+
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const coarsePointer = window.matchMedia('(pointer: coarse)');
-
-    // Ring buffer: 28 preallocated samples, written in place forever.
-    const samples: TraceSample[] = [];
-    for (let i = 0; i < SAMPLE_COUNT; i += 1) {
-      samples.push({ x: 0, y: 0, t: 0 });
-    }
-
-    let head = -1;
-    let sampleCount = 0;
-    let rafId = 0;
-    let lastDrawAt = 0;
-    let lastFrameAt = 0;
-    let drawnX = 0;
-    let drawnY = 0;
-    let viewportWidth = 0;
-    let viewportHeight = 0;
-
-    const isEnabled = () =>
-      !reducedMotion.matches && !coarsePointer.matches && !document.hidden;
-
-    const clearCanvas = () => {
-      ctx.clearRect(0, 0, viewportWidth, viewportHeight);
+    const style: TrailStyle = {
+      path: { life: PATH_LIFE_MS },
+      // Dots are off: a particle would be born with p.life = 0.
+      spawn: { life: 0 },
     };
 
-    const resize = () => {
-      const dpr = window.devicePixelRatio || 1;
-      viewportWidth = window.innerWidth;
-      viewportHeight = window.innerHeight;
-      canvas.width = Math.max(1, Math.round(viewportWidth * dpr));
-      canvas.height = Math.max(1, Math.round(viewportHeight * dpr));
-      canvas.style.width = `${viewportWidth}px`;
-      canvas.style.height = `${viewportHeight}px`;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      clearCanvas();
-    };
+    const path: PathSample[] = [];
+    const parts: Particle[] = [];
 
-    const drawFrame = (now: number): boolean => {
-      clearCanvas();
-      if (sampleCount === 0) return false;
+    const pcTrail = (trailStyle: TrailStyle, options: TrailOptions): StopTrail => {
+      const { size } = options;
+      let width = 0;
+      let height = 0;
+      let rafId = 0;
 
-      const newest = samples[head];
-      const idle = now - newest.t;
-      const fade = idle <= 0 ? 1 : Math.max(0, 1 - idle / FADE_MS);
+      const clear = () => ctx.clearRect(0, 0, width, height);
 
-      if (fade <= 0) {
-        sampleCount = 0;
-        return false;
-      }
+      const resize = () => {
+        const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.max(1, Math.round(width * dpr));
+        canvas.height = Math.max(1, Math.round(height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        clear();
+      };
 
-      const frameDelta =
-        lastFrameAt === 0 ? 0 : Math.max(0, (now - lastFrameAt) / 1000);
-      lastFrameAt = now;
-      const ease = 1 - Math.exp(-DAMPING * frameDelta);
-      drawnX += (newest.x - drawnX) * ease;
-      drawnY += (newest.y - drawnY) * ease;
+      const midpoint = (a: PathSample, b: PathSample) => ({
+        x: (a.x + b.x) / 2,
+        y: (a.y + b.y) / 2,
+      });
 
-      const oldest = (head - sampleCount + 1 + SAMPLE_COUNT) % SAMPLE_COUNT;
-      const segments = sampleCount - 1;
+      const drawPath = (now: number): boolean => {
+        if (path.length < 2) return false;
 
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.strokeStyle = COPPER;
-      ctx.lineCap = 'round';
-      ctx.lineJoin = 'round';
+        const segments = path.length - 1;
+        let drew = false;
 
-      let prevX = 0;
-      let prevY = 0;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
 
-      for (let k = 0; k < sampleCount; k += 1) {
-        const sample = samples[(oldest + k) % SAMPLE_COUNT];
-        // The newest point is the damped head, not the raw sample.
-        const x = k === sampleCount - 1 ? drawnX : sample.x;
-        const y = k === sampleCount - 1 ? drawnY : sample.y;
+        for (let i = 0; i < segments; i += 1) {
+          const sample = path[i];
+          const next = path[i + 1];
+          const age = now - sample.t;
+          const alpha = 1 - age / trailStyle.path.life;
+          if (alpha <= 0) continue;
 
-        if (k > 0) {
-          const t = segments === 1 ? 1 : (k - 1) / (segments - 1);
-          ctx.globalAlpha = ALPHA_NEWEST * t * fade;
-          ctx.lineWidth = WIDTH_OLDEST + (WIDTH_NEWEST - WIDTH_OLDEST) * t;
+          // No sine wobble: the actual sample is the control point and the
+          // endpoints are the midpoints of consecutive samples.
+          const start = i === 0 ? sample : midpoint(path[i - 1], sample);
+          const end = i === segments - 1 ? next : midpoint(sample, next);
+          const k = (i + 1) / segments;
+          const color = TRAIL_COLORS[Math.floor(i / 3) % TRAIL_COLORS.length];
+
+          ctx.globalAlpha = alpha > 1 ? 1 : alpha;
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 10 * size * k + 1;
           ctx.beginPath();
-          ctx.moveTo(prevX, prevY);
-          ctx.lineTo(x, y);
+          ctx.moveTo(start.x, start.y);
+          ctx.quadraticCurveTo(sample.x, sample.y, end.x, end.y);
           ctx.stroke();
+          drew = true;
         }
 
-        prevX = x;
-        prevY = y;
-      }
+        ctx.globalAlpha = 1;
+        return drew;
+      };
 
-      ctx.globalAlpha = 1;
-      ctx.globalCompositeOperation = 'source-over';
-      return true;
-    };
+      const drawSpawn = () => {
+        // `add()` is never called (spawn life is 0), so `parts` stays empty;
+        // this loop is only the structural no-op that keeps dots deleted.
+        for (let i = parts.length - 1; i >= 0; i -= 1) {
+          const p = parts[i];
+          p.life = 0;
+          if (p.life <= 0) parts.splice(i, 1);
+        }
+      };
 
-    const tick = (now: number) => {
-      rafId = 0;
-
-      if (!isEnabled()) {
-        sampleCount = 0;
-        clearCanvas();
-        return;
-      }
-
-      // Cap the loop at 60 fps; rAF may fire faster on high-refresh screens.
-      if (now - lastDrawAt < FRAME_MS) {
-        rafId = requestAnimationFrame(tick);
-        return;
-      }
-
-      lastDrawAt = now;
-      if (drawFrame(now)) {
-        rafId = requestAnimationFrame(tick);
-      }
-    };
-
-    const ensureFrame = () => {
-      if (rafId === 0 && isEnabled()) {
-        rafId = requestAnimationFrame(tick);
-      }
-    };
-
-    const onPointerMove = (event: PointerEvent) => {
-      // Mouse and pen only — touch must never leave ink.
-      if (event.pointerType !== 'mouse' && event.pointerType !== 'pen') return;
-      if (!isEnabled()) return;
-
-      if (isPointerOnModalOrInput(event.target)) {
-        // Drop the trail before it can paint over a field or the story drawer.
-        sampleCount = 0;
-        clearCanvas();
-        return;
-      }
-
-      const now = performance.now();
-
-      // If the previous stroke has fully faded, start a fresh one rather than
-      // connecting from a stale position.
-      if (sampleCount > 0 && now - samples[head].t > FADE_MS) {
-        sampleCount = 0;
-      }
-
-      head = (head + 1) % SAMPLE_COUNT;
-      const sample = samples[head];
-      sample.x = event.clientX;
-      sample.y = event.clientY;
-      sample.t = now;
-
-      if (sampleCount === 0) {
-        drawnX = event.clientX;
-        drawnY = event.clientY;
-        lastFrameAt = now;
-      }
-      if (sampleCount < SAMPLE_COUNT) sampleCount += 1;
-
-      ensureFrame();
-    };
-
-    const syncEnabled = () => {
-      if (isEnabled()) return;
-      sampleCount = 0;
-      clearCanvas();
-      if (rafId !== 0) {
-        cancelAnimationFrame(rafId);
+      const frame = (now: number) => {
         rafId = 0;
-      }
+
+        if (reducedMotion.matches) {
+          stop();
+          return;
+        }
+
+        while (path.length > 0 && now - path[0].t >= trailStyle.path.life) {
+          path.shift();
+        }
+
+        drawSpawn();
+        clear();
+        const drewPath = drawPath(now);
+
+        // Nothing alive means no reason to keep the rAF loop running.
+        if (!drewPath && parts.length === 0) return;
+
+        rafId = requestAnimationFrame(frame);
+      };
+
+      const ensureFrame = () => {
+        if (rafId === 0 && path.length > 1) {
+          rafId = requestAnimationFrame(frame);
+        }
+      };
+
+      const onPointerMove = (event: PointerEvent) => {
+        path.push({ x: event.clientX, y: event.clientY, t: performance.now() });
+        ensureFrame();
+      };
+
+      const stop: StopTrail = () => {
+        if (rafId !== 0) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        window.removeEventListener('resize', resize);
+        window.removeEventListener('pointermove', onPointerMove);
+        clear();
+      };
+
+      resize();
+      window.addEventListener('resize', resize);
+      window.addEventListener('pointermove', onPointerMove, { passive: true });
+
+      return stop;
     };
 
-    resize();
-    window.addEventListener('resize', resize);
-    window.addEventListener('pointermove', onPointerMove, { passive: true });
-    document.addEventListener('visibilitychange', syncEnabled);
-    reducedMotion.addEventListener('change', syncEnabled);
-    coarsePointer.addEventListener('change', syncEnabled);
-
-    return () => {
-      window.removeEventListener('resize', resize);
-      window.removeEventListener('pointermove', onPointerMove);
-      document.removeEventListener('visibilitychange', syncEnabled);
-      reducedMotion.removeEventListener('change', syncEnabled);
-      coarsePointer.removeEventListener('change', syncEnabled);
-      if (rafId !== 0) cancelAnimationFrame(rafId);
-    };
+    return pcTrail(style, { size: 0.7, amount: 0.4 });
   }, []);
 
   return (
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-30 h-full w-full"
+      style={{
+        position: 'fixed',
+        inset: 0,
+        width: '100%',
+        height: '100%',
+        pointerEvents: 'none',
+        zIndex: 9999,
+      }}
     />
   );
 }
