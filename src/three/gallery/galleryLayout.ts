@@ -3,10 +3,12 @@ import type { Vector3 } from 'three';
 /**
  * Two-wall daylight corridor for /journey.
  *
- * The room is 34 m long, 6.2 m wide and 3.4 m tall. Its centreline is a gentle
- * S-curve, x = 2.4 sin(z / 14); each wall sits 3.1 m out along the local
- * normal. Seven chapter posters alternate left/right at a 4.5 m station pitch,
- * with one photograph on the opposite wall at each of the first six stations.
+ * The room is 34 m long, 6.2 m wide and 3.4 m tall. Its centreline bows very
+ * gently to the right, x = 0.9 sin(z / 26); each wall sits 3.1 m out along the
+ * local normal. The bow peaks at 0.9 m and starts at a slope of 0.0346 at
+ * z = 0, so it reads as architecture rather than a snake. Seven chapter
+ * posters alternate left/right at a 4.5 m station pitch, with one photograph
+ * on the opposite wall at each of the first six stations.
  *
  * The walk parameter is metres along z, 0..32, from the camera's z = 1.2 start
  * to z = 33.2. Everything below is pure math so the render loop can read it
@@ -37,20 +39,22 @@ export const POSTER_SIDES = [-1, 1, -1, 1, -1, 1, -1] as const;
 export const POSTER_WIDTH = 1.15;
 export const POSTER_HEIGHT = 1.5;
 export const POSTER_CENTER_Y = 1.6;
-export const POSTER_FRAME_BORDER = 0.03;
-export const POSTER_FRAME_DEPTH = 0.03;
-export const POSTER_FRAME_CHAMFER = 0.008;
 
-/** 40% of the print width, sitting 4 cm under the frame. */
-export const CAPTION_WIDTH = POSTER_WIDTH * 0.4;
-export const CAPTION_HEIGHT = 0.13;
-export const CAPTION_CENTER_Y = 0.72;
-export const CAPTION_OFFSET_Y = CAPTION_CENTER_Y - POSTER_CENTER_Y;
+/** Prints hang flush on the plaster; this is their offset from the wall plane. */
+export const PRINT_OFFSET = 0.002;
+/** The baked contact shadow sits just behind the print, 2 cm down and right. */
+export const CONTACT_SHADOW_OFFSET = 0.02;
+export const CONTACT_SHADOW_SCALE = 1.08;
+
+/**
+ * Caption plate: 11 x 4.5 cm, sitting 1.5 cm under the print's bottom-left.
+ * The plate is left-aligned with the print edge, not centred under it.
+ */
+export const CAPTION_WIDTH = 0.11;
+export const CAPTION_HEIGHT = 0.045;
+export const CAPTION_GAP = 0.015;
 
 export const PHOTO_CENTER_Y = 1.55;
-export const PHOTO_FRAME_BORDER = 0.01;
-export const PHOTO_FRAME_DEPTH = 0.018;
-export const PHOTO_FRAME_CHAMFER = 0.004;
 
 export const WALL_INSET = 0.002;
 export const SKIRTING_HEIGHT = 0.07;
@@ -59,11 +63,19 @@ export const TRIM_INSET = 0.004;
 /** Number of wall quads per side following the spline. */
 export const WALL_SEGMENTS = 12;
 
+/**
+ * The collection's published location line. The photography page already
+ * describes the frames as "Pune & Sahyadris"; use that on the photo plates
+ * rather than inventing a location for each frame.
+ */
+export const PHOTO_CAPTION_PLACE = 'Pune & Sahyadris';
+
 export interface PhotoHangSource {
   id: string;
   src: string;
   webp?: string;
   ratio: string;
+  caption: string;
 }
 
 export interface PhotoHangDefinition {
@@ -116,6 +128,8 @@ export interface PhotoHangSpec {
   index: number;
   frameId: string;
   textureUrl: string;
+  caption: string;
+  place: string;
   z: number;
   side: -1 | 1;
   wallX: number;
@@ -132,12 +146,16 @@ export function clampWalk(walk: number): number {
   return Math.min(WALK_MAX, Math.max(0, walk));
 }
 
+/**
+ * Gentle 0.9 m lateral bow across the room: 0.9 sin(z / 26). Slope at z = 0
+ * is 0.9 / 26 = 0.0346.
+ */
 export function curveX(z: number): number {
-  return 2.4 * Math.sin(z / 14);
+  return 0.9 * Math.sin(z / 26);
 }
 
 export function curveSlope(z: number): number {
-  return (2.4 / 14) * Math.cos(z / 14);
+  return (0.9 / 26) * Math.cos(z / 26);
 }
 
 /** Writes the local tangent/normal frame; pass `out` to stay allocation-free. */
@@ -275,6 +293,8 @@ export function buildPhotoHangSpecs(frames: readonly PhotoHangSource[]): PhotoHa
       index: specs.length,
       frameId: hang.frameId,
       textureUrl: frame.webp ?? frame.src,
+      caption: frame.caption,
+      place: PHOTO_CAPTION_PLACE,
       z: hang.z,
       side: hang.side,
       ...transform,

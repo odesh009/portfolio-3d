@@ -18,26 +18,23 @@ import {
   buildPhotoHangSpecs,
   CAMERA_FOV,
   CAMERA_PORTRAIT_FOV,
+  CAPTION_GAP,
   CAPTION_HEIGHT,
-  CAPTION_OFFSET_Y,
   CAPTION_WIDTH,
   ChapterHangSpec,
   clampWalk,
   computeChapterFocusPose,
   computeWalkCameraPose,
+  CONTACT_SHADOW_OFFSET,
+  CONTACT_SHADOW_SCALE,
   CurveFrame,
   getActiveChapterIndexFromWalk,
   getCurveFrame,
   getNearestChapterYaw,
   HALF_WIDTH,
   JUNCTION_LINE_HEIGHT,
-  PHOTO_FRAME_BORDER,
-  PHOTO_FRAME_CHAMFER,
-  PHOTO_FRAME_DEPTH,
   PhotoHangSpec,
-  POSTER_FRAME_BORDER,
-  POSTER_FRAME_CHAMFER,
-  POSTER_FRAME_DEPTH,
+  PRINT_OFFSET,
   ROOM_LENGTH,
   SKIRTING_HEIGHT,
   TRIM_INSET,
@@ -48,6 +45,8 @@ import {
 } from './galleryLayout';
 import { GalleryTokens, resolveGalleryTokens } from './galleryTokens';
 import {
+  createContactShadowTexture,
+  createFloorGradientTexture,
   createPlasterGrainTextures,
   getCachedCaptionTexture,
   getCachedPosterTexture,
@@ -224,54 +223,6 @@ function createWallBandGeometry(
   return geo;
 }
 
-/**
- * Real picture frame: a hollow border with chamfered outer corners, extruded
- * from z = 0 (back, on the plaster) into the room. The poster/photo plane sits
- * just in front of the front face.
- */
-function createFrameGeometry(
-  outerWidth: number,
-  outerHeight: number,
-  openingWidth: number,
-  openingHeight: number,
-  depth: number,
-  chamfer: number
-): THREE.ExtrudeGeometry {
-  const hw = outerWidth * 0.5;
-  const hh = outerHeight * 0.5;
-  const c = Math.min(chamfer, hw, hh);
-
-  const shape = new THREE.Shape();
-  shape.moveTo(-hw + c, -hh);
-  shape.lineTo(hw - c, -hh);
-  shape.lineTo(hw, -hh + c);
-  shape.lineTo(hw, hh - c);
-  shape.lineTo(hw - c, hh);
-  shape.lineTo(-hw + c, hh);
-  shape.lineTo(-hw, hh - c);
-  shape.lineTo(-hw, -hh + c);
-  shape.closePath();
-
-  const ow = openingWidth * 0.5;
-  const oh = openingHeight * 0.5;
-  const hole = new THREE.Path();
-  hole.moveTo(-ow, -oh);
-  hole.lineTo(-ow, oh);
-  hole.lineTo(ow, oh);
-  hole.lineTo(ow, -oh);
-  hole.closePath();
-  shape.holes.push(hole);
-
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth,
-    bevelEnabled: false,
-    steps: 1,
-    curveSegments: 1,
-  });
-  geo.computeBoundingSphere();
-  return geo;
-}
-
 function createFocusRingGeometry(width: number, height: number): THREE.BufferGeometry {
   const thickness = 0.012;
   const depth = 0.004;
@@ -326,7 +277,7 @@ interface GalleryPrintProps {
   spec: ChapterHangSpec;
   tokens: GalleryTokens;
   maxAnisotropy: number;
-  isFocused: boolean;
+  shadowTex: THREE.Texture;
   showFocusRing: boolean;
   onFontsRedraw: () => void;
   onClickPrint: (index: number) => void;
@@ -339,29 +290,22 @@ function GalleryPrint({
   spec,
   tokens,
   maxAnisotropy,
-  isFocused,
+  shadowTex,
   showFocusRing,
   onFontsRedraw,
   onClickPrint,
   onHoverChange,
 }: GalleryPrintProps) {
-  const frameW = spec.width + POSTER_FRAME_BORDER * 2;
-  const frameH = spec.height + POSTER_FRAME_BORDER * 2;
-
-  const frameGeo = useMemo(
-    () =>
-      createFrameGeometry(
-        frameW,
-        frameH,
-        spec.width,
-        spec.height,
-        POSTER_FRAME_DEPTH,
-        POSTER_FRAME_CHAMFER
-      ),
-    [frameW, frameH, spec.width, spec.height]
-  );
   const printGeo = useMemo(
     () => new THREE.PlaneGeometry(spec.width, spec.height),
+    [spec.width, spec.height]
+  );
+  const shadowGeo = useMemo(
+    () =>
+      new THREE.PlaneGeometry(
+        spec.width * CONTACT_SHADOW_SCALE,
+        spec.height * CONTACT_SHADOW_SCALE
+      ),
     [spec.width, spec.height]
   );
   const captionGeo = useMemo(
@@ -369,8 +313,8 @@ function GalleryPrint({
     []
   );
   const focusRingGeo = useMemo(
-    () => createFocusRingGeometry(frameW, frameH),
-    [frameW, frameH]
+    () => createFocusRingGeometry(spec.width, spec.height),
+    [spec.width, spec.height]
   );
   const posterTex = useMemo(
     () =>
@@ -389,24 +333,25 @@ function GalleryPrint({
   const captionTex = useMemo(
     () =>
       getCachedCaptionTexture(
-        room,
+        room.title,
+        room.year,
         CAPTION_WIDTH,
         CAPTION_HEIGHT,
         tokens,
         maxAnisotropy,
         onFontsRedraw
       ),
-    [room, tokens, maxAnisotropy, onFontsRedraw]
+    [room.title, room.year, tokens, maxAnisotropy, onFontsRedraw]
   );
 
   useEffect(() => {
     return () => {
-      frameGeo.dispose();
       printGeo.dispose();
+      shadowGeo.dispose();
       captionGeo.dispose();
       focusRingGeo.dispose();
     };
-  }, [frameGeo, printGeo, captionGeo, focusRingGeo]);
+  }, [printGeo, shadowGeo, captionGeo, focusRingGeo]);
 
   const handleClick = useCallback(
     (e: ThreeEvent<MouseEvent>) => {
@@ -428,6 +373,10 @@ function GalleryPrint({
     onHoverChange(false);
   }, [onHoverChange]);
 
+  // Plate is left-aligned with the print edge, 1.5 cm below its bottom.
+  const captionX = -spec.width * 0.5 + CAPTION_WIDTH * 0.5;
+  const captionY = -spec.height * 0.5 - CAPTION_GAP - CAPTION_HEIGHT * 0.5;
+
   return (
     <group
       position={[
@@ -437,37 +386,37 @@ function GalleryPrint({
       ]}
       rotation={[0, spec.rotationY, 0]}
     >
+      {/* Baked contact shadow: 8% larger, 2 cm down-right, no depth write. */}
       <mesh
-        geometry={frameGeo}
-        onClick={handleClick}
-        onPointerOver={handlePointerOver}
-        onPointerOut={handlePointerOut}
+        geometry={shadowGeo}
+        position={[CONTACT_SHADOW_OFFSET, -CONTACT_SHADOW_OFFSET, 0.0002]}
       >
-        <meshStandardMaterial
-          color={isFocused ? tokens.galleryFrameFocus : tokens.galleryFrame}
-          roughness={0.5}
-          metalness={0}
+        <meshBasicMaterial
+          map={shadowTex}
+          transparent
+          depthWrite={false}
+          toneMapped={false}
         />
       </mesh>
 
       <mesh
         geometry={printGeo}
-        position={[0, 0, POSTER_FRAME_DEPTH + 0.0015]}
+        position={[0, 0, PRINT_OFFSET]}
         onClick={handleClick}
         onPointerOver={handlePointerOver}
         onPointerOut={handlePointerOut}
       >
-        <meshStandardMaterial map={posterTex} roughness={0.92} metalness={0} />
+        <meshBasicMaterial map={posterTex} toneMapped={false} />
       </mesh>
 
-      {/* Cream label plate: title, chapter index and year in mono. */}
-      <mesh geometry={captionGeo} position={[0, CAPTION_OFFSET_Y, 0.012]}>
+      {/* 11 x 4.5 cm plate: chapter title and year, serif 8.5 pt. */}
+      <mesh geometry={captionGeo} position={[captionX, captionY, PRINT_OFFSET]}>
         <meshBasicMaterial map={captionTex} toneMapped={false} />
       </mesh>
 
       <mesh
         geometry={focusRingGeo}
-        position={[0, 0, POSTER_FRAME_DEPTH + 0.013]}
+        position={[0, 0, PRINT_OFFSET + 0.004]}
         visible={showFocusRing}
       >
         <meshBasicMaterial color={tokens.copper} toneMapped={false} />
@@ -480,35 +429,60 @@ interface GalleryPhotoProps {
   spec: PhotoHangSpec;
   texture: THREE.Texture;
   tokens: GalleryTokens;
+  maxAnisotropy: number;
+  shadowTex: THREE.Texture;
+  onFontsRedraw: () => void;
 }
 
-function GalleryPhoto({ spec, texture, tokens }: GalleryPhotoProps) {
-  const frameW = spec.width + PHOTO_FRAME_BORDER * 2;
-  const frameH = spec.height + PHOTO_FRAME_BORDER * 2;
-
-  const frameGeo = useMemo(
-    () =>
-      createFrameGeometry(
-        frameW,
-        frameH,
-        spec.width,
-        spec.height,
-        PHOTO_FRAME_DEPTH,
-        PHOTO_FRAME_CHAMFER
-      ),
-    [frameW, frameH, spec.width, spec.height]
-  );
+function GalleryPhoto({
+  spec,
+  texture,
+  tokens,
+  maxAnisotropy,
+  shadowTex,
+  onFontsRedraw,
+}: GalleryPhotoProps) {
   const photoGeo = useMemo(
     () => new THREE.PlaneGeometry(spec.width, spec.height),
     [spec.width, spec.height]
   );
+  const shadowGeo = useMemo(
+    () =>
+      new THREE.PlaneGeometry(
+        spec.width * CONTACT_SHADOW_SCALE,
+        spec.height * CONTACT_SHADOW_SCALE
+      ),
+    [spec.width, spec.height]
+  );
+  const captionGeo = useMemo(
+    () => new THREE.PlaneGeometry(CAPTION_WIDTH, CAPTION_HEIGHT),
+    []
+  );
+  const captionTex = useMemo(
+    () =>
+      getCachedCaptionTexture(
+        spec.caption,
+        spec.place,
+        CAPTION_WIDTH,
+        CAPTION_HEIGHT,
+        tokens,
+        maxAnisotropy,
+        onFontsRedraw
+      ),
+    [spec.caption, spec.place, tokens, maxAnisotropy, onFontsRedraw]
+  );
 
   useEffect(() => {
     return () => {
-      frameGeo.dispose();
       photoGeo.dispose();
+      shadowGeo.dispose();
+      captionGeo.dispose();
     };
-  }, [frameGeo, photoGeo]);
+  }, [photoGeo, shadowGeo, captionGeo]);
+
+  // Plate is left-aligned with the photo edge, 1.5 cm below its bottom.
+  const captionX = -spec.width * 0.5 + CAPTION_WIDTH * 0.5;
+  const captionY = -spec.height * 0.5 - CAPTION_GAP - CAPTION_HEIGHT * 0.5;
 
   return (
     <group
@@ -519,11 +493,25 @@ function GalleryPhoto({ spec, texture, tokens }: GalleryPhotoProps) {
       ]}
       rotation={[0, spec.rotationY, 0]}
     >
-      <mesh geometry={frameGeo}>
-        <meshStandardMaterial color={tokens.galleryPhotoFrame} roughness={0.55} metalness={0} />
+      {/* Same baked contact shadow as the chapter prints. */}
+      <mesh
+        geometry={shadowGeo}
+        position={[CONTACT_SHADOW_OFFSET, -CONTACT_SHADOW_OFFSET, 0.0002]}
+      >
+        <meshBasicMaterial
+          map={shadowTex}
+          transparent
+          depthWrite={false}
+          toneMapped={false}
+        />
       </mesh>
-      <mesh geometry={photoGeo} position={[0, 0, PHOTO_FRAME_DEPTH + 0.001]}>
-        <meshStandardMaterial map={texture} roughness={0.9} metalness={0} />
+
+      <mesh geometry={photoGeo} position={[0, 0, PRINT_OFFSET]}>
+        <meshBasicMaterial map={texture} toneMapped={false} />
+      </mesh>
+
+      <mesh geometry={captionGeo} position={[captionX, captionY, PRINT_OFFSET]}>
+        <meshBasicMaterial map={captionTex} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -533,10 +521,14 @@ function PhotoHangs({
   specs,
   tokens,
   maxAnisotropy,
+  shadowTex,
+  onFontsRedraw,
 }: {
   specs: PhotoHangSpec[];
   tokens: GalleryTokens;
   maxAnisotropy: number;
+  shadowTex: THREE.Texture;
+  onFontsRedraw: () => void;
 }) {
   const urls = useMemo(() => specs.map((spec) => spec.textureUrl), [specs]);
   const textures = useLoader(THREE.TextureLoader, urls);
@@ -594,6 +586,9 @@ function PhotoHangs({
             spec={spec}
             texture={texture}
             tokens={tokens}
+            maxAnisotropy={maxAnisotropy}
+            shadowTex={shadowTex}
+            onFontsRedraw={onFontsRedraw}
           />
         );
       })}
@@ -621,6 +616,10 @@ function CorridorRoom({ tokens }: { tokens: GalleryTokens }) {
     () => createPlasterGrainTextures(tokens.galleryWall, tokens.galleryWallAccent),
     [tokens.galleryWall, tokens.galleryWallAccent]
   );
+  const floorTex = useMemo(
+    () => createFloorGradientTexture(tokens.galleryFloorCenter, tokens.galleryFloorEdge),
+    [tokens.galleryFloorCenter, tokens.galleryFloorEdge]
+  );
 
   useEffect(() => {
     return () => {
@@ -631,22 +630,25 @@ function CorridorRoom({ tokens }: { tokens: GalleryTokens }) {
       junctionGeo.dispose();
       grain.colorMap.dispose();
       grain.bumpMap.dispose();
+      floorTex.dispose();
     };
-  }, [wallGeo, floorGeo, ceilingGeo, skirtingGeo, junctionGeo, grain]);
+  }, [wallGeo, floorGeo, ceilingGeo, skirtingGeo, junctionGeo, grain, floorTex]);
 
   return (
     <>
-      {/* Ambient fill + sky bounce + one soft key from above the entrance. */}
-      <ambientLight color={tokens.gallerySky} intensity={0.9} />
-      <hemisphereLight
-        color={tokens.gallerySky}
-        groundColor={tokens.galleryFloor}
-        intensity={0.35}
-      />
+      {/* Bright ambient fill and two soft keys: one at the entrance, one
+          behind the far half so the end of the room never falls dark. */}
+      <ambientLight color={tokens.galleryCeiling} intensity={1.05} />
       <directionalLight
         position={[3, 7.5, -4]}
         color={tokens.gallerySky}
         intensity={0.5}
+        castShadow={false}
+      />
+      <directionalLight
+        position={[0, 6, 16]}
+        color={tokens.gallerySky}
+        intensity={0.35}
         castShadow={false}
       />
 
@@ -661,38 +663,35 @@ function CorridorRoom({ tokens }: { tokens: GalleryTokens }) {
         />
       </mesh>
 
+      {/* Floor and ceiling are baked, unlit colour: the wash cannot glint. */}
       <mesh geometry={floorGeo}>
-        <meshStandardMaterial
-          color={tokens.galleryFloor}
-          roughness={0.96}
-          metalness={0}
+        <meshBasicMaterial
+          map={floorTex}
+          toneMapped={false}
           side={THREE.DoubleSide}
         />
       </mesh>
 
       <mesh geometry={ceilingGeo}>
-        <meshStandardMaterial
+        <meshBasicMaterial
           color={tokens.galleryCeiling}
-          roughness={1}
-          metalness={0}
+          toneMapped={false}
           side={THREE.DoubleSide}
         />
       </mesh>
 
       {/* 7 cm skirting and the 3 px floor junction line. */}
       <mesh geometry={skirtingGeo}>
-        <meshStandardMaterial
+        <meshBasicMaterial
           color={tokens.gallerySkirting}
-          roughness={0.9}
-          metalness={0}
+          toneMapped={false}
           side={THREE.DoubleSide}
         />
       </mesh>
       <mesh geometry={junctionGeo}>
-        <meshStandardMaterial
+        <meshBasicMaterial
           color={tokens.galleryFloorLine}
-          roughness={0.9}
-          metalness={0}
+          toneMapped={false}
           side={THREE.DoubleSide}
         />
       </mesh>
@@ -755,6 +754,14 @@ function GalleryWorld({
   const chapterSpecs = useMemo(() => buildChapterHangSpecs(), []);
   const photoSpecs = useMemo(() => buildPhotoHangSpecs(photos), [photos]);
   const maxAnisotropy = useMemo(() => gl.capabilities.getMaxAnisotropy(), [gl]);
+  const contactShadowTex = useMemo(
+    () => createContactShadowTexture(tokens.galleryContactShadow, 0.18),
+    [tokens.galleryContactShadow]
+  );
+
+  useEffect(() => {
+    return () => contactShadowTex.dispose();
+  }, [contactShadowTex]);
 
   const markFirstFrame = useCallback(() => {
     if (firstFrameRef.current) return;
@@ -968,7 +975,7 @@ function GalleryWorld({
             spec={spec}
             tokens={tokens}
             maxAnisotropy={maxAnisotropy}
-            isFocused={focusedPrintIndex === index}
+            shadowTex={contactShadowTex}
             showFocusRing={keyboardFocusVisible && activeIndex === index}
             onFontsRedraw={handleFontsRedraw}
             onClickPrint={onPrintClick}
@@ -983,6 +990,8 @@ function GalleryWorld({
             specs={photoSpecs}
             tokens={tokens}
             maxAnisotropy={maxAnisotropy}
+            shadowTex={contactShadowTex}
+            onFontsRedraw={handleFontsRedraw}
           />
         </Suspense>
       )}

@@ -31,7 +31,8 @@ interface CachedPosterEntry {
 interface CachedCaptionEntry {
   canvas: HTMLCanvasElement;
   texture: THREE.CanvasTexture;
-  room: JourneyRoom;
+  line1: string;
+  line2: string;
   width: number;
   height: number;
   tokens: GalleryTokens;
@@ -73,7 +74,7 @@ function scheduleFontRedraw(onFontsRedraw?: () => void): void {
     });
 
     captionTextureCache.forEach((entry) => {
-      drawCaptionToCanvas(entry.canvas, entry.room, entry.tokens);
+      drawCaptionToCanvas(entry.canvas, entry.line1, entry.line2, entry.tokens);
       entry.texture.needsUpdate = true;
     });
 
@@ -199,7 +200,7 @@ function drawPosterToCanvas(
   // Inset cream hairline, like a screen-printed poster margin.
   ctx.globalAlpha = 0.34;
   ctx.strokeStyle = tokens.posterCream;
-  ctx.lineWidth = Math.max(1.5, w * 0.0014);
+  ctx.lineWidth = Math.max(1, w * 0.001);
   ctx.strokeRect(w * 0.04, h * 0.04, w * 0.92, h * 0.92);
   ctx.globalAlpha = 1;
 
@@ -372,13 +373,14 @@ export function getCachedPosterTexture(
 }
 
 /**
- * A small cream gallery label under a chapter print: title, chapter index and
- * year in mono. 512 px wide, with the type sized so the plate reads at roughly
- * 9–10 pt from the 2.6 m focus standoff. Cached once per chapter.
+ * A small light gallery plate under each piece: two lines of serif 8.5 pt in
+ * #6B6660 on #EFEDE8, no border. The canvas is 11:4.5, the plate's physical
+ * ratio, so the type scales with the plate rather than the viewport.
  */
 function drawCaptionToCanvas(
   canvas: HTMLCanvasElement,
-  room: JourneyRoom,
+  line1: string,
+  line2: string,
   tokens: GalleryTokens
 ): void {
   const ctx = canvas.getContext('2d');
@@ -386,55 +388,40 @@ function drawCaptionToCanvas(
 
   const w = canvas.width;
   const h = canvas.height;
-  const inset = w * 0.045;
+  const paddingX = Math.round(w * 0.055);
+  const textWidth = w - paddingX * 2;
+  // 8.5 pt on an 11 cm plate is 0.0273 of the plate width.
+  const fontPx = Math.max(10, Math.round(w * 0.0273));
 
   ctx.globalAlpha = 1;
-  ctx.fillStyle = tokens.galleryCard;
+  ctx.fillStyle = tokens.galleryCaptionPlate;
   ctx.fillRect(0, 0, w, h);
 
-  ctx.globalAlpha = 0.55;
-  ctx.strokeStyle = tokens.galleryLine;
-  ctx.lineWidth = Math.max(1, w * 0.003);
-  ctx.strokeRect(inset * 0.5, inset * 0.5, w - inset, h - inset);
-
-  // A short copper tick, echoing the chapter strip on the site.
-  ctx.globalAlpha = 0.9;
-  ctx.fillStyle = tokens.copper;
-  ctx.fillRect(inset, h * 0.18, w * 0.085, Math.max(1, w * 0.005));
-
-  ctx.globalAlpha = 1;
+  ctx.fillStyle = tokens.galleryCaptionInk;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillStyle = tokens.galleryInk;
-  ctx.font = `500 ${Math.round(w * 0.043)}px ${tokens.monoFont}`;
-  ctx.fillText(room.title, inset, h * 0.47, w - inset * 2);
-
-  ctx.fillStyle = tokens.galleryInk50;
-  ctx.font = `500 ${Math.round(w * 0.029)}px ${tokens.monoFont}`;
-  ctx.fillText(
-    `CHAPTER ${room.index} · ${room.year}`,
-    inset,
-    h * 0.76,
-    w - inset * 2
-  );
+  ctx.font = `400 ${fontPx}px ${tokens.serifFont}`;
+  ctx.fillText(line1, paddingX, Math.round(h * 0.36), textWidth);
+  ctx.fillText(line2, paddingX, Math.round(h * 0.68), textWidth);
 }
 
 export function getCachedCaptionTexture(
-  room: JourneyRoom,
+  line1: string,
+  line2: string,
   width: number,
   height: number,
   tokens: GalleryTokens,
   maxAnisotropy: number,
   onFontsRedraw?: () => void
 ): THREE.CanvasTexture {
-  const cacheKey = `${room.id}:${width.toFixed(3)}x${height.toFixed(3)}`;
+  const cacheKey = `${line1}|${line2}:${width.toFixed(3)}x${height.toFixed(3)}`;
   const existing = captionTextureCache.get(cacheKey);
   if (existing) return existing.texture;
 
   const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = Math.max(64, Math.round(512 * (height / width)));
-  drawCaptionToCanvas(canvas, room, tokens);
+  canvas.width = 1024;
+  canvas.height = Math.max(64, Math.round(1024 * (height / width)));
+  drawCaptionToCanvas(canvas, line1, line2, tokens);
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
@@ -447,7 +434,8 @@ export function getCachedCaptionTexture(
   captionTextureCache.set(cacheKey, {
     canvas,
     texture,
-    room,
+    line1,
+    line2,
     width,
     height,
     tokens,
@@ -524,12 +512,12 @@ export function createPlasterGrainTextures(
 }
 
 /**
- * Soft radial floor wash: warm and slightly deeper underfoot, lifting toward
- * the wall so there is no black hole beneath the prints.
+ * Baked floor wash: #EFECE7 down the centre of the corridor, deepening to
+ * #E2DDD2 where the floor meets either wall. The floor strip's U coordinate
+ * runs wall to wall, so one horizontal gradient covers the whole floor.
  */
 export function createFloorGradientTexture(
   centerHex: string,
-  midHex: string,
   edgeHex: string
 ): THREE.CanvasTexture {
   const size = 512;
@@ -541,14 +529,9 @@ export function createFloorGradientTexture(
     throw new Error('Could not create floor gradient canvas context');
   }
 
-  const center = size * 0.5;
-  const gradient = ctx.createRadialGradient(center, center, 0, center, center, center);
-  // RingGeometry maps the full floor disc into this square, so the inner edge
-  // of the 3 m floor band sits at 0.5. Hold the darker wash through that line
-  // (the side nearest the camera) and fade to the wall tone by the outer edge.
-  gradient.addColorStop(0, centerHex);
-  gradient.addColorStop(0.52, centerHex);
-  gradient.addColorStop(0.78, midHex);
+  const gradient = ctx.createLinearGradient(0, 0, size, 0);
+  gradient.addColorStop(0, edgeHex);
+  gradient.addColorStop(0.5, centerHex);
   gradient.addColorStop(1, edgeHex);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, size, size);
@@ -583,8 +566,8 @@ function parseHexRgb(hex: string): [number, number, number] {
 }
 
 /**
- * Soft contact shadow under a frame: a radial wash in the shadow tone at alpha
- * 0.3 that fades to zero at the plane edge, so the print sits on the plaster.
+ * Soft contact shadow behind a frameless print: a radial wash in the shadow
+ * tone that fades to zero at the plane edge, so the piece sits on the plaster.
  */
 export function createContactShadowTexture(
   colorHex: string,
@@ -603,12 +586,11 @@ export function createContactShadowTexture(
   const center = size * 0.5;
   const gradient = ctx.createRadialGradient(center, center, 0, center, center, center);
   gradient.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${alpha})`);
-  // Hold the contact tone under the frame, then fall radially to zero by the
-  // plane edge so the frame visibly meets the plaster instead of floating.
-  gradient.addColorStop(0.78, `rgba(${r}, ${g}, ${b}, ${alpha})`);
-  gradient.addColorStop(0.86, `rgba(${r}, ${g}, ${b}, ${alpha * 0.82})`);
-  gradient.addColorStop(0.92, `rgba(${r}, ${g}, ${b}, ${alpha * 0.5})`);
-  gradient.addColorStop(0.97, `rgba(${r}, ${g}, ${b}, ${alpha * 0.18})`);
+  // Soft baked falloff: hold the tone under the print, then dissolve to zero
+  // by the plane edge so the piece meets the plaster instead of floating.
+  gradient.addColorStop(0.45, `rgba(${r}, ${g}, ${b}, ${alpha})`);
+  gradient.addColorStop(0.72, `rgba(${r}, ${g}, ${b}, ${alpha * 0.55})`);
+  gradient.addColorStop(0.9, `rgba(${r}, ${g}, ${b}, ${alpha * 0.18})`);
   gradient.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, size, size);

@@ -20,6 +20,8 @@ export interface GalleryTokens {
   galleryPictureRail: string;
   galleryCeiling: string;
   galleryContactShadow: string;
+  galleryCaptionPlate: string;
+  galleryCaptionInk: string;
   galleryVeil: string;
 
   /** Lighting */
@@ -63,13 +65,16 @@ function mixColors(colorA: string, colorB: string, t: number): string {
  * warm neutrals, so cream serif type keeps its edge under the bright lights.
  */
 export function resolveGalleryTokens(): GalleryTokens {
-  const galleryWall = resolveColorToken('--gallery-wall', '#EDE9E1');
-  const galleryFloor = resolveColorToken('--gallery-floor', '#E4E0D8');
-  const gallerySkirting = resolveColorToken('--gallery-skirting', '#D8D1C4');
-  const galleryFloorLine = resolveColorToken('--gallery-floor-line', '#C4BCAC');
-  const galleryPictureRail = resolveColorToken('--gallery-picture-rail', '#D8D1C4');
-  const galleryCeiling = resolveColorToken('--gallery-ceiling', '#F1EDE6');
-  const galleryContactShadow = resolveColorToken('--gallery-contact-shadow', '#A79E8E');
+  const galleryWall = resolveColorToken('--gallery-wall', '#F6F3EE');
+  const galleryFloor = resolveColorToken('--gallery-floor', '#EFECE7');
+  const galleryFloorEdge = resolveColorToken('--gallery-floor-edge', '#E2DDD2');
+  const gallerySkirting = resolveColorToken('--gallery-skirting', '#DCD6CC');
+  const galleryFloorLine = resolveColorToken('--gallery-floor-line', '#C9C2B6');
+  const galleryPictureRail = resolveColorToken('--gallery-picture-rail', '#DCD6CC');
+  const galleryCeiling = resolveColorToken('--gallery-ceiling', '#FAF8F4');
+  const galleryContactShadow = resolveColorToken('--gallery-contact-shadow', '#B9B2A6');
+  const galleryCaptionPlate = resolveColorToken('--gallery-caption-plate', '#EFEDE8');
+  const galleryCaptionInk = resolveColorToken('--gallery-caption-ink', '#6B6660');
   const galleryCard = resolveColorToken('--gallery-card', '#F6F2EA');
   const galleryFrame = resolveColorToken('--gallery-frame', '#A98A66');
   const galleryPhotoFrame = resolveColorToken('--gallery-photo-frame', '#B9A489');
@@ -104,14 +109,16 @@ export function resolveGalleryTokens(): GalleryTokens {
     galleryInk70,
     galleryInk50,
     galleryLine,
-    galleryFloorCenter: mixColors(galleryFloor, galleryInk, 0.045),
-    galleryFloorEdge: mixColors(galleryFloor, galleryCard, 0.55),
+    galleryFloorCenter: galleryFloor,
+    galleryFloorEdge,
     galleryWallAccent: mixColors(galleryWall, galleryInk70, 0.035),
     gallerySkirting,
     galleryFloorLine,
     galleryPictureRail,
     galleryCeiling,
     galleryContactShadow,
+    galleryCaptionPlate,
+    galleryCaptionInk,
     galleryVeil,
 
     gallerySky,

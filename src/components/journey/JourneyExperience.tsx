@@ -14,7 +14,7 @@ import Link from 'next/link';
 import { JourneyContent, JourneyRoomAccent } from '@/lib/journeyContent';
 import { PhotographyFrame } from '@/lib/photographyContent';
 import { useDeviceTier } from '@/hooks/useDeviceTier';
-import { getPrintWalkForIndex, PHOTO_HANGS } from '@/three/gallery/galleryLayout';
+import { clampWalk, getPrintWalkForIndex, PHOTO_HANGS } from '@/three/gallery/galleryLayout';
 import { GalleryStaticWall } from './GalleryStaticWall';
 
 const HUNG_PHOTO_IDS = new Set(PHOTO_HANGS.map((hang) => hang.frameId));
@@ -22,6 +22,16 @@ const HUNG_PHOTO_IDS = new Set(PHOTO_HANGS.map((hang) => hang.frameId));
 const GalleryWallScene = dynamic(() => import('@/three/gallery/GalleryWallScene'), {
   ssr: false,
 });
+
+/**
+ * Idle auto-walk: after 4 s without a drag, wheel or key, targetWalk creeps
+ * forward at 0.055 m/s — about 0.33 m over a 6 s idle, matching the reference.
+ * Any pointer-down, wheel or key stops it instantly; the timer restarts on the
+ * next input. A focused/opened chapter suspends it entirely so the card does
+ * not drift away underneath the reader.
+ */
+const AUTO_WALK_IDLE_MS = 4000;
+const AUTO_WALK_SPEED = 0.055;
 
 interface ErrorBoundaryProps {
   onError: () => void;
@@ -102,6 +112,8 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
   const stageRef = useRef<HTMLElement>(null);
   const targetWalkRef = useRef(0);
   const currentWalkRef = useRef(0);
+  /** Timestamp of the last drag, wheel, pointer-down or key. */
+  const lastInputAtRef = useRef(0);
 
   const tier = useDeviceTier();
   const isHidden = useSyncExternalStore(subscribeDocHidden, getDocHidden, () => false);
@@ -127,6 +139,11 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
   const use3D = tier !== 'none' && !hasError && !reducedMotion;
   const isStill = tier === 'still';
   const isHighTier = !isStill && (tier === 'high' || (tier === 'low' && !isMobile));
+
+  /** Stamp the idle timer; the auto-walk loop reads this ref every frame. */
+  const registerInput = useCallback(() => {
+    lastInputAtRef.current = performance.now();
+  }, []);
 
   // Pause rendering when the gallery is scrolled off-screen.
   useEffect(() => {
@@ -168,15 +185,59 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
     };
   }, [use3D]);
 
+  // Idle auto-walk. Only the walk ref is written per frame; the scene's
+  // active-index callback moves the overlay title as pieces are passed.
+  useEffect(() => {
+    if (
+      !use3D ||
+      isStill ||
+      reducedMotion ||
+      focusedPrintIndex !== null ||
+      isPanelOpen ||
+      !isInView ||
+      isHidden
+    ) {
+      return;
+    }
+
+    if (lastInputAtRef.current === 0) {
+      lastInputAtRef.current = performance.now();
+    }
+
+    let raf = 0;
+    let last = performance.now();
+    const tick = (now: number) => {
+      const dt = Math.min((now - last) / 1000, 0.1);
+      last = now;
+      if (now - lastInputAtRef.current >= AUTO_WALK_IDLE_MS) {
+        targetWalkRef.current = clampWalk(
+          targetWalkRef.current + AUTO_WALK_SPEED * dt
+        );
+      }
+      raf = window.requestAnimationFrame(tick);
+    };
+    raf = window.requestAnimationFrame(tick);
+    return () => window.cancelAnimationFrame(raf);
+  }, [
+    use3D,
+    isStill,
+    reducedMotion,
+    focusedPrintIndex,
+    isPanelOpen,
+    isInView,
+    isHidden,
+  ]);
+
   const moveToChapter = useCallback(
     (index: number, fromKeyboard: boolean) => {
+      registerInput();
       const clamped = Math.min(rooms.length - 1, Math.max(0, index));
       targetWalkRef.current = getPrintWalkForIndex(clamped);
       setActiveIndex(clamped);
       setFocusedPrintIndex(clamped);
       setKeyboardFocusVisible(fromKeyboard);
     },
-    [rooms.length]
+    [rooms.length, registerInput]
   );
 
   const stepChapter = useCallback(
@@ -189,6 +250,7 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
 
   const handlePrintClick = useCallback(
     (index: number) => {
+      registerInput();
       const clamped = Math.min(rooms.length - 1, Math.max(0, index));
       targetWalkRef.current = getPrintWalkForIndex(clamped);
       setActiveIndex(clamped);
@@ -207,31 +269,34 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
       setFocusedPrintIndex(clamped);
       setIsPanelOpen(true);
     },
-    [rooms.length, isPanelOpen, focusedPrintIndex]
+    [rooms.length, isPanelOpen, focusedPrintIndex, registerInput]
   );
 
   const handlePointerInteract = useCallback(() => {
+    registerInput();
     setKeyboardFocusVisible(false);
-  }, []);
+  }, [registerInput]);
 
   // Any walking gesture returns from a clicked print to the corridor.
   const handleMotionInput = useCallback(() => {
+    registerInput();
     setKeyboardFocusVisible(false);
     setIsPanelOpen(false);
     setFocusedPrintIndex(null);
-  }, []);
+  }, [registerInput]);
 
   const handleActiveIndexChange = useCallback((index: number) => {
     setActiveIndex(index);
   }, []);
 
   const handleClosePanel = useCallback(() => {
+    registerInput();
     if (focusedPrintIndex !== null) {
       currentWalkRef.current = getPrintWalkForIndex(focusedPrintIndex);
     }
     setIsPanelOpen(false);
     setFocusedPrintIndex(null);
-  }, [focusedPrintIndex]);
+  }, [focusedPrintIndex, registerInput]);
 
   // Keyboard navigation: arrows step print to print; Home/End jump.
   useEffect(() => {
@@ -247,6 +312,9 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
       ) {
         return;
       }
+
+      // Any key is input: it stops the idle walk immediately.
+      registerInput();
 
       if (e.key === 'ArrowRight') {
         e.preventDefault();
@@ -268,7 +336,7 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [rooms.length, moveToChapter, stepChapter, handleClosePanel]);
+  }, [rooms.length, moveToChapter, stepChapter, handleClosePanel, registerInput]);
 
   const handleFirstFrame = useCallback(() => {
     setHasFirstFrame(true);
@@ -281,10 +349,7 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
   const activeRoom = rooms[activeIndex] ?? rooms[0];
   const activeAccent = getAccentCssVar(activeRoom.accent);
   const isLastChapter = activeIndex === rooms.length - 1;
-  const hint =
-    use3D && !isStill
-      ? 'DRAG OR SCROLL TO WALK · CLICK A PRINT'
-      : 'SELECT A PRINT';
+  const chromeIndex = focusedPrintIndex ?? activeIndex;
 
   return (
     <div className="relative bg-[var(--gallery-wall)] text-[var(--gallery-ink)]">
@@ -297,8 +362,8 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
         <h1 className="sr-only">{meta.title}</h1>
         <p className="sr-only">
           A daylit corridor with seven chapter posters alternating on two curved walls and
-          photographs on the opposite wall at each station. Drag or scroll to walk, click a
-          print to read its chapter, or use the Left and Right arrow keys.
+          photographs on the opposite wall at each station. Swipe or drag to walk, click a
+          print to look closer, or use the Left and Right arrow keys.
         </p>
 
         <div
@@ -306,6 +371,8 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
           aria-roledescription="interactive 3D gallery walk"
           aria-label="Two-wall gallery corridor"
           tabIndex={0}
+          onPointerDown={registerInput}
+          onWheel={registerInput}
           className="absolute inset-0 focus-visible:outline-none"
         >
           {/* Light plaster wash before the canvas's first frame. */}
@@ -358,21 +425,53 @@ export function JourneyExperience({ content, photos }: JourneyExperienceProps) {
             />
           )}
 
-          {/* Kicker, title and hint: bottom-left at 6%, clear of the art. */}
-          <div className="pointer-events-none absolute bottom-[6%] left-[6%] z-30 w-[360px] max-w-[88%]">
-            <p className="font-mono text-[11px] uppercase leading-none tracking-[0.16em] text-[var(--copper)]">
-              CHAPTER {activeRoom.index} / {String(rooms.length).padStart(2, '0')}
+          {/* Bottom-centre collection chrome: kicker, live title, link. */}
+          <div className="pointer-events-none absolute bottom-[6%] left-1/2 z-30 w-[min(92vw,640px)] -translate-x-1/2 text-center">
+            <p className="font-mono text-[11px] uppercase leading-none tracking-[0.16em] text-[var(--gallery-ink-50)]">
+              YOU ARE WALKING PAST
             </p>
             <h2
               aria-live="polite"
-              className="mt-1 font-serif text-[34px] italic leading-[1.02] tracking-[-0.01em] text-[var(--gallery-ink)]"
+              className="mt-1 font-serif text-[40px] font-bold leading-[1.02] tracking-[-0.02em] text-[var(--gallery-ink)]"
             >
               {activeRoom.title}
             </h2>
-            <p className="mt-2 font-mono text-[11px] uppercase leading-[1.5] tracking-[0.14em] text-[var(--gallery-ink-50)]">
-              {hint}
-            </p>
+            <button
+              type="button"
+              onClick={() => handlePrintClick(chromeIndex)}
+              className="pointer-events-auto mt-2 inline-block border-b border-[var(--line)] pb-0.5 font-mono text-[11px] uppercase leading-none tracking-[0.14em] text-[var(--gallery-ink-50)] transition-colors hover:text-[var(--gallery-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)]"
+            >
+              LOOK CLOSER →
+            </button>
           </div>
+
+          {/* Prev/next: right edge, 44 px circles, near the bottom. */}
+          <div className="absolute bottom-[13%] right-[6%] z-30 flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => stepChapter(-1)}
+              disabled={chromeIndex <= 0}
+              aria-label="Previous print"
+              className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-[var(--line)] font-mono text-[15px] leading-none text-[var(--gallery-ink-50)] transition-colors hover:bg-[var(--gallery-card)] hover:text-[var(--gallery-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              onClick={() => stepChapter(1)}
+              disabled={chromeIndex >= rooms.length - 1}
+              aria-label="Next print"
+              className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-[var(--line)] font-mono text-[15px] leading-none text-[var(--gallery-ink-50)] transition-colors hover:bg-[var(--gallery-card)] hover:text-[var(--gallery-ink)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] disabled:cursor-default disabled:opacity-30 disabled:hover:bg-transparent"
+            >
+              →
+            </button>
+          </div>
+
+          {/* Hint: two right-aligned mono lines, bottom-right. */}
+          <p className="pointer-events-none absolute bottom-[4%] right-[6%] z-30 text-right font-mono text-[11px] uppercase leading-[1.6] tracking-[0.14em] text-[var(--gallery-ink-50)]">
+            <span className="block">SWIPE TO WALK ROUND</span>
+            <span className="block">CLICK A PRINT TO LOOK CLOSER</span>
+          </p>
 
           {/* Chapter card only after a print has been clicked. */}
           {isPanelOpen && focusedPrintIndex !== null && (
