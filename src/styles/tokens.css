@@ -25,6 +25,11 @@
   --paper-line: #D5D0C5;
   --paper-line-strong: #B5AEA0;
 
+  /* Night ring on /journey — cream paper and ink type */
+  --gallery-poster-cream: #EFEAE0;
+  --gallery-ink: #1A1A18;
+  --gallery-ink-70: #4C4842;
+
   /* Radii */
   --radius-rule: 0px;
   --radius-card: 10px;
