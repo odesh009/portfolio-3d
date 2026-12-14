@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="400" viewBox="0 0 900 400" role="img"
+     aria-labelledby="rgTitle rgDesc">
+  <title id="rgTitle">A missing out-of-hours rule sends a burst pipe to a general handyman</title>
+  <desc id="rgDesc">A burst pipe on Saturday evening is checked against the repair handbook and falls
+  through a gap where the out-of-hours rule should be, so the job goes to a general handyman. The fix
+  is a sentence in the document.</desc>
+
+  <defs>
+    <marker id="arrowSlate" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#64748b"/>
+    </marker>
+    <marker id="arrowRed" markerWidth="10" markerHeight="10" refX="9" refY="3" orient="auto">
+      <polygon points="0 0, 10 3, 0 6" fill="#ef4444"/>
+    </marker>
+  </defs>
+
+  <text x="450" y="30" font-family="Inter, system-ui, sans-serif" font-size="20"
+        font-weight="bold" text-anchor="middle" fill="#1e293b">One missing rule, one wrong outcome</text>
+
+  <!-- LEFT: the situation as it arrived -->
+  <rect x="28" y="56" width="172" height="210" rx="10" fill="#f8fafc" stroke="#64748b" stroke-width="2"/>
+  <text x="44" y="108" font-family="Inter, system-ui, sans-serif" font-size="9"
+        font-weight="600" fill="#64748b">INCOMING</text>
+  <text x="44" y="138" font-family="Inter, system-ui, sans-serif" font-size="15"
+        font-weight="600" fill="#1e293b">burst pipe,</text>
+  <text x="44" y="158" font-family="Inter, system-ui, sans-serif" font-size="15"
+        font-weight="600" fill="#1e293b">Saturday 19:00</text>
+  <line x1="44" y1="174" x2="184" y2="174" stroke="#e2e8f0" stroke-width="1"/>
+  <text x="44" y="198" font-family="Inter, system-ui, sans-serif" font-size="11"
+        font-weight="400" fill="#475569">tenant phones the</text>
+  <text x="44" y="214" font-family="Inter, system-ui, sans-serif" font-size="11"
+        font-weight="400" fill="#475569">on-call number</text>
+
+  <!-- MIDDLE: the handbook card -->
+  <rect x="268" y="56" width="336" height="210" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+  <text x="286" y="82" font-family="Inter, system-ui, sans-serif" font-size="14"
+        font-weight="bold" fill="#1e293b">RULES</text>
+  <text x="286" y="96" font-family="Inter, system-ui, sans-serif" font-size="9"
+        font-weight="600" fill="#64748b">repair handbook</text>
+
+  <text x="286" y="114" font-family="Inter, system-ui, sans-serif" font-size="9"
+        font-weight="600" fill="#64748b">EMERGENCY</text>
+  <text x="286" y="127" font-family="Inter, system-ui, sans-serif" font-size="11"
+        font-weight="400" fill="#475569">burst or leak: call a plumber, cap the supply</text>
+  <line x1="286" y1="134" x2="586" y2="134" stroke="#e2e8f0" stroke-width="1"/>
+
+  <text x="286" y="145" font-family="Inter, system-ui, sans-serif" font-size="9"
+        font-weight="600" fill="#64748b">PRICE</text>
+  <text x="286" y="158" font-family="Inter, system-ui, sans-serif" font-size="11"
+        font-weight="400" fill="#475569">quote before dispatch; no spend over £250</text>
+  <line x1="286" y1="165" x2="586" y2="165" stroke="#e2e8f0" stroke-width="1"/>
+
+  <text x="286" y="176" font-family="Inter, system-ui, sans-serif" font-size="9"
+        font-weight="600" fill="#64748b">WARRANTY</text>
+  <text x="286" y="189" font-family="Inter, system-ui, sans-serif" font-size="11"
+        font-weight="400" fill="#475569">5 years on labour, 2 years on parts</text>
+
+  <!-- The gap: a rule that was never written, drawn as an empty dashed slot -->
+  <text x="286" y="204" font-family="Inter, system-ui, sans-serif" font-size="9"
+        font-weight="600" fill="#ef4444">OUT-OF-HOURS</text>
+  <rect x="286" y="209" width="300" height="36" rx="6" fill="none"
+        stroke="#ef4444" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="436" y="232" font-family="Inter, system-ui, sans-serif" font-size="11"
+        font-weight="400" text-anchor="middle" fill="#ef4444">no out-of-hours plumbing rule</text>
+
+  <!-- Connector 1: the request checked against the rules -->
+  <path d="M 204 172 L 260 172" stroke="#64748b" stroke-width="2" fill="none"
+        marker-end="url(#arrowSlate)"/>
+  <text x="232" y="148" font-family="Inter, system-ui, sans-serif" font-size="9"
+        font-weight="600" text-anchor="middle" fill="#64748b">matched</text>
+
+  <!-- Connector 2: nothing matches, so it falls through to the wrong handler -->
+  <path d="M 608 172 L 664 172" stroke="#ef4444" stroke-width="2" fill="none"
+        marker-end="url(#arrowRed)"/>
+  <text x="636" y="148" font-family="Inter, system-ui, sans-serif" font-size="9"
+        font-weight="600" text-anchor="middle" fill="#ef4444">no match</text>
+
+  <!-- RIGHT: what the gap produced -->
+  <rect x="672" y="56" width="200" height="210" rx="10" fill="#fef2f2" stroke="#ef4444" stroke-width="2"/>
+  <text x="688" y="108" font-family="Inter, system-ui, sans-serif" font-size="9"
+        font-weight="600" fill="#ef4444">OUTCOME</text>
+  <text x="688" y="138" font-family="Inter, system-ui, sans-serif" font-size="15"
+        font-weight="600" fill="#ef4444">burst pipe</text>
+  <text x="688" y="158" font-family="Inter, system-ui, sans-serif" font-size="15"
+        font-weight="600" fill="#ef4444">assigned to a</text>
+  <text x="688" y="178" font-family="Inter, system-ui, sans-serif" font-size="15"
+        font-weight="600" fill="#ef4444">general handyman</text>
+  <line x1="688" y1="194" x2="856" y2="194" stroke="#fecaca" stroke-width="1"/>
+  <text x="688" y="218" font-family="Inter, system-ui, sans-serif" font-size="11"
+        font-weight="400" fill="#475569">no emergency plumber</text>
+  <text x="688" y="234" font-family="Inter, system-ui, sans-serif" font-size="11"
+        font-weight="400" fill="#475569">was dispatched</text>
+
+  <!-- FIX strip -->
+  <rect x="28" y="290" width="844" height="76" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="2"/>
+  <text x="48" y="312" font-family="Inter, system-ui, sans-serif" font-size="9"
+        font-weight="600" fill="#059669">THE FIX</text>
+  <text x="48" y="337" font-family="Inter, system-ui, sans-serif" font-size="13"
+        font-weight="600" fill="#065f46">The failure was a missing sentence, not a confused model.</text>
+  <text x="48" y="355" font-family="Inter, system-ui, sans-serif" font-size="11"
+        font-weight="400" fill="#047857">Fix the document: write the out-of-hours rule.</text>
+</svg>
