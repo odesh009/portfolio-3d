@@ -1758,6 +1758,7 @@
       }
 
       const walkClip = findClip([/^Walk_RT$/i, /walk/i], 0);
+      const foldArmsClip = findClip([/^Idle_FoldArms_RT$/i, /fold.*arms/i], -1);
       const idleClip = findClip([/^Idle_Talking_RT$/i, /idle_talking/i, /idle/i, /stand/i], 0);
       const interactClip = findClip([/^Interact_RT$/i, /interact/i, /explain/i], -1);
       const backflipClip = findClip([/^Backflip_RT$/i, /backflip/i], -1);
@@ -1766,6 +1767,7 @@
 
       const actions = {
         walk: walkClip ? mixer.clipAction(walkClip) : null,
+        foldArms: foldArmsClip ? mixer.clipAction(foldArmsClip) : null,
         idle: idleClip ? mixer.clipAction(idleClip) : null,
         interact: interactClip ? mixer.clipAction(interactClip) : null,
         backflip: backflipClip ? mixer.clipAction(backflipClip) : null,
@@ -1871,7 +1873,7 @@
           if (turnAnimTimer <= 0) activeTurnType = null;
         }
 
-        // Choose Animation State: turns -> walk -> intro backflip -> talking & interact explain loop
+        // Choose Animation State: turns -> walk -> intro backflip -> talking & interact ONLY at chapters -> folded-arms standing idle
         if ((activeTurnType === '180' || activeTurnType === 'right') && actions.turnRight) {
           switchAction(actions.turnRight, 0.12, true);
           actions.turnRight.timeScale = activeTurnType === '180' ? 3.2 : 2.4;
@@ -1884,8 +1886,8 @@
         } else if (introBackflipTimer > 0 && actions.backflip) {
           switchAction(actions.backflip, 0.1, true);
           actions.backflip.timeScale = 1;
-        } else if ((isIntro || isExplaining || nearbyMilestone) && (actions.interact || actions.idle)) {
-          // Alternate Idle_Talking_RT & Interact_RT while greeting or explaining the journey
+        } else if (isExplaining && (actions.interact || actions.idle)) {
+          // Only when stopped at a chapter: alternate Idle_Talking_RT & Interact_RT to explain
           explainPhaseTimer += dt;
           const idleDur = actions.idle ? actions.idle.getClip().duration : 0;
           const interactDur = actions.interact ? actions.interact.getClip().duration : 0;
@@ -1898,6 +1900,10 @@
             switchAction(actions.idle, 0.28, false);
             actions.idle.timeScale = 1;
           }
+        } else if (actions.foldArms) {
+          // Default standing idle anywhere outside chapter explanations: calm arms-folded stance
+          switchAction(actions.foldArms, 0.28, false);
+          actions.foldArms.timeScale = 1;
         } else if (actions.idle) {
           switchAction(actions.idle, 0.28, false);
           actions.idle.timeScale = 1;

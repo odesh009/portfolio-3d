@@ -502,10 +502,10 @@ export function LandingExperience() {
           </div>
         </div>
 
-        {/* OM'S 3D AVATURN AVATAR STANDING ON DESKTOP SEAM */}
+        {/* OM'S 3D AVATURN AVATAR STANDING ON DESKTOP SEAM (wide unclipped stage) */}
         <div
           style={{ left: `${avatarLeftPct}%` }}
-          className="pointer-events-auto absolute bottom-2 top-8 z-20 w-[290px] -translate-x-1/2 xl:w-[360px] 2xl:w-[395px]"
+          className="pointer-events-none absolute bottom-2 top-4 z-20 w-[480px] -translate-x-1/2 xl:w-[580px] 2xl:w-[640px]"
         >
           <OmAvatarStage
             focusSide={focusSide}
@@ -620,10 +620,10 @@ export function LandingExperience() {
             </div>
           </div>
 
-          {/* Om cleanly centered on mobile seam */}
+          {/* Om cleanly centered on mobile seam (wide unclipped stage) */}
           <div
             style={{ left: `${avatarLeftPct}%` }}
-            className="pointer-events-auto absolute bottom-1 top-6 z-20 w-[230px] -translate-x-1/2 sm:w-[270px]"
+            className="pointer-events-none absolute bottom-1 top-3 z-20 w-[360px] -translate-x-1/2 sm:w-[440px]"
           >
             <OmAvatarStage
               focusSide={focusSide}

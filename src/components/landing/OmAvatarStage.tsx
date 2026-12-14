@@ -133,26 +133,24 @@ function AvatarRig({
     });
   }, [scene]);
 
-  const transitionTo = (clipName: string, loop: boolean, timeScale = 1) => {
+  const transitionTo = (clipName: string, loop: boolean, timeScale = 1, forceRestart = false) => {
     const next = actions[clipName];
     if (!next) return;
-    if (activeClipRef.current === clipName && loop) return;
+    if (!forceRestart && activeClipRef.current === clipName && loop) return;
 
-    const prevName = activeClipRef.current;
-    const prev = prevName ? actions[prevName] : null;
+    // Fade out every other running action so old loops never stay blended with one-shots
+    Object.entries(actions).forEach(([name, act]) => {
+      if (act && name !== clipName && act.isRunning()) {
+        act.fadeOut(0.28);
+      }
+    });
 
     next.reset();
     next.setLoop(loop ? THREE.LoopRepeat : THREE.LoopOnce, loop ? Infinity : 1);
     next.clampWhenFinished = false;
     next.setEffectiveTimeScale(timeScale);
     next.setEffectiveWeight(1);
-
-    if (prev && prev !== next) {
-      prev.fadeOut(0.32);
-      next.fadeIn(0.32).play();
-    } else {
-      next.fadeIn(0.22).play();
-    }
+    next.fadeIn(0.24).play();
     activeClipRef.current = clipName;
   };
 
@@ -179,14 +177,17 @@ function AvatarRig({
     scheduleNextIdleRoll(now);
   };
 
-  const playOneShotClip = (clipName: string, timeScale = 1.0) => {
+  const playOneShotClip = (clipName: string, maxDurationMs?: number) => {
     const act = actions[clipName];
     if (!act) return false;
-    const durMs = Math.max(700, (act.getClip().duration / timeScale - 0.14) * 1000);
-    oneShotEndAtRef.current = performance.now() + durMs;
+    const rawDurationSec = act.getClip().duration || 1.5;
+    // If a reaction clip (e.g. Bow_RT ~3.67s) exceeds maxDurationMs (~3s), speed it up cleanly so it finishes before returning
+    const maxSec = maxDurationMs ? maxDurationMs / 1000 : rawDurationSec;
+    const timeScale = rawDurationSec > maxSec ? rawDurationSec / maxSec : 1.0;
+    const activeWindowMs = Math.max(700, (rawDurationSec / timeScale - 0.14) * 1000);
+    oneShotEndAtRef.current = performance.now() + (maxDurationMs ? Math.min(maxDurationMs, activeWindowMs) : activeWindowMs);
     nextIdleSwitchAtRef.current = 0;
-    activeClipRef.current = null;
-    transitionTo(clipName, false, timeScale);
+    transitionTo(clipName, false, timeScale, true);
     return true;
   };
 
@@ -195,7 +196,7 @@ function AvatarRig({
     if (hasPlayedIntroRef.current) return;
     if (actions[LAND_CLIP]) {
       hasPlayedIntroRef.current = true;
-      playOneShotClip(LAND_CLIP, 1.0);
+      playOneShotClip(LAND_CLIP);
     } else if (Object.keys(actions).length > 0) {
       hasPlayedIntroRef.current = true;
       enterRandomStandingIdle();
@@ -203,14 +204,14 @@ function AvatarRig({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [actions]);
 
-  // Trigger random Punch_Cross_RT or Bow_RT on direct avatar click (interactToken increment)
+  // Trigger random Punch_Cross_RT or Bow_RT on direct avatar click and return smoothly within 3 seconds
   useEffect(() => {
     if (interactToken !== prevInteractTokenRef.current) {
       prevInteractTokenRef.current = interactToken;
       if (!isDragging) {
         const chosen = pickRandomClip(CLICK_CLIPS);
         if (chosen) {
-          playOneShotClip(chosen, 1.0);
+          playOneShotClip(chosen, 2900);
         }
       }
     }
@@ -519,19 +520,10 @@ export default function OmAvatarStage(props: OmAvatarStageProps) {
 
   return (
     <AvatarErrorBoundary>
-      <div
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerRelease}
-        onPointerCancel={handlePointerRelease}
-        className={`relative h-full w-full touch-pan-y select-none ${
-          spinning ? 'cursor-grabbing' : 'cursor-grab'
-        }`}
-        aria-label="Interactive 3D avatar of Om Deshmukh — drag to rotate or click to interact"
-      >
+      <div className="pointer-events-none relative h-full w-full select-none">
         <Canvas
           dpr={[1, 2]}
-          camera={{ position: [0, 1.0, 3.32], fov: 36, near: 0.1, far: 25 }}
+          camera={{ position: [0, 1.02, 3.45], fov: 38, near: 0.1, far: 25 }}
           gl={{
             alpha: true,
             antialias: true,
@@ -539,15 +531,27 @@ export default function OmAvatarStage(props: OmAvatarStageProps) {
             toneMapping: THREE.ACESFilmicToneMapping,
             toneMappingExposure: 1.12,
           }}
-          style={{ background: 'transparent' }}
+          style={{ background: 'transparent', pointerEvents: 'none' }}
           onCreated={({ camera }) => {
-            camera.lookAt(0, 0.91, 0);
+            camera.lookAt(0, 0.92, 0);
           }}
         >
           <Suspense fallback={null}>
             <AvatarRig {...props} spinRef={spinRef} />
           </Suspense>
         </Canvas>
+
+        {/* Centered interactive drag/click hit-area so graph cards remain clickable while the WebGL canvas has generous horizontal room */}
+        <div
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={handlePointerRelease}
+          onPointerCancel={handlePointerRelease}
+          className={`pointer-events-auto absolute inset-y-0 left-1/2 w-[230px] -translate-x-1/2 touch-pan-y sm:w-[270px] xl:w-[300px] ${
+            spinning ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
+          aria-label="Interactive 3D avatar of Om Deshmukh — drag to rotate or click to interact"
+        />
       </div>
     </AvatarErrorBoundary>
   );
