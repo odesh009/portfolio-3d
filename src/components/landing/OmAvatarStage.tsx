@@ -177,13 +177,13 @@ function AvatarRig({
     scheduleNextIdleRoll(now);
   };
 
-  const playOneShotClip = (clipName: string, maxDurationMs?: number) => {
+  const playOneShotClip = (clipName: string, maxDurationMs?: number, baseTimeScale = 1.0) => {
     const act = actions[clipName];
     if (!act) return false;
     const rawDurationSec = act.getClip().duration || 1.5;
     // If a reaction clip (e.g. Bow_RT ~3.67s) exceeds maxDurationMs (~3s), speed it up cleanly so it finishes before returning
-    const maxSec = maxDurationMs ? maxDurationMs / 1000 : rawDurationSec;
-    const timeScale = rawDurationSec > maxSec ? rawDurationSec / maxSec : 1.0;
+    const maxSec = maxDurationMs ? maxDurationMs / 1000 : Infinity;
+    const timeScale = rawDurationSec / baseTimeScale > maxSec ? rawDurationSec / maxSec : baseTimeScale;
     const activeWindowMs = Math.max(700, (rawDurationSec / timeScale - 0.14) * 1000);
     oneShotEndAtRef.current = performance.now() + (maxDurationMs ? Math.min(maxDurationMs, activeWindowMs) : activeWindowMs);
     nextIdleSwitchAtRef.current = 0;
@@ -191,12 +191,12 @@ function AvatarRig({
     return true;
   };
 
-  // Play Land_Three_Point_RT once on initial load, then settle randomly into Idle_FoldArms_RT / Idle_A_RT
+  // Play Land_Three_Point_RT once on initial load (0.72x for a deliberate heroic landing), then settle randomly into standing idles
   useEffect(() => {
     if (hasPlayedIntroRef.current) return;
     if (actions[LAND_CLIP]) {
       hasPlayedIntroRef.current = true;
-      playOneShotClip(LAND_CLIP);
+      playOneShotClip(LAND_CLIP, undefined, 0.72);
     } else if (Object.keys(actions).length > 0) {
       hasPlayedIntroRef.current = true;
       enterRandomStandingIdle();
