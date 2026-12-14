@@ -505,7 +505,7 @@ export function LandingExperience() {
         {/* OM'S 3D AVATURN AVATAR STANDING ON DESKTOP SEAM (wide unclipped stage) */}
         <div
           style={{ left: `${avatarLeftPct}%` }}
-          className="pointer-events-none absolute bottom-2 top-4 z-20 w-[480px] -translate-x-1/2 xl:w-[580px] 2xl:w-[640px]"
+          className="pointer-events-none absolute bottom-2 top-1 z-20 w-[480px] -translate-x-1/2 xl:w-[580px] 2xl:w-[640px]"
         >
           <OmAvatarStage
             focusSide={focusSide}

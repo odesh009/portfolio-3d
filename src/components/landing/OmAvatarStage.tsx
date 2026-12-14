@@ -7,7 +7,7 @@ import * as THREE from 'three';
 
 const AVATAR_URL = '/models/character/om-avatar.glb';
 const LAND_CLIP = 'Land_Three_Point_RT';
-const CLICK_CLIPS = ['Punch_Cross_RT', 'Bow_RT'] as const;
+const CLICK_CLIPS = ['Punch_Cross_RT', 'Bow_RT', 'Backflip_RT'] as const;
 const STANDING_IDLE_CLIPS = ['Idle_FoldArms_RT', 'Idle_A_RT'] as const;
 const IDLE_FALLBACK_CLIPS = ['Idle_A_RT', 'Idle_FoldArms_RT', 'Idle_Talking_RT'] as const;
 
@@ -95,6 +95,7 @@ function AvatarRig({
   const parentWorldQuatRef = useRef<THREE.Quaternion>(new THREE.Quaternion());
   const desiredLocalQuatRef = useRef<THREE.Quaternion>(new THREE.Quaternion());
   const gazeWeightRef = useRef<number>(1);
+  const cameraLookYRef = useRef<number>(0.94);
 
   // Tune materials for crystal-clear facial visibility & cache Head/Neck bones
   useEffect(() => {
@@ -294,13 +295,34 @@ function AvatarRig({
       rootRef.current.rotation.y = baseBodyYawRef.current + currentSpinYawRef.current;
     }
 
+    // Track vertical apex cleanly during Backflip_RT so inverted boots never clip at the top edge
+    const isBackflipping = activeClipRef.current === 'Backflip_RT' && oneShotEndAtRef.current > 0;
+    const camSpeed = isBackflipping ? 7.5 : 5.2;
+    state.camera.position.y = THREE.MathUtils.lerp(
+      state.camera.position.y,
+      isBackflipping ? 1.82 : 1.05,
+      Math.min(1, dt * camSpeed),
+    );
+    state.camera.position.z = THREE.MathUtils.lerp(
+      state.camera.position.z,
+      isBackflipping ? 4.65 : 3.56,
+      Math.min(1, dt * camSpeed),
+    );
+    cameraLookYRef.current = THREE.MathUtils.lerp(
+      cameraLookYRef.current,
+      isBackflipping ? 1.56 : 0.94,
+      Math.min(1, dt * camSpeed),
+    );
+    state.camera.lookAt(0, cameraLookYRef.current, 0);
+
     // Fade user-facing gaze out during action one-shots, walking, or user drag spins,
     // then smoothly re-engage eye contact once settled in standing idles.
     const isPlayingAction =
       oneShotEndAtRef.current > 0 ||
       activeClipRef.current === LAND_CLIP ||
       activeClipRef.current === 'Punch_Cross_RT' ||
-      activeClipRef.current === 'Bow_RT';
+      activeClipRef.current === 'Bow_RT' ||
+      activeClipRef.current === 'Backflip_RT';
     const isWalking = isDragging || activeClipRef.current === 'Walk_RT';
     const isTurnedByUser = spinState.isSpinning || Math.abs(currentSpinYawRef.current) > 0.14;
     gazeWeightRef.current = THREE.MathUtils.lerp(
@@ -523,7 +545,7 @@ export default function OmAvatarStage(props: OmAvatarStageProps) {
       <div className="pointer-events-none relative h-full w-full select-none">
         <Canvas
           dpr={[1, 2]}
-          camera={{ position: [0, 1.02, 3.45], fov: 38, near: 0.1, far: 25 }}
+          camera={{ position: [0, 1.05, 3.56], fov: 40, near: 0.1, far: 25 }}
           gl={{
             alpha: true,
             antialias: true,
@@ -533,7 +555,7 @@ export default function OmAvatarStage(props: OmAvatarStageProps) {
           }}
           style={{ background: 'transparent', pointerEvents: 'none' }}
           onCreated={({ camera }) => {
-            camera.lookAt(0, 0.92, 0);
+            camera.lookAt(0, 0.94, 0);
           }}
         >
           <Suspense fallback={null}>

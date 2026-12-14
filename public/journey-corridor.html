@@ -1761,7 +1761,7 @@
       const foldArmsClip = findClip([/^Idle_FoldArms_RT$/i, /fold.*arms/i], -1);
       const idleClip = findClip([/^Idle_Talking_RT$/i, /idle_talking/i, /idle/i, /stand/i], 0);
       const interactClip = findClip([/^Interact_RT$/i, /interact/i, /explain/i], -1);
-      const backflipClip = findClip([/^Backflip_RT$/i, /backflip/i], -1);
+      const landClip = findClip([/^Land_Three_Point_RT$/i, /land.*three.*point/i], -1);
       const turnLeftClip = findClip([/^Turn_Left_90_RT$/i, /turn.*left/i], -1);
       const turnRightClip = findClip([/^Turn_Right_90_RT$/i, /turn.*right/i], -1);
 
@@ -1770,7 +1770,7 @@
         foldArms: foldArmsClip ? mixer.clipAction(foldArmsClip) : null,
         idle: idleClip ? mixer.clipAction(idleClip) : null,
         interact: interactClip ? mixer.clipAction(interactClip) : null,
-        backflip: backflipClip ? mixer.clipAction(backflipClip) : null,
+        land: landClip ? mixer.clipAction(landClip) : null,
         turnLeft: turnLeftClip ? mixer.clipAction(turnLeftClip) : null,
         turnRight: turnRightClip ? mixer.clipAction(turnRightClip) : null
       };
@@ -1783,11 +1783,12 @@
       let turnAnimTimer = 0;
       let explainPhaseTimer = 0;
       let wasExplaining = false;
-      let introBackflipTimer = actions.backflip
-        ? Math.max(0.8, actions.backflip.getClip().duration - 0.14)
+      const LAND_SPEED = 0.72;
+      let introLandTimer = actions.land
+        ? Math.max(0.8, (actions.land.getClip().duration / LAND_SPEED) - 0.14)
         : 0;
 
-      function switchAction(nextAction, fadeDuration = 0.22, loopOnce = false) {
+      function switchAction(nextAction, fadeDuration = 0.22, loopOnce = false, timeScale = 1) {
         if (!nextAction || activeAction === nextAction) return;
         nextAction.reset();
         if (loopOnce) {
@@ -1796,6 +1797,7 @@
         } else {
           nextAction.setLoop(THREE.LoopRepeat, Infinity);
         }
+        nextAction.setEffectiveTimeScale(timeScale);
         nextAction.play();
         if (activeAction) {
           activeAction.crossFadeTo(nextAction, fadeDuration, true);
@@ -1803,10 +1805,10 @@
         activeAction = nextAction;
       }
 
-      if (actions.backflip) {
-        switchAction(actions.backflip, 0.08, true);
-      } else if (actions.interact) {
-        switchAction(actions.interact, 0.1, false);
+      if (actions.land) {
+        switchAction(actions.land, 0.08, true, LAND_SPEED);
+      } else if (actions.foldArms) {
+        switchAction(actions.foldArms, 0.1, false);
       } else if (actions.idle) {
         switchAction(actions.idle, 0.1, false);
       } else if (actions.walk) {
@@ -1829,13 +1831,13 @@
       function update(dt, elapsed, velocityZ, nearbyMilestone, isExplaining, eraAccentHex, desiredHeadingDir = -1, isTurningInPlace = false, isIntro = false) {
         const absSpeed = Math.abs(velocityZ);
 
-        // Interrupt load backflip immediately if user begins walking or turning
+        // Interrupt load three-point landing immediately if user begins walking or turning
         if (absSpeed > 0.12 || isTurningInPlace) {
-          introBackflipTimer = 0;
-        } else if (introBackflipTimer > 0) {
-          introBackflipTimer -= dt;
-          if (introBackflipTimer <= 0) {
-            introBackflipTimer = 0;
+          introLandTimer = 0;
+        } else if (introLandTimer > 0) {
+          introLandTimer -= dt;
+          if (introLandTimer <= 0) {
+            introLandTimer = 0;
             explainPhaseTimer = 0;
           }
         }
@@ -1873,7 +1875,7 @@
           if (turnAnimTimer <= 0) activeTurnType = null;
         }
 
-        // Choose Animation State: turns -> walk -> intro backflip -> talking & interact ONLY at chapters -> folded-arms standing idle
+        // Choose Animation State: turns -> walk -> intro landing -> talking & interact ONLY at chapters -> folded-arms standing idle
         if ((activeTurnType === '180' || activeTurnType === 'right') && actions.turnRight) {
           switchAction(actions.turnRight, 0.12, true);
           actions.turnRight.timeScale = activeTurnType === '180' ? 3.2 : 2.4;
@@ -1883,9 +1885,8 @@
         } else if (absSpeed > 0.12 && actions.walk) {
           switchAction(actions.walk, 0.18, false);
           actions.walk.timeScale = Math.max(0.7, Math.min(2.2, absSpeed / 1.65));
-        } else if (introBackflipTimer > 0 && actions.backflip) {
-          switchAction(actions.backflip, 0.1, true);
-          actions.backflip.timeScale = 1;
+        } else if (introLandTimer > 0 && actions.land) {
+          switchAction(actions.land, 0.1, true, LAND_SPEED);
         } else if (isExplaining && (actions.interact || actions.idle)) {
           // Only when stopped at a chapter: alternate Idle_Talking_RT & Interact_RT to explain
           explainPhaseTimer += dt;
@@ -1923,7 +1924,7 @@
         head: headBone,
         headRestX,
         headRestY,
-        isBackflipping: () => introBackflipTimer > 0,
+        isIntroLanding: () => introLandTimer > 0,
         update,
         isGltf: true
       };
@@ -3555,9 +3556,9 @@
         character.root.rotation.y = appliedYaw + rootDelta * rootDamp;
 
         // World-space Neck + Head gaze slerp matching home page:
-        // 100% engaged while standing/talking (after load backflip finishes), smoothly 0% while walking or flipping.
-        const isFlipping = Boolean(character.isBackflipping && character.isBackflipping());
-        guideGazeWeight += (((isStandingOrTalking && !isFlipping) ? 1 : 0) - guideGazeWeight) * Math.min(1, dt * 6);
+        // 100% engaged while standing/talking (after load landing finishes), smoothly 0% while walking or landing.
+        const isLanding = Boolean(character.isIntroLanding && character.isIntroLanding());
+        guideGazeWeight += (((isStandingOrTalking && !isLanding) ? 1 : 0) - guideGazeWeight) * Math.min(1, dt * 6);
         const headObj = getGuideHead();
         if (character.isGltf && headObj && headObj.parent && guideGazeWeight > 0.01) {
           character.root.updateMatrixWorld(true);
@@ -3593,21 +3594,21 @@
         const charX = character ? character.root.position.x : 0;
         const dialogueVisible = introActive || guideSpeaking;
         const frameFocusOffset = (activeChapterDialogue ? activeChapterDialogue.side * (vp.isPortrait ? 0.35 : 0.72) : 0);
-        const camBackDist = vp.isPortrait ? 5.25 : vp.isShortLandscape ? 3.85 : 4.68;
+        const camBackDist = vp.isPortrait ? 4.35 : vp.isShortLandscape ? 3.25 : 3.72;
         const desiredCamZ = currentZ + camBackDist;
-        const lateralBias = vp.isPortrait ? 0.0 : vp.isTablet ? 0.16 : 0.28;
-        const mouseScaleX = vp.isMobile ? 0.18 : 0.7;
-        const mouseScaleY = vp.isMobile ? 0.12 : 0.36;
+        const lateralBias = vp.isPortrait ? 0.0 : vp.isTablet ? 0.16 : 0.24;
+        const mouseScaleX = vp.isMobile ? 0.18 : 0.65;
+        const mouseScaleY = vp.isMobile ? 0.12 : 0.32;
         const desiredCamX = charX * (vp.isPortrait ? 0.25 : 0.35) + lateralBias + mouseX * mouseScaleX;
-        const desiredCamY = (vp.isShortLandscape ? 1.82 : 1.92) + mouseY * mouseScaleY;
+        const desiredCamY = (vp.isShortLandscape ? 1.72 : 1.78) + mouseY * mouseScaleY;
 
         camera.position.z += (desiredCamZ - camera.position.z) * Math.min(1, dt * 10);
         camera.position.x += (desiredCamX - camera.position.x) * Math.min(1, dt * 5);
         camera.position.y += (desiredCamY - camera.position.y) * Math.min(1, dt * 5);
 
         const lookTargetX = charX * (vp.isPortrait ? 0.25 : 0.4) + frameFocusOffset + mouseX * mouseScaleX;
-        // Aim slightly lower (0.94 on desktop, 1.04 on portrait) so Om's full body & boots always stay cleanly above the bottom chapter tiles
-        const lookTargetY = (dialogueVisible && vp.isPortrait ? 1.04 : vp.isShortLandscape ? 1.12 : 0.94) + mouseY * 0.28;
+        // Aim slightly lower so closer Om boots stay cleanly above the bottom chapter tiles
+        const lookTargetY = (dialogueVisible && vp.isPortrait ? 0.98 : vp.isShortLandscape ? 1.04 : 0.90) + mouseY * 0.28;
         camera.lookAt(lookTargetX, lookTargetY, currentZ - 9.5);
       } else {
         camera.position.z = currentZ;

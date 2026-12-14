@@ -161,7 +161,7 @@ function GuideInner({
     const idleAClip = findClip('Idle_Talking_RT') ?? findClip('Idle_A_RT') ?? gltf.animations[0] ?? null;
     const idleFoldClip = findClip('Interact_RT') ?? findClip('Idle_FoldArms_RT') ?? idleAClip;
     const walkClip = findClip('Walk_RT') ?? idleAClip;
-    const greetingClip = findClip('Backflip_RT') ?? findClip('Interact_RT') ?? idleAClip;
+    const greetingClip = findClip('Land_Three_Point_RT') ?? findClip('Interact_RT') ?? idleAClip;
 
     const idleA = idleAClip ? mixer.clipAction(idleAClip) : null;
     const idleFold = idleFoldClip ? mixer.clipAction(idleFoldClip) : null;
