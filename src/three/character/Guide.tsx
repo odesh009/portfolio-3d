@@ -158,10 +158,10 @@ function GuideInner({
     const mixer = new THREE.AnimationMixer(cloned);
     const findClip = (name: string) => THREE.AnimationClip.findByName(gltf.animations, name);
 
-    const idleAClip = findClip('Idle_A_RT') ?? findClip('lookingAround') ?? gltf.animations[0] ?? null;
-    const idleFoldClip = findClip('Idle_FoldArms_RT') ?? idleAClip;
+    const idleAClip = findClip('Idle_Talking_RT') ?? findClip('Idle_A_RT') ?? gltf.animations[0] ?? null;
+    const idleFoldClip = findClip('Interact_RT') ?? findClip('Idle_FoldArms_RT') ?? idleAClip;
     const walkClip = findClip('Walk_RT') ?? idleAClip;
-    const greetingClip = findClip('Greeting_RT') ?? idleAClip;
+    const greetingClip = findClip('Backflip_RT') ?? findClip('Interact_RT') ?? idleAClip;
 
     const idleA = idleAClip ? mixer.clipAction(idleAClip) : null;
     const idleFold = idleFoldClip ? mixer.clipAction(idleFoldClip) : null;
@@ -399,7 +399,7 @@ function GuideInner({
       } else if (isParked && !reducedMotion) {
         if (!anim.greetedInitial && pose.activeBayIndex === 0 && !frozen && anim.greeting) {
           anim.greetedInitial = true;
-          anim.greetingUntil = now + 4100;
+          anim.greetingUntil = now + Math.max(800, (anim.greeting.getClip().duration - 0.15) * 1000);
         }
         if (anim.greetingUntil > now && anim.greeting) {
           desiredKey = 'greeting';

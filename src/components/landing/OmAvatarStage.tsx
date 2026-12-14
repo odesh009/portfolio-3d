@@ -6,6 +6,10 @@ import { ContactShadows, Environment, Lightformer, useAnimations, useGLTF } from
 import * as THREE from 'three';
 
 const AVATAR_URL = '/models/character/om-avatar.glb';
+const LAND_CLIP = 'Land_Three_Point_RT';
+const CLICK_CLIPS = ['Punch_Cross_RT', 'Bow_RT'] as const;
+const STANDING_IDLE_CLIPS = ['Idle_FoldArms_RT', 'Idle_A_RT'] as const;
+const IDLE_FALLBACK_CLIPS = ['Idle_A_RT', 'Idle_FoldArms_RT', 'Idle_Talking_RT'] as const;
 
 export type AvatarFocus = 'day' | 'night' | 'center';
 
@@ -72,7 +76,8 @@ function AvatarRig({
 
   const [hovered, setHovered] = useState(false);
   const activeClipRef = useRef<string | null>(null);
-  const greetingEndAtRef = useRef<number>(0);
+  const oneShotEndAtRef = useRef<number>(0);
+  const nextIdleSwitchAtRef = useRef<number>(0);
   const prevInteractTokenRef = useRef<number>(interactToken);
   const hasPlayedIntroRef = useRef<boolean>(false);
   const dayLightRef = useRef<THREE.PointLight>(null);
@@ -151,85 +156,97 @@ function AvatarRig({
     activeClipRef.current = clipName;
   };
 
-  // Pick the ideal resting clip based on whether we are centered or presenting Day/Night
-  const getRestingClip = (side: AvatarFocus): string => {
-    if (side !== 'center' && actions['Idle_FoldArms_RT']) {
-      return 'Idle_FoldArms_RT';
+  const pickRandomClip = (candidates: readonly string[]): string => {
+    const available = candidates.filter((name) => Boolean(actions[name]));
+    if (available.length > 0) {
+      return available[Math.floor(Math.random() * available.length)];
     }
-    if (actions['Idle_A_RT']) return 'Idle_A_RT';
-    if (actions['Idle_Talking_RT']) return 'Idle_Talking_RT';
+    for (const fallback of IDLE_FALLBACK_CLIPS) {
+      if (actions[fallback]) return fallback;
+    }
     return Object.keys(actions)[0] ?? '';
   };
 
-  // Play warm Greeting_RT once on initial load, then settle cleanly into Idle_A_RT
+  const scheduleNextIdleRoll = (now: number) => {
+    nextIdleSwitchAtRef.current = now + 2800 + Math.random() * 2400;
+  };
+
+  const enterRandomStandingIdle = (now = performance.now()) => {
+    const desired = pickRandomClip(STANDING_IDLE_CLIPS);
+    if (desired) {
+      transitionTo(desired, true, 0.95);
+    }
+    scheduleNextIdleRoll(now);
+  };
+
+  const playOneShotClip = (clipName: string, timeScale = 1.0) => {
+    const act = actions[clipName];
+    if (!act) return false;
+    const durMs = Math.max(700, (act.getClip().duration / timeScale - 0.14) * 1000);
+    oneShotEndAtRef.current = performance.now() + durMs;
+    nextIdleSwitchAtRef.current = 0;
+    activeClipRef.current = null;
+    transitionTo(clipName, false, timeScale);
+    return true;
+  };
+
+  // Play Land_Three_Point_RT once on initial load, then settle randomly into Idle_FoldArms_RT / Idle_A_RT
   useEffect(() => {
     if (hasPlayedIntroRef.current) return;
-    if (actions['Greeting_RT']) {
+    if (actions[LAND_CLIP]) {
       hasPlayedIntroRef.current = true;
-      greetingEndAtRef.current = performance.now() + 4300;
-      transitionTo('Greeting_RT', false, 1.05);
-    } else if (actions['Idle_A_RT']) {
+      playOneShotClip(LAND_CLIP, 1.0);
+    } else if (Object.keys(actions).length > 0) {
       hasPlayedIntroRef.current = true;
-      transitionTo('Idle_A_RT', true, 0.95);
+      enterRandomStandingIdle();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [actions]);
 
-  // Switch between confident Idle_FoldArms_RT (Day/Night focus) and relaxed Idle_A_RT (center)
-  useEffect(() => {
-    if (isDragging) return;
-    if (activeClipRef.current === 'Greeting_RT' && performance.now() < greetingEndAtRef.current) {
-      return;
-    }
-    const desired = getRestingClip(focusSide);
-    if (desired) {
-      transitionTo(desired, true, 0.95);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [focusSide, isDragging, actions]);
-
-  // Trigger Greeting_RT on direct avatar click (interactToken increment)
+  // Trigger random Punch_Cross_RT or Bow_RT on direct avatar click (interactToken increment)
   useEffect(() => {
     if (interactToken !== prevInteractTokenRef.current) {
       prevInteractTokenRef.current = interactToken;
-      if (!isDragging && actions['Greeting_RT']) {
-        greetingEndAtRef.current = performance.now() + 4300;
-        activeClipRef.current = null;
-        transitionTo('Greeting_RT', false, 1.08);
+      if (!isDragging) {
+        const chosen = pickRandomClip(CLICK_CLIPS);
+        if (chosen) {
+          playOneShotClip(chosen, 1.0);
+        }
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [interactToken, isDragging, actions]);
 
-  // Switch into Walk_RT while dragging the Day/Night seam
+  // Switch into Walk_RT while dragging the Day/Night seam, and back into random standing idles when released
   useEffect(() => {
     if (isDragging) {
       if (actions['Walk_RT']) {
+        oneShotEndAtRef.current = 0;
+        nextIdleSwitchAtRef.current = 0;
         transitionTo('Walk_RT', true, 1.15);
       }
     } else if (activeClipRef.current === 'Walk_RT') {
-      const desired = getRestingClip(focusSide);
-      if (desired) {
-        transitionTo(desired, true, 0.95);
-      }
+      enterRandomStandingIdle();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isDragging, focusSide, actions]);
+  }, [isDragging, actions]);
 
   useFrame((state, delta) => {
     const dt = Math.min(delta, 0.05);
     const now = performance.now();
 
-    // Return smoothly from one-shot Greeting_RT back to resting pose
-    if (
+    // Return smoothly from one-shot clips (Land_Three_Point_RT, Punch_Cross_RT, Bow_RT) to random standing idle
+    if (!isDragging && oneShotEndAtRef.current > 0 && now >= oneShotEndAtRef.current) {
+      oneShotEndAtRef.current = 0;
+      enterRandomStandingIdle(now);
+    } else if (
       !isDragging &&
-      activeClipRef.current === 'Greeting_RT' &&
-      greetingEndAtRef.current > 0 &&
-      now >= greetingEndAtRef.current
+      oneShotEndAtRef.current === 0 &&
+      nextIdleSwitchAtRef.current > 0 &&
+      now >= nextIdleSwitchAtRef.current
     ) {
-      greetingEndAtRef.current = 0;
-      const desired = getRestingClip(focusSide);
-      if (desired) transitionTo(desired, true, 0.95);
+      // Periodically alternate randomly between Idle_FoldArms_RT and Idle_A_RT while standing
+      enterRandomStandingIdle(now);
     }
 
     // Smoothly orient Om's base body toward the active world (or walk direction while dragging),
@@ -276,13 +293,18 @@ function AvatarRig({
       rootRef.current.rotation.y = baseBodyYawRef.current + currentSpinYawRef.current;
     }
 
-    // Fade user-facing gaze out while walking OR while being spun by user drag,
-    // then smoothly re-engage eye contact once settled back facing front.
+    // Fade user-facing gaze out during action one-shots, walking, or user drag spins,
+    // then smoothly re-engage eye contact once settled in standing idles.
+    const isPlayingAction =
+      oneShotEndAtRef.current > 0 ||
+      activeClipRef.current === LAND_CLIP ||
+      activeClipRef.current === 'Punch_Cross_RT' ||
+      activeClipRef.current === 'Bow_RT';
     const isWalking = isDragging || activeClipRef.current === 'Walk_RT';
     const isTurnedByUser = spinState.isSpinning || Math.abs(currentSpinYawRef.current) > 0.14;
     gazeWeightRef.current = THREE.MathUtils.lerp(
       gazeWeightRef.current,
-      isWalking || isTurnedByUser ? 0 : 1,
+      isWalking || isTurnedByUser || isPlayingAction ? 0 : 1,
       Math.min(1, dt * 6),
     );
 
@@ -489,7 +511,7 @@ export default function OmAvatarStage(props: OmAvatarStageProps) {
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
-    // Tap/click without dragging triggers Greeting_RT
+    // Tap/click without dragging triggers random Punch_Cross_RT or Bow_RT
     if (dragTravelRef.current < 6) {
       props.onAvatarClick?.();
     }
@@ -505,7 +527,7 @@ export default function OmAvatarStage(props: OmAvatarStageProps) {
         className={`relative h-full w-full touch-pan-y select-none ${
           spinning ? 'cursor-grabbing' : 'cursor-grab'
         }`}
-        aria-label="Interactive 3D avatar of Om Deshmukh — drag to rotate or click to greet"
+        aria-label="Interactive 3D avatar of Om Deshmukh — drag to rotate or click to interact"
       >
         <Canvas
           dpr={[1, 2]}

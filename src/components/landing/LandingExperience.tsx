@@ -521,7 +521,7 @@ export function LandingExperience() {
               isDragging ? 'opacity-100 text-[#E59D6B]' : 'opacity-75'
             }`}
           >
-            {isDragging ? 'Walking Seam…' : 'Drag Om to Rotate · Click to Greet'}
+            {isDragging ? 'Walking Seam…' : 'Drag Om to Rotate · Click to Interact'}
           </div>
         </div>
       </section>
@@ -637,7 +637,7 @@ export function LandingExperience() {
           </div>
 
           <div className="pointer-events-none absolute bottom-1 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap font-mono text-[8.5px] uppercase tracking-[0.16em] text-[#8C8F96]">
-            {isDragging ? 'Walking Seam…' : 'Drag Om to Rotate · Tap to Greet'}
+            {isDragging ? 'Walking Seam…' : 'Drag Om to Rotate · Tap to Interact'}
           </div>
         </div>
 
