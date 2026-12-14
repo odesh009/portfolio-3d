@@ -8,111 +8,129 @@ tags: ["AI Agents", "Agentforce", "Enterprise AI", "Architecture", "Consulting"]
 featured: false
 ---
 
-Nobody buys a car from a test drive alone. The drive tells you it moves. Then you ask for the service history, the real mileage, what happens when the gearbox fails and who pays for it. The drive is the easy part, and everyone knows it.
+Think about a magic show. The trick works, the room claps, everyone is happy. Then the magician says something different. Buy this trick, and it will work in your house, with your hands, every night, when the lights are bad and nobody is watching.
 
-Software agents are still bought on the test drive.
+The questions change at that moment. Nobody asks "can you do the trick". Everybody asks "what happens when it goes wrong, and who fixes it".
 
-I have sat in enough of these rooms to know the shape of the meeting. Someone demonstrates an agent that reads an email, finds the order, updates the record and replies. It works. People nod. Then someone from finance asks what it costs to run, and the room goes quiet, because the demo answered a question nobody asked: *can this work at all?* The question that decides the budget is *will this work next month on our data, at our volume, when it is wrong?*
+Software agents are still bought at the first kind of moment. Somebody shows a trick. The agent reads an email, finds the order, updates the record and replies. It works. People nod. Then someone from finance asks what it costs to run, and the room goes quiet.
 
-That gap is where agent projects die. Not in the build — in the gap between a convincing demonstration and a fundable decision.
+That silence is where agent projects die. Not in the build. In the gap between a trick that worked once and a machine a business can own.
 
-So here is the version I use now, whether I am the one asking or the one answering. Five questions, each with an artifact behind it. A buyer who cannot get these answered is not being sold an agent. They are being sold hope with a user interface.
+Here are the five questions I ask now, whether I am buying or selling. Each one has an artifact behind it, one page at most. A seller who cannot produce the artifact is not selling an agent. They are selling hope with a user interface.
 
-## Question one: what does one completed task cost?
+## One: what does one finished job cost?
 
-Not one model call. One *completed* task — the thing the business actually wanted to happen, finished, correctly, without a human quietly rescuing it.
+Not one model call. One finished job. The thing the business actually wanted, done correctly, without a person quietly rescuing it at the end.
 
-The difference is brutal, because failure is not free. A task that succeeds on the first attempt costs one attempt. A task that succeeds after two retries costs three, and it consumed a person's attention in between. A task that fails costs everything it spent and produces nothing.
+It sounds like a small difference. Here is a story that shows why it is not.
 
-Here is the arithmetic that changes minds in procurement meetings. Take an agent that succeeds on the first try 90% of the time — a genuinely good number, and one most teams would be pleased with.
+Imagine a delivery service that charges you per trip. Some trips arrive. Some get lost and are sent again. Some are abandoned after three tries, and a person finishes the delivery in their own car. If you count trips, the service looks cheap. If you count pizzas that arrived hot, it looks different.
 
-| | Per 100 tasks |
+Agents work the same way. A job that works first time costs one attempt. A job that works after two retries costs three attempts, and it stole a person's attention in between. A job that fails costs everything it spent and delivers nothing.
+
+Say an agent gets it right the first time ninety times out of a hundred. That is a good number, and most teams would be happy with it.
+
+| | Per 100 jobs |
 |---|---|
-| First-attempt successes | 90 |
-| Retried successes | 6 |
-| Abandoned, escalated to a human | 4 |
-| Model calls for those 100 tasks | ~112 |
-| Attempts per *completed* task | 1.24 |
-| Review time bought back | 90 tasks |
+| Right first time | 90 |
+| Right after a retry | 6 |
+| Given up, sent to a person | 4 |
+| Model calls for those 100 jobs | about 112 |
+| Attempts per finished job | 1.24 |
+| Jobs of a person's day given back | 90 |
 
-Read the second-to-last row and then the last one. The agent made 12% more calls than the naive sum, and it still returned 90 tasks of a person's day. That is a good trade — but you can only make the argument if you measured it. Most proposals skip the measurement and quote the price of a single call, which is a number that describes the agent's best day rather than its average one.
+Read the last two rows together. The agent made twelve percent more calls than the simple sum, and it still gave back ninety jobs of a person's day. That is a good deal. But you can only make that argument if somebody counted.
 
-Ask for: attempts per completed task, and the human review rate. Those two numbers, not the headline model price, are the unit economics.
+Ask for: attempts per finished job, and how often a human has to review. Those two numbers are the real price. The headline model cost describes the agent's best day, not its average one.
 
-## Question two: show me one run, end to end
+## Two: show me one run, start to end
 
-This is the question that separates a team that has operated an agent from a team that has only built one.
+This is the question that separates a team that has run an agent from a team that has only built one.
 
-Ask to see a single real run — not a dashboard, not a summary, one run — with every step in order: which tool was called, with what arguments, what came back, where it decided to try again, and how it ended. Almost nobody can produce this, because they have *logs*, and a log is not a trace.
+Ask to see one real run. Not a dashboard. Not a summary. One run, with every step in order. Which tool was called, with what words, what came back, where it decided to try again, and how it ended.
+
+Almost nobody can produce this, because they have logs. A log is not a trace.
+
+Picture a kitchen at the end of a busy night. A log is the till receipt. It says the kitchen served forty dishes and one order was refunded. A trace is the recipe card for the dish that went wrong, with every step timed, and a red circle around the moment the salt went in twice.
 
 ![A log records events; a trace records a run as a tree of timed spans](/blog/images/trace-not-log.svg)
 
-A log is a flat list of things that happened, in the order the machine wrote them. It can tell you a request failed. It cannot tell you which step in a multi-step run failed, what the agent was trying to do when it failed, or whether the same failure has happened four times this week under a different request.
+Both describe the same night. Only one tells you which step to fix.
 
-A trace is the run expressed as a tree: the whole task at the top, then each model call and each tool call nested underneath with its own timing and its own outcome. Same events, different structure, and the structure is the whole point. When a run goes wrong, a log gives you a search problem across thousands of lines. A trace gives you a branch — this subtree, this tool, this argument — and the failure is usually visible in seconds.
+A log is a flat list of things that happened, in the order the machine wrote them. It can tell you a request failed. It cannot tell you which step in a five step run failed, what the agent was trying to do at that moment, or whether the same failure happened four times this week under a different request.
 
-That is why tracing has become a product category inside a year. It is also why the first serious question to ask any agent vendor is not "does it work" but "show me the trace of the time it didn't".
+A trace is the run drawn as a tree. The whole job sits at the top. Under it, each model call and each tool call sits nested, with its own time and its own result. The search problem becomes a branch. This part, this tool, this argument.
 
-Ask for: one trace from a bad run, with the tool call that caused it highlighted. If the vendor blushes, you have your answer.
+Ask for: one trace from a bad run, with the tool call that caused it highlighted. If the seller goes quiet, you have your answer.
 
-## Question three: how does it fail, and who catches it?
+## Three: how does it break, and who catches it?
 
-Every agent fails. The useful question is what happens in the ninety seconds afterwards.
+Every agent breaks. The useful question is what happens in the ninety seconds after it breaks.
 
-There are three properties worth writing down before a build starts, and a good agent design states all three for every action it can take:
+There are three things to write down before a build starts. A good design states all three for every action the agent can take.
 
-- **Blast radius.** What is the worst thing this specific action can do if it is wrong once? Reading a record and drafting an email have small radii. Issuing a refund, deleting an account, or sending a contract to a customer have large ones.
-- **Reversibility.** Can the consequence be undone, and how long does that take? A wrong draft is undone in one edit. A wrong payment is a reconciliation project.
-- **Gate.** Who or what has to approve before the action executes — and is that gate designed in, or bolted on after the first incident?
+- **Reach.** What is the worst thing this action can do if it is wrong once? Reading a record and drafting an email do little harm. Sending a refund, deleting an account, or posting a contract do more.
+- **Undo.** How long until the mistake is reversed? A wrong draft is one edit. A wrong payment is a month of paperwork.
+- **Gate.** Who says yes before the action happens? A person, a rule, or nobody.
 
-The pattern that works is boring: let the agent act freely where the radius is small and the action is reversible, and put a human gate in front of everything else. Not because the agent is untrustworthy in general, but because the two properties that matter — small radius, cheap undo — are properties of the *action*, not of the agent's quality.
+Here is the picture I use with clients. Give a child a small sheet of paper and a paintbrush. Mess is fine, the paper is cheap, you throw it away. Now give the same child a paintbrush and a white wall in a hotel lobby. Same child, same paintbrush, a very different decision about who holds the brush.
 
-A proposal that says "the agent will be reviewed before taking any action" has not answered this question. It has avoided the work of classifying actions, which is the entire design.
+The action decides the gate. Not the quality of the agent. An action with small reach and cheap undo can run free. Everything else waits for a person.
 
-Ask for: a list of every action the agent can take, with its radius, its reversibility and its gate. It fits on one page. If the page is empty, the design is not done.
+A proposal that says "the agent will be reviewed before taking any action" has not answered this question. It has skipped the work of sorting actions into safe and dangerous, and that sorting is the whole design.
 
-## Question four: what happens to our data?
+Ask for: a list of every action the agent can take, with its reach, its undo and its gate. It fits on one page. An empty page means the design is not done.
 
-This question gets skipped in the excitement and then blocks the project in security review three weeks later.
+## Four: what happens to our data?
 
-The honest version is a data flow, drawn once, that answers four things: what the agent reads, what leaves the perimeter, what the provider can retain, and how long anything persists. Most teams can answer the first and are vague on the other three, which is exactly the order in which a security reviewer will ask them.
+This question gets skipped in the excitement, and then it blocks the project in security review three weeks later.
 
-The distinction that matters commercially: an agent that sends data to a model provider to reason about it is not the same as an agent that stores that data with the provider. The first is a processing relationship. The second is a data residency question with a legal owner. Teams conflate them constantly, and the conflation is expensive — it either kills a safe project or ships an unsafe one.
+The honest version is one drawing of the data flow, answering four things. What the agent reads. What leaves your systems. What the provider keeps. How long anything stays.
 
-Two habits make this cheap. Keep the retrieval boundary explicit, so it is obvious which records can even reach the model. And assume anything that reaches the model should be treatable as disclosed, because that is the conservative reading and it is usually correct.
+Here is a way to think about it that a nine year old would follow. Posting a letter is not the same as renting a box at the post office. Posting means the letter is handled and gone. Renting a box means a copy sits in a building far away, and somebody has to decide for how long, and who is allowed to open it.
 
-Ask for: a one-page data flow showing every boundary a record crosses, and the retention rule on the other side of each one.
+Most teams can describe what they send. They are vague about what is kept, which is exactly the question a reviewer asks second.
 
-## Question five: will it still work in month three?
+The expensive confusion: an agent that sends data to a model so the model can think about it is not the same as an agent that stores that data with the provider. One is a processing arrangement. The other is a residency question with a legal owner. Mixing them up either kills a safe project or ships an unsafe one.
 
-Every agent degrades. The model provider updates a version, the business changes a process, a data field quietly changes meaning, and an agent that scored well in week one starts making a specific new mistake that nobody notices because nobody is measuring.
+Two cheap habits. Keep the line clear about which records can reach the model at all. And assume anything that reaches the model should be treated as disclosed, because that is the safe reading, and it is usually the true one.
 
-The answer to this is not monitoring. Monitoring tells you the service is up. It does not tell you the answers got worse.
+Ask for: a one page data flow showing every boundary a record crosses, and the rule on the far side of each boundary.
 
-The answer is a small, boring, frozen evaluation set: thirty to fifty real tasks, with known correct outcomes, that anyone can run in minutes. Not a benchmark, not a research harness — the same fifty tasks every week, scored the same way, so that a regression is a number going down rather than an angry email going up.
+## Five: will it still work in month three?
+
+Every agent gets worse over time. The provider updates a model. The business changes a process. A field quietly starts meaning something different. An agent that scored well in week one starts making a new mistake, and nobody notices because nobody is counting.
+
+Watching the service does not help. Monitoring tells you the lights are on. It does not tell you the answers got worse.
+
+Think of a bicycle. You cannot check it once and ride it forever. You check the brakes every Sunday, the same way, and you notice the day the brake stops working before the hill does.
+
+For an agent, that Sunday check is a small frozen set of real jobs. Thirty to fifty of them, with known correct answers, that anyone can run in minutes. Not a benchmark. Not a research project. The same fifty jobs, every week, scored the same way, so a problem shows up as a number going down instead of an angry email going up.
 
 ![An evaluation set turns drift into a number: same tasks, weekly, scored](/blog/images/agent-eval-loop.svg)
 
-The commercial value of that set is disproportionate to its cost. It converts "we think it is fine" into evidence, which is the difference between an agent the business trusts with more work and an agent that gets quietly switched off after the first bad month.
+The value of that set is much bigger than its cost. It turns "we think it is fine" into evidence. That is the difference between an agent the business trusts with more work and an agent that gets switched off after the first bad month.
 
-Ask for: the evaluation set, its pass rate today, and who is responsible for running it next month. If the answer to the last part is "nobody yet", the project has an expiry date.
+Ask for: the set, its pass rate today, and the name of the person who will run it next month. If the last answer is "nobody yet", the project has an expiry date.
 
-## What this means commercially
+## What these five add up to
 
-Put together, those five answers are a gate. A demonstration proves possibility; the gate proves the thing can be owned.
+Five answers make one gate. A demonstration proves an agent is possible. The gate proves it can be owned.
 
 ![Five gates between a working demo and a funded build](/blog/images/agent-readiness-gates.svg)
 
-Which reframes how this work should be sold. A two-week readiness assessment ahead of a build is not a delay and not a consultancy invention. It is the cheapest possible way to find out whether the expensive part is worth starting — five artifacts, one page each, scored honestly. Half the projects I have seen fail would have failed inside that fortnight, for a tenth of the money and none of the reputational cost.
+That changes how this work should be sold. A two week readiness check before a build is not delay, and it is not a consultancy invention. It is the cheapest way to find out whether the expensive part is worth starting. Five artifacts, one page each, scored honestly.
 
-The build then gets easier in a way that is almost embarrassing. Every requirement in the statement of work traces back to a gate that has already been measured, so the arguments about scope become arguments about numbers.
+Half the failed projects I have seen would have failed inside those two weeks, for a tenth of the money and none of the reputational damage.
 
-## Where this breaks down
+The build gets easier after that, almost embarrassingly so. Every line in the contract traces back to something already measured, so arguments about scope become arguments about numbers.
+
+## Where this breaks
 
 Two honest weaknesses.
 
-First, there is no accepted standard for agent evaluation, so the gate is only as good as the person designing it — and it can be gamed. A team that wants to pass will pick fifty easy tasks and pass. The defence is not more rigour in the rubric; it is having the buyer's own people choose the tasks.
+First, there is no agreed standard for testing agents. The gate is only as good as the person who designs it, and a team that wants to pass will pick fifty easy jobs and pass. The defence is not a stricter rubric. It is letting the buyer's own people choose the jobs.
 
-Second, the five questions are biased towards agents that do discrete, re-doable work. For an agent whose value is exploration — research, triage, ideation — attempts per completed task is a bad metric and a frozen eval set will punish the thing that makes it useful. In that case, the honest answer is that the gate needs a different fifth question, and pretending otherwise flatters the framework.
+Second, these five questions favour agents that do repeatable, countable work. For an agent whose value is exploring, like research or triage or ideas, attempts per finished job is a poor measure, and a frozen test set punishes the thing that makes it useful. In that case the honest answer is that the gate needs a different fifth question, and pretending otherwise would just flatter the framework.
 
-Still, the direction holds. The question is never whether the agent can do the thing once, in front of an audience. It is whether, six months from now, on a Tuesday, someone can show you what it did, what it cost, and what it got wrong.
+Still, the direction holds. The question is never whether the agent can do the thing once, in front of an audience. It is whether, six months from now, on an ordinary Tuesday, somebody can show you what it did, what it cost, and what it got wrong.
