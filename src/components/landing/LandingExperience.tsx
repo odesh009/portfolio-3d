@@ -13,14 +13,15 @@ import {
   NIGHT_EDGES,
   type LandingScenario,
   type RouterNode,
+  type WorldSide,
 } from './routerData';
 import type { AvatarFocus } from './OmAvatarStage';
 
 const OmAvatarStage = dynamic(() => import('./OmAvatarStage'), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full w-full items-end justify-center pb-12">
-      <div className="h-44 w-px bg-gradient-to-t from-[#C97A46]/60 via-white/30 to-transparent animate-pulse" />
+    <div className="flex h-full w-full items-end justify-center pb-10">
+      <div className="h-36 w-px bg-gradient-to-t from-[#C97A46]/60 via-white/30 to-transparent animate-pulse" />
     </div>
   ),
 });
@@ -31,7 +32,8 @@ function clamp(v: number, min: number, max: number) {
 
 export function LandingExperience() {
   const router = useRouter();
-  const stageRef = useRef<HTMLDivElement>(null);
+  const desktopStageRef = useRef<HTMLDivElement>(null);
+  const mobileStageRef = useRef<HTMLDivElement>(null);
 
   // Split percentage: 50 = balanced; >54 = Day expanded; <46 = Night expanded
   const [split, setSplit] = useState<number>(50);
@@ -43,8 +45,9 @@ export function LandingExperience() {
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>('architect');
   const [pulseKey, setPulseKey] = useState<number>(1);
   const [interactToken, setInteractToken] = useState<number>(0);
+  const [mobileGraphTab, setMobileGraphTab] = useState<WorldSide>('day');
 
-  // Smooth programmatic glide when clicking presets / scenarios (disabled during manual drag)
+  // Smooth programmatic glide when clicking presets / scenarios
   const targetSplitRef = useRef<number | null>(null);
   const rafRef = useRef<number | null>(null);
 
@@ -96,7 +99,6 @@ export function LandingExperience() {
   const highlightedEdges = useMemo(() => {
     const set = new Set<string>();
     if (activeScenarioId === 'dossier' && !isDragging && Math.abs(split - 50) <= 6) {
-      // Balanced overview: pulse both worlds subtly along primary hubs
       set.add('d-legacy-arch');
       set.add('d-arch-cpq');
       set.add('n-intent-hermes');
@@ -117,6 +119,7 @@ export function LandingExperience() {
   const handleSelectNode = useCallback(
     (node: RouterNode) => {
       setSelectedNodeId(node.id);
+      setMobileGraphTab(node.side);
       setActiveScenarioId(
         node.side === 'day'
           ? node.id === 'delivery'
@@ -142,6 +145,9 @@ export function LandingExperience() {
       }
       setActiveScenarioId(scenario.id);
       setSelectedNodeId(scenario.activeNodeId);
+      if (scenario.world === 'day' || scenario.world === 'night') {
+        setMobileGraphTab(scenario.world);
+      }
       setPulseKey((k) => k + 1);
       glideToSplit(scenario.targetSplit);
     },
@@ -154,10 +160,12 @@ export function LandingExperience() {
       if (mode === 'day') {
         setActiveScenarioId('enterprise');
         setSelectedNodeId('architect');
+        setMobileGraphTab('day');
         glideToSplit(68);
       } else if (mode === 'night') {
         setActiveScenarioId('writing');
         setSelectedNodeId('hermes');
+        setMobileGraphTab('night');
         glideToSplit(32);
       } else {
         setActiveScenarioId('dossier');
@@ -173,34 +181,40 @@ export function LandingExperience() {
     setInteractToken((t) => t + 1);
   }, []);
 
-  // Seam drag handlers
-  const updateSplitFromClientX = useCallback((clientX: number) => {
-    const el = stageRef.current;
-    if (!el) return;
-    const rect = el.getBoundingClientRect();
-    if (rect.width <= 0) return;
-    const pct = clamp(((clientX - rect.left) / rect.width) * 100, 24, 76);
-    const dx = clientX - lastDragXRef.current;
-    if (Math.abs(dx) > 1.2) {
-      setDragDirection(dx > 0 ? 1 : -1);
-      lastDragXRef.current = clientX;
-    }
-    setSplit(pct);
-  }, []);
+  // Seam drag handlers (shared across desktop seam & touch mobile stage)
+  const updateSplitFromClientX = useCallback(
+    (clientX: number, container: HTMLDivElement | null) => {
+      if (!container) return;
+      const rect = container.getBoundingClientRect();
+      if (rect.width <= 0) return;
+      const pct = clamp(((clientX - rect.left) / rect.width) * 100, 24, 76);
+      const dx = clientX - lastDragXRef.current;
+      if (Math.abs(dx) > 1.2) {
+        setDragDirection(dx > 0 ? 1 : -1);
+        lastDragXRef.current = clientX;
+      }
+      setSplit(pct);
+    },
+    [],
+  );
 
-  const handleSeamPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    targetSplitRef.current = null;
-    if (rafRef.current) cancelAnimationFrame(rafRef.current);
-    setIsDragging(true);
-    lastDragXRef.current = e.clientX;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    updateSplitFromClientX(e.clientX);
-  };
+  const makeSeamPointerDown =
+    (ref: React.RefObject<HTMLDivElement | null>) =>
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      targetSplitRef.current = null;
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      setIsDragging(true);
+      lastDragXRef.current = e.clientX;
+      e.currentTarget.setPointerCapture(e.pointerId);
+      updateSplitFromClientX(e.clientX, ref.current);
+    };
 
-  const handleSeamPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isDragging) return;
-    updateSplitFromClientX(e.clientX);
-  };
+  const makeSeamPointerMove =
+    (ref: React.RefObject<HTMLDivElement | null>) =>
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!isDragging) return;
+      updateSplitFromClientX(e.clientX, ref.current);
+    };
 
   const handleSeamPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!isDragging) return;
@@ -210,19 +224,20 @@ export function LandingExperience() {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
     setPulseKey((k) => k + 1);
-    // Sync active readout with whichever side the user pulled open
     if (split > 56) {
       setActiveScenarioId('enterprise');
       setSelectedNodeId('architect');
+      setMobileGraphTab('day');
     } else if (split < 44) {
       setActiveScenarioId('writing');
       setSelectedNodeId('hermes');
+      setMobileGraphTab('night');
     } else {
       setActiveScenarioId('dossier');
     }
   };
 
-  // Current readout content (prioritize clicked node if not in balanced overview)
+  // Current readout content
   const readout = useMemo(() => {
     const isBalanced = activeScenarioId === 'dossier' && Math.abs(split - 50) <= 6;
     if (!isBalanced && selectedNode) {
@@ -255,30 +270,37 @@ export function LandingExperience() {
   const avatarLeftPct = clamp(split, 30, 70);
 
   return (
-    <div className="relative flex min-h-[calc(100dvh-4rem)] flex-col overflow-hidden bg-[#0B0C0E] text-[#F3F2EE] lg:h-[calc(100dvh-4rem)] lg:max-h-[calc(100dvh-4rem)]">
+    <div className="relative flex min-h-[calc(100dvh-4rem)] flex-col bg-[#0B0C0E] text-[#F3F2EE] lg:[@media(min-height:800px)]:h-[calc(100dvh-4rem)] lg:[@media(min-height:800px)]:max-h-[calc(100dvh-4rem)] lg:[@media(min-height:800px)]:overflow-hidden">
       {/* TOP EDITORIAL HEADER STRIP */}
-      <header className="relative z-20 mx-auto flex w-full max-w-[1440px] shrink-0 flex-col gap-2 border-b border-white/[0.06] px-6 py-2.5 sm:px-10 lg:flex-row lg:items-center lg:justify-between">
-        <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-[#C97A46]">
-            Om Deshmukh · Solution Architect · Synechron · Pune
-          </p>
-          <h1 className="mt-0.5 text-[clamp(1.45rem,2.3vw,2.15rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-[#F3F2EE]">
-            I architect cloud systems &amp;{' '}
-            <span className="font-serif italic font-normal text-[#C97A46]">AI agents.</span>
+      <header className="relative z-20 mx-auto flex w-full max-w-[1440px] shrink-0 flex-col gap-2.5 border-b border-white/[0.06] px-4 py-3 sm:px-8 lg:flex-row lg:items-center lg:justify-between lg:px-10 lg:py-2.5">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <p className="font-mono text-[9.5px] uppercase tracking-[0.2em] text-[#C97A46] sm:text-[10px]">
+              Om Deshmukh · Solution Architect · Synechron · Pune
+            </p>
+            <span className="inline-flex items-center gap-1.5 border border-white/[0.08] bg-[#111318]/80 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.12em] text-[#A1A3AA] lg:hidden">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#43D98B]" />
+              17 Certs
+            </span>
+          </div>
+          <h1 className="mt-0.5 text-[clamp(1.35rem,3.6vw,2.15rem)] font-semibold leading-[1.08] tracking-[-0.03em] text-[#F3F2EE]">
+            I architect{' '}
+            <span className="text-[#93B4FF]">enterprise cloud</span> &amp;{' '}
+            <span className="font-serif italic font-normal text-[#C97A46]">agentic AI.</span>
           </h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
           {/* Day / Center / Night Segmented Switch */}
           <div
-            className="inline-flex items-center border border-white/[0.1] bg-[#111318]/90 p-0.5 font-mono text-[10px] uppercase tracking-[0.16em]"
+            className="grid w-full grid-cols-3 border border-white/[0.1] bg-[#111318]/90 p-0.5 font-mono text-[9.5px] uppercase tracking-[0.12em] sm:inline-flex sm:w-auto sm:text-[10px] sm:tracking-[0.16em]"
             role="group"
             aria-label="Switch between Day Enterprise Cloud and Night Agentic AI worlds"
           >
             <button
               type="button"
               onClick={() => handleModePreset('day')}
-              className={`px-3 py-1.5 transition-colors cursor-pointer ${
+              className={`px-2.5 py-1.5 text-center transition-colors cursor-pointer sm:px-3 ${
                 split > 55
                   ? 'bg-[#6B8CFF]/20 text-[#93B4FF]'
                   : 'text-[#8C8F96] hover:text-[#F3F2EE]'
@@ -289,7 +311,7 @@ export function LandingExperience() {
             <button
               type="button"
               onClick={() => handleModePreset('center')}
-              className={`px-2.5 py-1.5 transition-colors cursor-pointer ${
+              className={`px-2 py-1.5 text-center transition-colors cursor-pointer sm:px-2.5 ${
                 split >= 45 && split <= 55
                   ? 'bg-white/[0.09] text-[#F3F2EE]'
                   : 'text-[#8C8F96] hover:text-[#F3F2EE]'
@@ -300,7 +322,7 @@ export function LandingExperience() {
             <button
               type="button"
               onClick={() => handleModePreset('night')}
-              className={`px-3 py-1.5 transition-colors cursor-pointer ${
+              className={`px-2.5 py-1.5 text-center transition-colors cursor-pointer sm:px-3 ${
                 split < 45
                   ? 'bg-[#C97A46]/25 text-[#E59D6B]'
                   : 'text-[#8C8F96] hover:text-[#F3F2EE]'
@@ -310,17 +332,20 @@ export function LandingExperience() {
             </button>
           </div>
 
-          <div className="hidden items-center gap-2 border border-white/[0.08] bg-[#111318]/80 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#A1A3AA] xl:inline-flex">
+          <div className="hidden items-center gap-2 border border-white/[0.08] bg-[#111318]/80 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#A1A3AA] lg:inline-flex">
             <span className="h-1.5 w-1.5 rounded-full bg-[#43D98B]" />
             17 Certs · Open to Roles
           </div>
         </div>
       </header>
 
-      {/* INTERACTIVE DAY / NIGHT SPLIT STAGE + LIVE ARCHITECTURE ROUTER + 3D AVATURN AVATAR */}
+      {/* ===================================================================== */}
+      {/* DESKTOP & LARGE LANDSCAPE STAGE (lg+: >= 1024px)                      */}
+      {/* Full split seam + side-by-side interactive SVG graphs + Om in center  */}
+      {/* ===================================================================== */}
       <section
-        ref={stageRef}
-        className="relative flex-1 min-h-0 w-full overflow-hidden border-b border-white/[0.06]"
+        ref={desktopStageRef}
+        className="relative hidden flex-1 min-h-[430px] w-full overflow-hidden border-b border-white/[0.06] lg:block"
         aria-label="Interactive Day and Night architecture workspace"
       >
         {/* LEFT WORLD: BY DAY — ENTERPRISE CLOUD */}
@@ -332,7 +357,6 @@ export function LandingExperience() {
               'radial-gradient(ellipse 65% 80% at 24% 48%, rgba(107, 140, 255, 0.14) 0%, rgba(11, 13, 19, 0.98) 72%)',
           }}
         >
-          {/* Architectural blueprint grid */}
           <div
             className="pointer-events-none absolute inset-0 opacity-35"
             style={{
@@ -342,19 +366,17 @@ export function LandingExperience() {
             }}
           />
 
-          {/* World badge top-left */}
-          <div className="pointer-events-none absolute left-6 top-5 z-10 sm:left-10">
+          <div className="pointer-events-none absolute left-6 top-4 z-10 xl:left-10 xl:top-5">
             <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#93B4FF]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#6B8CFF]" />
               By Day · Enterprise Cloud
             </div>
             <p className="mt-1 font-mono text-[10px] tracking-[0.08em] text-[#7D859A]">
-              CLICK ANY NODE TO ROUTE LIVE SIGNAL
+              SALESFORCE · CPQ · AWS · OAUTH2
             </p>
           </div>
 
-          {/* Interactive Enterprise Cloud Graph */}
-          <div className="absolute left-3 top-1/2 z-10 h-[78%] w-[39%] min-w-[280px] max-w-[540px] -translate-y-1/2 sm:left-8">
+          <div className="absolute left-3 top-1/2 z-10 h-[78%] w-[35%] max-w-[540px] -translate-y-1/2 xl:left-8 xl:w-[37%]">
             <ArchitectureRouterGraph
               side="day"
               activeNodeId={selectedNodeId}
@@ -365,7 +387,6 @@ export function LandingExperience() {
             />
           </div>
 
-          {/* Revealed Day Spec Strip (visible when Day side is pulled past 58%) */}
           <div
             className={`pointer-events-none absolute right-[40%] top-16 hidden max-w-[215px] border border-[#6B8CFF]/25 bg-[#0D111B]/88 p-3 backdrop-blur-sm transition-opacity duration-300 xl:block ${
               split > 60 ? 'opacity-100' : 'opacity-0'
@@ -391,7 +412,6 @@ export function LandingExperience() {
               'radial-gradient(ellipse 65% 80% at 76% 48%, rgba(201, 122, 70, 0.14) 0%, rgba(12, 11, 12, 0.98) 72%)',
           }}
         >
-          {/* Warm circuit dot matrix */}
           <div
             className="pointer-events-none absolute inset-0 opacity-40"
             style={{
@@ -401,19 +421,17 @@ export function LandingExperience() {
             }}
           />
 
-          {/* World badge top-right */}
-          <div className="pointer-events-none absolute right-6 top-5 z-10 text-right sm:right-10">
+          <div className="pointer-events-none absolute right-6 top-4 z-10 text-right xl:right-10 xl:top-5">
             <div className="flex items-center justify-end gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-[#E59D6B]">
               By Night · Agentic AI
               <span className="h-1.5 w-1.5 rounded-full bg-[#C97A46]" />
             </div>
             <p className="mt-1 font-mono text-[10px] tracking-[0.08em] text-[#8E7D73]">
-              HERMES · MCP · HINDSIGHT MEMORY
+              JUGAAD · MCP · HINDSIGHT · AGRITECH
             </p>
           </div>
 
-          {/* Interactive Agentic AI Graph */}
-          <div className="absolute right-3 top-1/2 z-10 h-[78%] w-[39%] min-w-[280px] max-w-[540px] -translate-y-1/2 sm:right-8">
+          <div className="absolute right-3 top-1/2 z-10 h-[78%] w-[35%] max-w-[540px] -translate-y-1/2 xl:right-8 xl:w-[37%]">
             <ArchitectureRouterGraph
               side="night"
               activeNodeId={selectedNodeId}
@@ -424,7 +442,6 @@ export function LandingExperience() {
             />
           </div>
 
-          {/* Revealed Night Spec Strip (visible when Night side is pulled past 58%) */}
           <div
             className={`pointer-events-none absolute left-[40%] top-16 hidden max-w-[220px] border border-[#C97A46]/30 bg-[#15110E]/88 p-3 backdrop-blur-sm transition-opacity duration-300 xl:block ${
               split < 40 ? 'opacity-100' : 'opacity-0'
@@ -434,33 +451,33 @@ export function LandingExperience() {
               Agentic Build Stack
             </div>
             <div className="mt-1.5 space-y-1 font-mono text-[10px] text-[#E4D7CE]">
-              <div>· Hermes + Claude Code Split</div>
+              <div>· Jugaad + Personal Agent Stack</div>
               <div>· Bitbucket &amp; Jira MCP Servers</div>
-              <div>· Hindsight Graph + Wiki Memory</div>
+              <div>· Hindsight Memory &amp; AgriTech</div>
             </div>
           </div>
         </div>
 
-        {/* SUBTLE HORIZON FLOOR LINE SO AVATAR FEELS PHYSICALLY GROUNDED */}
+        {/* SUBTLE HORIZON FLOOR LINE */}
         <div className="pointer-events-none absolute inset-x-0 bottom-9 z-10 h-px bg-gradient-to-r from-[#6B8CFF]/20 via-white/15 to-[#C97A46]/20" />
 
-        {/* GLOWING VERTICAL SEAM LINE BEHIND AVATAR (never cuts across Om's face) */}
+        {/* GLOWING VERTICAL SEAM LINE BEHIND AVATAR */}
         <div
           style={{ left: `${split}%` }}
           className="pointer-events-none absolute inset-y-0 z-[15] w-px -translate-x-1/2 bg-gradient-to-b from-[#6B8CFF]/85 via-white/40 to-[#C97A46]/85"
         />
 
-        {/* FULL-HEIGHT SEAM DRAG ZONE (behind avatar body so clicking Om still triggers pulse) */}
+        {/* FULL-HEIGHT SEAM DRAG ZONE */}
         <div
-          onPointerDown={handleSeamPointerDown}
-          onPointerMove={handleSeamPointerMove}
+          onPointerDown={makeSeamPointerDown(desktopStageRef)}
+          onPointerMove={makeSeamPointerMove(desktopStageRef)}
           onPointerUp={handleSeamPointerUp}
           onPointerCancel={handleSeamPointerUp}
           style={{ left: `${split}%` }}
           className="absolute inset-y-0 z-[16] w-10 -translate-x-1/2 cursor-ew-resize touch-none select-none"
         />
 
-        {/* TACTILE TOP DRAG SEAM PILL HANDLE (above avatar head) */}
+        {/* TACTILE TOP DRAG SEAM PILL HANDLE */}
         <div
           role="slider"
           tabIndex={0}
@@ -468,8 +485,8 @@ export function LandingExperience() {
           aria-valuemin={24}
           aria-valuemax={76}
           aria-valuenow={Math.round(split)}
-          onPointerDown={handleSeamPointerDown}
-          onPointerMove={handleSeamPointerMove}
+          onPointerDown={makeSeamPointerDown(desktopStageRef)}
+          onPointerMove={makeSeamPointerMove(desktopStageRef)}
           onPointerUp={handleSeamPointerUp}
           onPointerCancel={handleSeamPointerUp}
           onKeyDown={(e) => {
@@ -485,10 +502,10 @@ export function LandingExperience() {
           </div>
         </div>
 
-        {/* OM'S REAL 3D AVATURN AVATAR STANDING ON THE SEAM (FITTED TO PANEL) */}
+        {/* OM'S 3D AVATURN AVATAR STANDING ON DESKTOP SEAM */}
         <div
           style={{ left: `${avatarLeftPct}%` }}
-          className="pointer-events-auto absolute bottom-2 top-8 z-20 w-[300px] -translate-x-1/2 sm:w-[350px] lg:w-[385px]"
+          className="pointer-events-auto absolute bottom-2 top-8 z-20 w-[290px] -translate-x-1/2 xl:w-[360px] 2xl:w-[395px]"
         >
           <OmAvatarStage
             focusSide={focusSide}
@@ -499,24 +516,188 @@ export function LandingExperience() {
             interactToken={interactToken}
             onAvatarClick={handleAvatarClick}
           />
-
-          {/* Subtle grounded caption right at feet */}
           <div
             className={`pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-[9px] uppercase tracking-[0.18em] text-[#8C8F96] transition-opacity duration-200 ${
               isDragging ? 'opacity-100 text-[#E59D6B]' : 'opacity-75'
             }`}
           >
-            {isDragging ? 'Walking Seam…' : 'Click Om to Greet · Drag Seam'}
+            {isDragging ? 'Walking Seam…' : 'Drag Om to Rotate · Click to Greet'}
+          </div>
+        </div>
+      </section>
+
+      {/* ===================================================================== */}
+      {/* MOBILE & PORTRAIT TABLET EXPERIENCE (< lg: < 1024px)                  */}
+      {/* Clean full-width Avatar Stage + Full-Width Interactive Router Below   */}
+      {/* ===================================================================== */}
+      <section
+        className="flex flex-col border-b border-white/[0.06] lg:hidden"
+        aria-label="Mobile interactive Day and Night stage and architecture router"
+      >
+        {/* Clean Portrait / Touch Split Stage for Om */}
+        <div
+          ref={mobileStageRef}
+          className="relative h-[300px] w-full overflow-hidden border-b border-white/[0.06] sm:h-[360px]"
+        >
+          {/* Left Day Backdrop */}
+          <div
+            className="absolute inset-0"
+            style={{
+              clipPath: `inset(0 ${100 - split}% 0 0)`,
+              background:
+                'radial-gradient(circle at 25% 45%, rgba(107, 140, 255, 0.16) 0%, rgba(11, 13, 19, 0.98) 76%)',
+            }}
+          >
+            <div
+              className="pointer-events-none absolute inset-0 opacity-30"
+              style={{
+                backgroundImage:
+                  'linear-gradient(to right, rgba(107,140,255,0.14) 1px, transparent 1px), linear-gradient(to bottom, rgba(107,140,255,0.14) 1px, transparent 1px)',
+                backgroundSize: '32px 32px',
+              }}
+            />
+            <div
+              className={`pointer-events-none absolute bottom-8 left-3 font-mono text-[9px] uppercase tracking-[0.14em] text-[#93B4FF] transition-opacity ${
+                split < 36 ? 'opacity-0' : 'opacity-90'
+              }`}
+            >
+              Day · Cloud
+            </div>
+          </div>
+
+          {/* Right Night Backdrop */}
+          <div
+            className="absolute inset-0"
+            style={{
+              clipPath: `inset(0 0 0 ${split}%)`,
+              background:
+                'radial-gradient(circle at 75% 45%, rgba(201, 122, 70, 0.16) 0%, rgba(12, 11, 12, 0.98) 76%)',
+            }}
+          >
+            <div
+              className="pointer-events-none absolute inset-0 opacity-35"
+              style={{
+                backgroundImage:
+                  'radial-gradient(rgba(201, 122, 70, 0.36) 1px, transparent 1px)',
+                backgroundSize: '22px 22px',
+              }}
+            />
+            <div
+              className={`pointer-events-none absolute bottom-8 right-3 font-mono text-[9px] uppercase tracking-[0.14em] text-[#E59D6B] transition-opacity ${
+                split > 64 ? 'opacity-0' : 'opacity-90'
+              }`}
+            >
+              Night · AI
+            </div>
+          </div>
+
+          <div className="pointer-events-none absolute inset-x-0 bottom-7 z-10 h-px bg-gradient-to-r from-[#6B8CFF]/25 via-white/20 to-[#C97A46]/25" />
+
+          {/* Vertical seam divider behind avatar */}
+          <div
+            style={{ left: `${split}%` }}
+            className="pointer-events-none absolute inset-y-0 z-[15] w-px -translate-x-1/2 bg-gradient-to-b from-[#6B8CFF]/80 via-white/40 to-[#C97A46]/80"
+          />
+
+          {/* Touch-friendly drag handle at top center of seam */}
+          <div
+            role="slider"
+            tabIndex={0}
+            aria-label="Drag seam between Cloud and AI"
+            aria-valuemin={24}
+            aria-valuemax={76}
+            aria-valuenow={Math.round(split)}
+            onPointerDown={makeSeamPointerDown(mobileStageRef)}
+            onPointerMove={makeSeamPointerMove(mobileStageRef)}
+            onPointerUp={handleSeamPointerUp}
+            onPointerCancel={handleSeamPointerUp}
+            style={{ left: `${split}%` }}
+            className="absolute top-2.5 z-30 -translate-x-1/2 cursor-ew-resize touch-none select-none"
+          >
+            <div className="flex items-center gap-1 whitespace-nowrap border border-white/20 bg-[#0F1116]/95 px-2 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.14em] text-[#E8E6E1]">
+              <GripVertical className="h-2.5 w-2.5 text-[#C97A46]" />
+              Seam
+            </div>
+          </div>
+
+          {/* Om cleanly centered on mobile seam */}
+          <div
+            style={{ left: `${avatarLeftPct}%` }}
+            className="pointer-events-auto absolute bottom-1 top-6 z-20 w-[230px] -translate-x-1/2 sm:w-[270px]"
+          >
+            <OmAvatarStage
+              focusSide={focusSide}
+              splitPercent={split}
+              avatarLeftPercent={avatarLeftPct}
+              isDragging={isDragging}
+              dragDirection={dragDirection}
+              interactToken={interactToken}
+              onAvatarClick={handleAvatarClick}
+            />
+          </div>
+
+          <div className="pointer-events-none absolute bottom-1 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap font-mono text-[8.5px] uppercase tracking-[0.16em] text-[#8C8F96]">
+            {isDragging ? 'Walking Seam…' : 'Drag Om to Rotate · Tap to Greet'}
+          </div>
+        </div>
+
+        {/* Interactive Full-Width Mobile/Tablet Router Panel */}
+        <div className="bg-[#0D0F14] px-4 py-3.5 sm:px-8">
+          <div className="mx-auto flex max-w-[680px] items-center justify-between gap-2 pb-2.5">
+            <span className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-[#8C8F96]">
+              Tap any node to inspect route
+            </span>
+            <div className="inline-flex border border-white/[0.1] bg-[#111318] p-0.5 font-mono text-[9px] uppercase tracking-[0.12em]">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileGraphTab('day');
+                  glideToSplit(66);
+                }}
+                className={`px-2.5 py-1 cursor-pointer transition-colors ${
+                  mobileGraphTab === 'day'
+                    ? 'bg-[#6B8CFF]/20 text-[#93B4FF]'
+                    : 'text-[#8C8F96]'
+                }`}
+              >
+                Cloud Stack
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileGraphTab('night');
+                  glideToSplit(34);
+                }}
+                className={`px-2.5 py-1 cursor-pointer transition-colors ${
+                  mobileGraphTab === 'night'
+                    ? 'bg-[#C97A46]/25 text-[#E59D6B]'
+                    : 'text-[#8C8F96]'
+                }`}
+              >
+                Agentic AI
+              </button>
+            </div>
+          </div>
+
+          <div className="mx-auto aspect-[560/340] w-full max-w-[640px] border border-white/[0.06] bg-[#0B0C0E]/70 p-2 sm:p-3">
+            <ArchitectureRouterGraph
+              side={mobileGraphTab}
+              activeNodeId={selectedNodeId}
+              highlightedEdges={highlightedEdges}
+              pulseKey={pulseKey}
+              isExpanded={true}
+              onSelectNode={handleSelectNode}
+            />
           </div>
         </div>
       </section>
 
       {/* BOTTOM LIVE ROUTER TRACE BAR + 5-STATION SCENARIO DOCK */}
-      <footer className="relative z-20 mx-auto w-full max-w-[1440px] shrink-0 px-6 py-2.5 sm:px-10">
+      <footer className="relative z-20 mx-auto w-full max-w-[1440px] shrink-0 px-4 py-3 sm:px-8 lg:px-10 lg:py-2.5">
         {/* Live Routed Trace Inspection Row */}
-        <div className="mb-2 flex flex-col gap-2 border border-white/[0.08] bg-[#111318]/90 px-4 py-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mb-2.5 flex flex-col gap-2.5 border border-white/[0.08] bg-[#111318]/90 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-4 lg:mb-2 lg:py-2">
           <div className="min-w-0">
-            <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em]">
+            <div className="flex items-center gap-2 font-mono text-[9.5px] uppercase tracking-[0.14em] sm:text-[10px] sm:tracking-[0.16em]">
               <span
                 className="h-1.5 w-1.5 shrink-0 rounded-full"
                 style={{ backgroundColor: readout.accent }}
@@ -530,31 +711,31 @@ export function LandingExperience() {
             </p>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2.5">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             {readout.secondaryLabel && readout.secondaryHref && (
               <Link
                 href={readout.secondaryHref}
-                className="inline-flex items-center gap-1.5 border border-white/[0.12] px-3.5 py-2 font-mono text-[10px] uppercase tracking-[0.16em] text-[#D7D8DC] transition-colors hover:border-white/30 hover:text-white"
+                className="inline-flex items-center gap-1.5 border border-white/[0.12] px-3 py-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[#D7D8DC] transition-colors hover:border-white/30 hover:text-white sm:px-3.5"
               >
                 {readout.secondaryLabel}
               </Link>
             )}
             <Link
               href={readout.href}
-              className="inline-flex items-center gap-2 px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#0B0C0E] transition-opacity hover:opacity-90"
+              className="inline-flex flex-1 items-center justify-center gap-2 px-4 py-2 font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#0B0C0E] transition-opacity hover:opacity-90 sm:flex-initial"
               style={{ backgroundColor: readout.accent }}
             >
-              <Sparkles className="h-3 w-3" />
+              <Sparkles className="h-3 w-3 shrink-0" />
               {readout.ctaLabel}
-              <ArrowRight className="h-3 w-3" />
+              <ArrowRight className="h-3 w-3 shrink-0" />
             </Link>
           </div>
         </div>
 
-        {/* 5-Route Interactive Scenario Dock (No Gallery) */}
+        {/* 5-Route Interactive Scenario Dock (Horizontal strip on phones, 5-col grid on sm+) */}
         <nav
           aria-label="Interactive architecture scenarios and portfolio sections"
-          className="grid grid-cols-2 gap-2 sm:grid-cols-5"
+          className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-1 sm:grid sm:grid-cols-5 sm:overflow-visible sm:pb-0"
         >
           {LANDING_SCENARIOS.map((scenario) => {
             const isActive = activeScenarioId === scenario.id;
@@ -568,7 +749,7 @@ export function LandingExperience() {
             return (
               <div
                 key={scenario.id}
-                className={`group flex items-center justify-between border px-3 py-2.5 transition-colors ${
+                className={`group flex min-w-[148px] shrink-0 snap-start items-center justify-between border px-3 py-2.5 transition-colors sm:min-w-0 ${
                   isActive
                     ? activeBorder
                     : 'border-white/[0.08] bg-[#101216]/75 hover:border-white/25'
@@ -577,11 +758,11 @@ export function LandingExperience() {
                 <button
                   type="button"
                   onClick={() => handleSelectScenario(scenario)}
-                  className="flex min-w-0 flex-1 items-center gap-2.5 text-left cursor-pointer"
+                  className="flex min-w-0 flex-1 items-center gap-2 text-left cursor-pointer sm:gap-2.5"
                 >
                   <span className="font-mono text-[10px] text-[#787B83]">{scenario.index}</span>
                   <span
-                    className={`truncate font-mono text-[10px] uppercase tracking-[0.16em] ${
+                    className={`truncate font-mono text-[10px] uppercase tracking-[0.14em] ${
                       isActive ? 'text-[#F3F2EE]' : 'text-[#A6A8AF] group-hover:text-[#F3F2EE]'
                     }`}
                   >
@@ -591,7 +772,7 @@ export function LandingExperience() {
                 <Link
                   href={scenario.href}
                   aria-label={`Open ${scenario.shortLabel}`}
-                  className="ml-2 p-1 text-[#787B83] transition-colors hover:text-[#F3F2EE]"
+                  className="ml-1.5 p-1 text-[#787B83] transition-colors hover:text-[#F3F2EE]"
                 >
                   <ArrowRight className="h-3 w-3" />
                 </Link>

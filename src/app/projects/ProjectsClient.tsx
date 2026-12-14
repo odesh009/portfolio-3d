@@ -4,6 +4,7 @@ import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import type { WorldProject } from '@/lib/worldContent';
+import type { GitHubContributionData } from '@/lib/githubContributions';
 import type { ProjectSceneMode } from '@/components/projects/ProjectsHero3D';
 
 const ProjectsHero3D = dynamic(
@@ -42,6 +43,7 @@ function getServerFilterSnapshot(): string {
 
 interface ProjectsClientProps {
   projects: WorldProject[];
+  githubStats: GitHubContributionData;
 }
 
 type FilterKey = 'all' | 'ai' | 'enterprise' | 'cloud' | 'agritech';
@@ -505,7 +507,10 @@ function ProjectLinks({ project }: { project: WorldProject }) {
   );
 }
 
-export default function ProjectsClient({ projects }: ProjectsClientProps) {
+export default function ProjectsClient({
+  projects,
+  githubStats,
+}: ProjectsClientProps) {
   const activeFilter = useSyncExternalStore(
     subscribeFilter,
     getFilterSnapshot,
@@ -557,20 +562,21 @@ export default function ProjectsClient({ projects }: ProjectsClientProps) {
   const compactProjects = filteredProjects.filter((p) => !p.featured);
 
   return (
-    <div className="min-h-screen bg-[var(--ground)] text-[var(--ink)] pt-[88px] pb-20">
+    <div className="min-h-screen bg-[var(--ground)] text-[var(--ink)] pt-6 sm:pt-8 pb-16">
       <div className="dossier-container">
-        {/* Header band with interactive 3D hardware showcase */}
-        <header className="pb-10 border-b border-[var(--line)] grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+        {/* Header band with interactive 3D GitHub commit skyline */}
+        <header className="pb-7 border-b border-[var(--line)] grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
           <div className="lg:col-span-7 max-w-[66ch]">
             <p className="dossier-mono-label text-[var(--copper)]">WORK / 2026</p>
-            <h1 className="dossier-display mt-4 text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.06] font-semibold text-[var(--ink)]">
+            <h1 className="dossier-display mt-3 text-[clamp(2.1rem,3.8vw,3.35rem)] leading-[1.06] font-semibold text-[var(--ink)]">
               Twelve systems. Four of them mine.
             </h1>
-            <p className="mt-5 text-[17px] leading-[1.65] text-[var(--ink-70)] max-w-[58ch]">
+            <p className="mt-4 text-[16.5px] leading-[1.6] text-[var(--ink-70)] max-w-[58ch]">
               Enterprise architecture, agent tooling and AgriTech prototypes — live,
-              shipped, or both. Filter or hover any system to inspect its 3D rig.
+              shipped, or both. Explore my live 3D GitHub commit skyline or filter
+              any system below.
             </p>
-            <p className="mt-6 dossier-mono-label tabular-nums text-[var(--ink-50)]">
+            <p className="mt-5 dossier-mono-label tabular-nums text-[var(--ink-50)]">
               {projects.length} projects · {liveCount} live · {repoCount} repos
             </p>
           </div>
@@ -579,6 +585,7 @@ export default function ProjectsClient({ projects }: ProjectsClientProps) {
             <ProjectsHero3D
               mode={activeSceneMode}
               hoveredTitle={hoveredProject?.title ?? null}
+              githubStats={githubStats}
             />
           </div>
         </header>
@@ -587,7 +594,7 @@ export default function ProjectsClient({ projects }: ProjectsClientProps) {
         <div
           role="group"
           aria-label="Filter projects by category"
-          className="mt-8 flex flex-wrap items-center gap-6 border-b border-[var(--line)] pb-4"
+          className="mt-5 flex flex-wrap items-center gap-6 border-b border-[var(--line)] pb-3.5"
         >
           {FILTER_OPTIONS.map((option, idx) => {
             const isActive = activeFilter === option.key;

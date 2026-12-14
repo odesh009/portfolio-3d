@@ -180,6 +180,7 @@ export interface SiteContent {
     title: string;
     body: string;
     email: string;
+    phone?: string;
     availability: string;
   };
 }

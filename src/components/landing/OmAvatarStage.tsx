@@ -19,6 +19,17 @@ export interface OmAvatarStageProps {
   onAvatarClick?: () => void;
 }
 
+interface SpinControlState {
+  isSpinning: boolean;
+  targetYaw: number;
+}
+
+function normalizeAngle(rad: number): number {
+  let a = (rad + Math.PI) % (Math.PI * 2);
+  if (a < 0) a += Math.PI * 2;
+  return a - Math.PI;
+}
+
 interface ErrorBoundaryState {
   hasError: boolean;
 }
@@ -52,8 +63,8 @@ function AvatarRig({
   isDragging,
   dragDirection,
   interactToken,
-  onAvatarClick,
-}: OmAvatarStageProps) {
+  spinRef,
+}: OmAvatarStageProps & { spinRef: React.MutableRefObject<SpinControlState> }) {
   const rootRef = useRef<THREE.Group>(null);
   const modelRef = useRef<THREE.Group>(null);
   const { scene, animations } = useGLTF(AVATAR_URL);
@@ -67,6 +78,8 @@ function AvatarRig({
   const dayLightRef = useRef<THREE.PointLight>(null);
   const nightLightRef = useRef<THREE.PointLight>(null);
   const ringRef = useRef<THREE.Mesh>(null);
+  const currentSpinYawRef = useRef<number>(0);
+  const baseBodyYawRef = useRef<number>(0);
 
   // Cached bone refs & reusable math scratch objects for zero-GC gaze tracking
   const headBoneRef = useRef<THREE.Object3D | null>(null);
@@ -114,13 +127,6 @@ function AvatarRig({
       }
     });
   }, [scene]);
-
-  useEffect(() => {
-    document.body.style.cursor = hovered ? 'pointer' : '';
-    return () => {
-      document.body.style.cursor = '';
-    };
-  }, [hovered]);
 
   const transitionTo = (clipName: string, loop: boolean, timeScale = 1) => {
     const next = actions[clipName];
@@ -226,32 +232,57 @@ function AvatarRig({
       if (desired) transitionTo(desired, true, 0.95);
     }
 
-    // Smoothly orient Om's body toward the active world (or walk direction while dragging),
-    // keeping his torso engaged while his head maintains eye contact with the user at monitor center.
-    if (rootRef.current) {
-      let targetYaw = 0;
-      if (isDragging && dragDirection !== 0) {
-        targetYaw = dragDirection > 0 ? 0.45 : -0.45;
-      } else if (focusSide === 'day') {
-        targetYaw = -0.24;
-      } else if (focusSide === 'night') {
-        targetYaw = 0.24;
-      } else {
-        targetYaw = 0;
-      }
-      rootRef.current.rotation.y = THREE.MathUtils.lerp(
-        rootRef.current.rotation.y,
-        targetYaw,
-        dt * 5.2,
+    // Smoothly orient Om's base body toward the active world (or walk direction while dragging),
+    // plus interactive drag spin that springs cleanly back to 0 on pointer release.
+    let targetBaseYaw = 0;
+    if (isDragging && dragDirection !== 0) {
+      targetBaseYaw = dragDirection > 0 ? 0.45 : -0.45;
+    } else if (focusSide === 'day') {
+      targetBaseYaw = -0.24;
+    } else if (focusSide === 'night') {
+      targetBaseYaw = 0.24;
+    } else {
+      targetBaseYaw = 0;
+    }
+    baseBodyYawRef.current = THREE.MathUtils.lerp(
+      baseBodyYawRef.current,
+      targetBaseYaw,
+      dt * 5.2,
+    );
+
+    const spinState = spinRef.current;
+    if (spinState.isSpinning) {
+      currentSpinYawRef.current = THREE.MathUtils.damp(
+        currentSpinYawRef.current,
+        spinState.targetYaw,
+        18,
+        dt,
       );
+    } else {
+      // Shortest-path smooth spring back to original position when released
+      currentSpinYawRef.current = normalizeAngle(currentSpinYawRef.current);
+      currentSpinYawRef.current = THREE.MathUtils.damp(
+        currentSpinYawRef.current,
+        0,
+        7.5,
+        dt,
+      );
+      if (Math.abs(currentSpinYawRef.current) < 0.002) {
+        currentSpinYawRef.current = 0;
+      }
     }
 
-    // Smoothly fade user-facing gaze out while walking so Om looks naturally ahead
-    // in his walking direction, and smoothly re-engage eye contact once standing.
+    if (rootRef.current) {
+      rootRef.current.rotation.y = baseBodyYawRef.current + currentSpinYawRef.current;
+    }
+
+    // Fade user-facing gaze out while walking OR while being spun by user drag,
+    // then smoothly re-engage eye contact once settled back facing front.
     const isWalking = isDragging || activeClipRef.current === 'Walk_RT';
+    const isTurnedByUser = spinState.isSpinning || Math.abs(currentSpinYawRef.current) > 0.14;
     gazeWeightRef.current = THREE.MathUtils.lerp(
       gazeWeightRef.current,
-      isWalking ? 0 : 1,
+      isWalking || isTurnedByUser ? 0 : 1,
       Math.min(1, dt * 6),
     );
 
@@ -286,7 +317,7 @@ function AvatarRig({
       head.parent.getWorldQuaternion(parentWorldQuat);
       desiredLocalQuat.copy(parentWorldQuat).invert().multiply(dummy.quaternion);
 
-      // Blend ~82% toward monitor-center eye contact when standing, 0% when walking
+      // Blend ~82% toward monitor-center eye contact when standing, 0% when walking or spinning
       head.quaternion.slerp(desiredLocalQuat, 0.82 * gazeWeight);
     }
 
@@ -388,10 +419,6 @@ function AvatarRig({
       <group
         ref={rootRef}
         position={[0, 0, 0]}
-        onClick={(e) => {
-          e.stopPropagation();
-          onAvatarClick?.();
-        }}
         onPointerOver={(e) => {
           e.stopPropagation();
           setHovered(true);
@@ -432,9 +459,54 @@ function AvatarRig({
 useGLTF.preload(AVATAR_URL);
 
 export default function OmAvatarStage(props: OmAvatarStageProps) {
+  const [spinning, setSpinning] = useState(false);
+  const spinRef = useRef<SpinControlState>({ isSpinning: false, targetYaw: 0 });
+  const lastXRef = useRef<number>(0);
+  const dragTravelRef = useRef<number>(0);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    lastXRef.current = e.clientX;
+    dragTravelRef.current = 0;
+    spinRef.current.isSpinning = true;
+    spinRef.current.targetYaw = 0;
+    setSpinning(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!spinRef.current.isSpinning) return;
+    const dx = e.clientX - lastXRef.current;
+    lastXRef.current = e.clientX;
+    dragTravelRef.current += Math.abs(dx);
+    spinRef.current.targetYaw += dx * 0.015;
+  };
+
+  const handlePointerRelease = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!spinRef.current.isSpinning) return;
+    spinRef.current.isSpinning = false;
+    spinRef.current.targetYaw = 0;
+    setSpinning(false);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    // Tap/click without dragging triggers Greeting_RT
+    if (dragTravelRef.current < 6) {
+      props.onAvatarClick?.();
+    }
+  };
+
   return (
     <AvatarErrorBoundary>
-      <div className="relative h-full w-full">
+      <div
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerRelease}
+        onPointerCancel={handlePointerRelease}
+        className={`relative h-full w-full touch-pan-y select-none ${
+          spinning ? 'cursor-grabbing' : 'cursor-grab'
+        }`}
+        aria-label="Interactive 3D avatar of Om Deshmukh — drag to rotate or click to greet"
+      >
         <Canvas
           dpr={[1, 2]}
           camera={{ position: [0, 1.0, 3.32], fov: 36, near: 0.1, far: 25 }}
@@ -451,7 +523,7 @@ export default function OmAvatarStage(props: OmAvatarStageProps) {
           }}
         >
           <Suspense fallback={null}>
-            <AvatarRig {...props} />
+            <AvatarRig {...props} spinRef={spinRef} />
           </Suspense>
         </Canvas>
       </div>

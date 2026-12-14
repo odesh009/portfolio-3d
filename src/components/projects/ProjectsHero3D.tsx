@@ -5,468 +5,431 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { InteractiveStage } from '@/components/three/InteractiveStage';
-import {
-  DualMonitors,
-  Rack,
-  SeedlingTray,
-  SoilProbe,
-  Terminal,
-} from '@/three/props';
-import { AnimatedWeatherMast } from '@/components/three/AnimatedRealObjects';
+import type {
+  ContributionDay,
+  GitHubContributionData,
+} from '@/lib/githubContributions';
 
 export type ProjectSceneMode = 'all' | 'ai' | 'enterprise' | 'cloud' | 'agritech';
+export type CommitTheme = 'github' | 'copper';
 
-/**
- * Physical bus trace on the grounded architecture board carrying live data packets.
- */
-function DataBus({
-  start,
-  end,
-  color,
-  burst,
-  count = 4,
+const GITHUB_PALETTE = ['#212832', '#0E4429', '#006D32', '#26A641', '#39D353'];
+const COPPER_PALETTE = ['#21252E', '#5A341E', '#9B562F', '#C97A46', '#43D98B'];
+
+function CommitSkylineBoard({
+  days,
+  theme,
+  pulseMode,
+  waveToken,
+  hoveredIdx,
+  selectedIdx,
+  onHoverIdx,
+  onSelectIdx,
 }: {
-  start: [number, number, number];
-  end: [number, number, number];
-  color: string;
-  burst: boolean;
-  count?: number;
+  days: ContributionDay[];
+  theme: CommitTheme;
+  pulseMode: ProjectSceneMode;
+  waveToken: number;
+  hoveredIdx: number | null;
+  selectedIdx: number | null;
+  onHoverIdx: (idx: number | null) => void;
+  onSelectIdx: (idx: number) => void;
 }) {
-  const dotsRef = useRef<Array<THREE.Mesh | null>>([]);
-  const { curve, tubeGeo } = useMemo(() => {
-    const p0 = new THREE.Vector3(...start);
-    const p2 = new THREE.Vector3(...end);
-    const mid = p0.clone().lerp(p2, 0.5);
-    mid.y += 0.025;
-    const c = new THREE.CatmullRomCurve3([p0, mid, p2]);
-    return { curve: c, tubeGeo: new THREE.TubeGeometry(c, 24, 0.012, 8, false) };
-  }, [start, end]);
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const reticleRef = useRef<THREE.Mesh>(null);
+  const sweepLineRef = useRef<THREE.Mesh>(null);
 
-  useEffect(() => () => tubeGeo.dispose(), [tubeGeo]);
-  const scratch = useMemo(() => new THREE.Vector3(), []);
+  const count = days.length;
+  const maxCol = useMemo(
+    () => Math.max(52, ...days.map((d) => d.col)),
+    [days]
+  );
+
+  // Dimensions sized cleanly so all 53 weeks fit comfortably with margin inside 4:3 frame
+  const cellPitch = 0.056;
+  const barSize = 0.044;
+  const boardW = (maxCol + 1) * cellPitch + 0.2;
+  const boardD = 7 * cellPitch + 0.2;
+
+  const basePlinthGeo = useMemo(
+    () => new RoundedBoxGeometry(boardW + 0.14, 0.12, boardD + 0.14, 2, 0.025),
+    [boardW, boardD]
+  );
+  const deckGeo = useMemo(
+    () => new RoundedBoxGeometry(boardW, 0.05, boardD, 2, 0.015),
+    [boardW, boardD]
+  );
+
+  useEffect(() => {
+    return () => {
+      basePlinthGeo.dispose();
+      deckGeo.dispose();
+    };
+  }, [basePlinthGeo, deckGeo]);
+
+  const barCoords = useMemo(() => {
+    return days.map((d) => {
+      const x = (d.col - maxCol / 2) * cellPitch;
+      const z = (d.row - 3) * cellPitch;
+      // Smooth height curve: 0 -> 0.024 flush tile; active 1..38 -> 0.12..0.92 tower
+      const baseHeight =
+        d.count <= 0
+          ? 0.024
+          : Math.min(0.92, 0.11 + Math.sqrt(d.count) * 0.132);
+      return { x, z, baseHeight, day: d };
+    });
+  }, [days, maxCol]);
+
+  // Animated wave & ripple state
+  const waveStartRef = useRef<number>(0);
+  const rippleOriginRef = useRef<{ x: number; z: number; time: number } | null>(
+    null
+  );
+
+  useEffect(() => {
+    waveStartRef.current = performance.now();
+  }, [waveToken]);
+
+  const paletteColors = useMemo(() => {
+    const src = theme === 'copper' ? COPPER_PALETTE : GITHUB_PALETTE;
+    return src.map((hex) => new THREE.Color(hex));
+  }, [theme]);
+
+  const modeAccent = useMemo(() => {
+    if (pulseMode === 'enterprise' || pulseMode === 'cloud') {
+      return new THREE.Color('#6B8CFF');
+    }
+    if (pulseMode === 'agritech') return new THREE.Color('#43D98B');
+    return new THREE.Color(theme === 'copper' ? '#E59D6B' : '#56E370');
+  }, [pulseMode, theme]);
+
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  const tempColor = useMemo(() => new THREE.Color(), []);
+
+  // Pre-seed instance matrices and colors on mount so Three.js compiles USE_INSTANCING_COLOR on frame 0
+  useEffect(() => {
+    const mesh = meshRef.current;
+    if (!mesh || count === 0) return;
+    for (let i = 0; i < count; i++) {
+      const { x, z, baseHeight, day } = barCoords[i];
+      dummy.position.set(x, 0.09 + baseHeight / 2, z);
+      dummy.scale.set(1, Math.max(0.02, baseHeight), 1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+      const lvl = THREE.MathUtils.clamp(day.level, 0, 4);
+      mesh.setColorAt(i, paletteColors[lvl]);
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    // Update bounding volume so raycasting picks all outer Week 1 & Week 52 columns accurately
+    mesh.computeBoundingBox();
+    mesh.computeBoundingSphere();
+  }, [barCoords, count, dummy, paletteColors]);
 
   useFrame((state) => {
-    const speed = burst ? 0.95 : 0.36;
-    const t = state.clock.elapsedTime * speed;
-    dotsRef.current.forEach((m, i) => {
-      if (!m) return;
-      curve.getPointAt((t + i / count) % 1, scratch);
-      m.position.copy(scratch);
-    });
+    const mesh = meshRef.current;
+    if (!mesh || count === 0) return;
+
+    const t = state.clock.elapsedTime;
+    const elapsedWave = (performance.now() - waveStartRef.current) / 1000;
+    const ripple = rippleOriginRef.current;
+    const rippleAge = ripple ? (performance.now() - ripple.time) / 1000 : 99;
+
+    // Continuous slow chronological sweep line across all 53 weeks
+    const sweepCol = ((t * 5.2) % (maxCol + 14)) - 7;
+    if (sweepLineRef.current) {
+      const sweepX = (sweepCol - maxCol / 2) * cellPitch;
+      sweepLineRef.current.position.x = sweepX;
+      sweepLineRef.current.visible = sweepCol >= -1 && sweepCol <= maxCol + 1;
+    }
+
+    const activeIdx = hoveredIdx ?? selectedIdx;
+
+    for (let i = 0; i < count; i++) {
+      const { x, z, baseHeight, day } = barCoords[i];
+
+      // Intro / replay rise wave left -> right across weeks
+      const colDelay = day.col * 0.018 + day.row * 0.012;
+      const riseProgress = THREE.MathUtils.clamp((elapsedWave - colDelay) / 0.42, 0, 1);
+      // Cubic ease-out
+      const easedRise = 1 - Math.pow(1 - riseProgress, 3);
+
+      // Ambient scanner bump on active commit days
+      const distToSweep = Math.abs(day.col - sweepCol);
+      const sweepGlow =
+        day.count > 0 && distToSweep < 2.8
+          ? (1 - distToSweep / 2.8) * 0.16
+          : 0;
+
+      // Radial click ripple wave
+      let rippleLift = 0;
+      let rippleTint = 0;
+      if (ripple && rippleAge < 1.8) {
+        const dist = Math.hypot(x - ripple.x, z - ripple.z);
+        const front = rippleAge * 1.9;
+        const delta = Math.abs(dist - front);
+        if (delta < 0.28) {
+          const factor = (1 - delta / 0.28) * Math.max(0, 1 - rippleAge / 1.8);
+          rippleLift = factor * (day.count > 0 ? 0.22 : 0.07);
+          rippleTint = factor * 0.75;
+        }
+      }
+
+      const isFocus = activeIdx === i;
+      const h =
+        (0.022 + (baseHeight - 0.022) * easedRise) *
+          (1 + sweepGlow + (isFocus ? 0.22 : 0)) +
+        rippleLift;
+
+      dummy.position.set(x, 0.09 + h / 2, z);
+      dummy.scale.set(
+        isFocus ? 1.16 : 1,
+        Math.max(0.02, h),
+        isFocus ? 1.16 : 1
+      );
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+
+      // Per-bar color with hover/ripple/scanner illumination
+      const lvl = THREE.MathUtils.clamp(day.level, 0, 4);
+      tempColor.copy(paletteColors[lvl]);
+      if (isFocus) {
+        tempColor.lerp(new THREE.Color('#FFFFFF'), 0.35);
+      } else if (rippleTint > 0.01 || sweepGlow > 0.02) {
+        tempColor.lerp(modeAccent, Math.min(0.85, rippleTint + sweepGlow * 2.2));
+      }
+      mesh.setColorAt(i, tempColor);
+    }
+
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+
+    // Position selection reticle cleanly around hovered or selected bar
+    if (reticleRef.current) {
+      if (activeIdx !== null && barCoords[activeIdx]) {
+        const target = barCoords[activeIdx];
+        reticleRef.current.visible = true;
+        reticleRef.current.position.x = THREE.MathUtils.lerp(
+          reticleRef.current.position.x,
+          target.x,
+          0.35
+        );
+        reticleRef.current.position.z = THREE.MathUtils.lerp(
+          reticleRef.current.position.z,
+          target.z,
+          0.35
+        );
+      } else {
+        reticleRef.current.visible = false;
+      }
+    }
   });
 
+  const barGeo = useMemo(
+    () => new RoundedBoxGeometry(barSize, 1, barSize, 1, 0.006),
+    [barSize]
+  );
+
+  useEffect(() => {
+    return () => {
+      barGeo.dispose();
+    };
+  }, [barGeo]);
+
   return (
-    <group>
-      <mesh geometry={tubeGeo}>
-        <meshStandardMaterial
-          color="#232832"
-          emissive={color}
-          emissiveIntensity={burst ? 0.65 : 0.22}
-          roughness={0.35}
-          metalness={0.5}
+    <group position={[0, -0.18, 0]}>
+      {/* Grounded matte obsidian plinth with copper trim */}
+      <mesh geometry={basePlinthGeo} position={[0, 0.0, 0]} receiveShadow>
+        <meshStandardMaterial color="#0F1116" roughness={0.62} metalness={0.28} />
+      </mesh>
+      <mesh position={[0, 0.062, 0]}>
+        <boxGeometry args={[boardW + 0.08, 0.01, boardD + 0.08]} />
+        <meshStandardMaterial color="#C97A46" roughness={0.34} metalness={0.78} />
+      </mesh>
+      <mesh geometry={deckGeo} position={[0, 0.08, 0]} receiveShadow>
+        <meshStandardMaterial color="#14171E" roughness={0.5} metalness={0.34} />
+      </mesh>
+
+      {/* Corner machined brass rivets */}
+      {[
+        [-boardW / 2 + 0.06, -boardD / 2 + 0.06],
+        [boardW / 2 - 0.06, -boardD / 2 + 0.06],
+        [-boardW / 2 + 0.06, boardD / 2 - 0.06],
+        [boardW / 2 - 0.06, boardD / 2 - 0.06],
+      ].map(([cx, cz], i) => (
+        <mesh key={i} position={[cx, 0.11, cz]}>
+          <cylinderGeometry args={[0.018, 0.018, 0.018, 12]} />
+          <meshStandardMaterial color="#C97A46" roughness={0.25} metalness={0.85} />
+        </mesh>
+      ))}
+
+      {/* Subtle glowing sweep scanner line across weeks */}
+      <mesh ref={sweepLineRef} position={[0, 0.112, 0]}>
+        <boxGeometry args={[0.012, 0.006, 7 * cellPitch + 0.04]} />
+        <meshBasicMaterial
+          color={theme === 'copper' ? '#C97A46' : '#39D353'}
+          transparent
+          opacity={0.45}
+          toneMapped={false}
         />
       </mesh>
-      {Array.from({ length: count }).map((_, i) => (
-        <mesh
-          key={i}
-          ref={(el) => {
-            dotsRef.current[i] = el;
-          }}
-        >
-          <sphereGeometry args={[burst ? 0.032 : 0.022, 10, 10]} />
-          <meshBasicMaterial color={color} toneMapped={false} />
-        </mesh>
-      ))}
-    </group>
-  );
-}
 
-/**
- * AI Pipeline: Grounded Input Terminal -> Mechanical MCP Boundary Gate -> Rotating 3-Tier Memory Platter Stack
- */
-function AgenticPipelineRig({ burst }: { burst: boolean }) {
-  const gateLeftRef = useRef<THREE.Mesh>(null);
-  const gateRightRef = useRef<THREE.Mesh>(null);
-  const platterRefs = useRef<Array<THREE.Mesh | null>>([]);
-
-  useFrame((state, delta) => {
-    const t = state.clock.elapsedTime;
-    const dt = Math.min(delta, 0.05);
-    const gap = burst ? 0.14 : 0.08 + Math.sin(t * 2.2) * 0.035;
-    if (gateLeftRef.current) {
-      gateLeftRef.current.position.z = THREE.MathUtils.damp(
-        gateLeftRef.current.position.z,
-        -gap,
-        8,
-        dt
-      );
-    }
-    if (gateRightRef.current) {
-      gateRightRef.current.position.z = THREE.MathUtils.damp(
-        gateRightRef.current.position.z,
-        gap,
-        8,
-        dt
-      );
-    }
-    platterRefs.current.forEach((p, idx) => {
-      if (!p) return;
-      p.rotation.y += dt * (burst ? 3.4 : 1.1) * (idx % 2 === 0 ? 1 : -1);
-    });
-  });
-
-  return (
-    <group>
-      {/* Stage 1: Grounded Agent Terminal */}
-      <Terminal
-        variant="agent"
-        position={[-1.08, 0.04, 0.02]}
-        rotation={[0, 0.42, 0]}
-        scale={1.18}
-      />
-
-      {/* Stage 2: Mechanical MCP Boundary Gate bolted to deck */}
-      <group position={[0, 0.04, 0]}>
-        <mesh position={[0, 0.03, 0]}>
-          <boxGeometry args={[0.32, 0.06, 0.62]} />
-          <meshStandardMaterial color="#232833" roughness={0.48} metalness={0.45} />
-        </mesh>
-        {/* Twin sliding copper guard doors */}
-        <mesh ref={gateLeftRef} position={[0, 0.25, -0.09]}>
-          <boxGeometry args={[0.04, 0.36, 0.16]} />
-          <meshStandardMaterial color="#C97A46" roughness={0.3} metalness={0.72} />
-        </mesh>
-        <mesh ref={gateRightRef} position={[0, 0.25, 0.09]}>
-          <boxGeometry args={[0.04, 0.36, 0.16]} />
-          <meshStandardMaterial color="#C97A46" roughness={0.3} metalness={0.72} />
-        </mesh>
-        {/* Top arch sensor bar */}
-        <mesh position={[0, 0.46, 0]}>
-          <boxGeometry args={[0.1, 0.05, 0.62]} />
-          <meshStandardMaterial color="#303642" roughness={0.4} metalness={0.5} />
-        </mesh>
-        <mesh position={[0.055, 0.46, 0]}>
-          <boxGeometry args={[0.012, 0.018, 0.42]} />
-          <meshBasicMaterial color={burst ? '#43D98B' : '#C97A46'} toneMapped={false} />
-        </mesh>
-      </group>
-
-      {/* Stage 3: Grounded 3-Tier Hindsight Memory Platter Stack */}
-      <group position={[1.05, 0.04, 0]}>
-        <mesh position={[0, 0.03, 0]}>
-          <cylinderGeometry args={[0.34, 0.38, 0.06, 24]} />
-          <meshStandardMaterial color="#1D222B" roughness={0.5} metalness={0.4} />
-        </mesh>
-        {/* Central steel spindle */}
-        <mesh position={[0, 0.32, 0]}>
-          <cylinderGeometry args={[0.035, 0.035, 0.56, 16]} />
-          <meshStandardMaterial color="#8A92A0" roughness={0.28} metalness={0.8} />
-        </mesh>
-        {[0.16, 0.32, 0.48].map((y, idx) => (
-          <mesh
-            key={y}
-            ref={(el) => {
-              platterRefs.current[idx] = el;
-            }}
-            position={[0, y, 0]}
-          >
-            <cylinderGeometry args={[0.28 - idx * 0.025, 0.28 - idx * 0.025, 0.032, 24]} />
-            <meshStandardMaterial
-              color={idx === 1 ? '#2A3342' : '#222833'}
-              emissive={idx === 0 ? '#43D98B' : idx === 1 ? '#C97A46' : '#6B8CFF'}
-              emissiveIntensity={burst ? 0.55 : 0.22}
-              roughness={0.32}
-              metalness={0.62}
-            />
-          </mesh>
-        ))}
-      </group>
-
-      <DataBus start={[-0.86, 0.06, 0.02]} end={[-0.14, 0.06, 0.0]} color="#C97A46" burst={burst} />
-      <DataBus start={[0.14, 0.06, 0.0]} end={[0.74, 0.06, 0.0]} color="#43D98B" burst={burst} />
-    </group>
-  );
-}
-
-/**
- * Enterprise Pipeline: Dual Monitors -> OAuth2 Bridge -> Twin Salesforce Cloud Racks
- */
-function EnterprisePipelineRig({ burst }: { burst: boolean }) {
-  return (
-    <group>
-      <DualMonitors position={[-0.95, 0.04, 0.06]} rotation={[0, 0.42, 0]} />
-
-      {/* Grounded OAuth2 Security Switch */}
-      <group position={[0.04, 0.04, 0.02]}>
-        <mesh position={[0, 0.09, 0]}>
-          <boxGeometry args={[0.42, 0.18, 0.34]} />
-          <meshStandardMaterial color="#202632" roughness={0.45} metalness={0.42} />
-        </mesh>
-        <mesh position={[0, 0.185, 0]}>
-          <boxGeometry args={[0.38, 0.015, 0.3]} />
-          <meshStandardMaterial color="#6B8CFF" roughness={0.3} metalness={0.6} />
-        </mesh>
-      </group>
-
-      <Rack
-        variant="server"
-        height={0.96}
-        position={[0.96, 0.04, -0.04]}
-        rotation={[0, -0.35, 0]}
-      />
-
-      <DataBus start={[-0.62, 0.06, 0.04]} end={[-0.16, 0.06, 0.02]} color="#6B8CFF" burst={burst} />
-      <DataBus start={[0.24, 0.06, 0.02]} end={[0.64, 0.06, -0.02]} color="#43D98B" burst={burst} />
-    </group>
-  );
-}
-
-/**
- * Cloud Migration Pipeline: Legacy Rack -> Twin High-Speed Conduits -> 3 Multi-AZ Cooling-Fan Blades
- */
-function CloudMigrationRig({ burst }: { burst: boolean }) {
-  const fanRefs = useRef<Array<THREE.Group | null>>([]);
-
-  useFrame((_, delta) => {
-    const dt = Math.min(delta, 0.05);
-    fanRefs.current.forEach((f, idx) => {
-      if (!f) return;
-      f.rotation.y += dt * (burst ? 16 : 7.5) * (idx % 2 === 0 ? 1 : -1);
-    });
-  });
-
-  return (
-    <group>
-      {/* Legacy on-prem rack (left) */}
-      <Rack
-        variant="mcp"
-        height={0.78}
-        position={[-1.08, 0.04, 0]}
-        rotation={[0, 0.32, 0]}
-      />
-
-      {/* Modern Multi-AZ AWS Blade Towers bolted solidly to deck (right) */}
-      {[
-        { x: 0.68, z: -0.22, h: 0.68 },
-        { x: 1.04, z: 0.04, h: 0.84 },
-        { x: 0.76, z: 0.28, h: 0.62 },
-      ].map((b, idx) => (
-        <group key={idx} position={[b.x, 0.04, b.z]}>
-          <mesh position={[0, b.h * 0.5, 0]}>
-            <boxGeometry args={[0.26, b.h, 0.26]} />
-            <meshStandardMaterial color="#1F2735" roughness={0.42} metalness={0.5} />
-          </mesh>
-          <mesh position={[0, b.h * 0.72, 0.132]}>
-            <boxGeometry args={[0.18, 0.022, 0.008]} />
-            <meshBasicMaterial color={idx === 1 ? '#43D98B' : '#6B8CFF'} toneMapped={false} />
-          </mesh>
-          {/* Spinning top cooling fan */}
-          <group
-            ref={(el) => {
-              fanRefs.current[idx] = el;
-            }}
-            position={[0, b.h + 0.015, 0]}
-          >
-            <mesh>
-              <boxGeometry args={[0.18, 0.01, 0.026]} />
-              <meshStandardMaterial color="#C97A46" roughness={0.35} metalness={0.7} />
-            </mesh>
-            <mesh rotation={[0, Math.PI / 2, 0]}>
-              <boxGeometry args={[0.18, 0.01, 0.026]} />
-              <meshStandardMaterial color="#C97A46" roughness={0.35} metalness={0.7} />
-            </mesh>
-          </group>
-        </group>
-      ))}
-
-      <DataBus start={[-0.78, 0.06, -0.08]} end={[0.56, 0.06, -0.14]} color="#6B8CFF" burst={burst} count={5} />
-      <DataBus start={[-0.78, 0.06, 0.08]} end={[0.62, 0.06, 0.18]} color="#43D98B" burst={burst} count={5} />
-    </group>
-  );
-}
-
-/**
- * AgriTech Pipeline: Grounded Greenhouse Soil Bed + Sliding Mechanical Sensor Gantry + Weather Mast
- */
-function AgriTechGantryRig({ burst }: { burst: boolean }) {
-  const gantryRef = useRef<THREE.Group>(null);
-
-  useFrame((state) => {
-    const t = state.clock.elapsedTime;
-    if (gantryRef.current) {
-      gantryRef.current.position.x = -0.35 + Math.sin(t * (burst ? 2.4 : 0.9)) * 0.42;
-    }
-  });
-
-  return (
-    <group>
-      {/* Twin grounded seedling trays on raised bed */}
-      <SeedlingTray position={[-0.58, 0.04, 0.0]} />
-      <SeedlingTray position={[-0.08, 0.04, 0.0]} />
-      <SoilProbe position={[-0.32, 0.08, 0.06]} />
-
-      {/* Grounded steel gantry rails spanning the crop bed */}
-      {[-0.24, 0.24].map((z) => (
-        <group key={z}>
-          <mesh position={[-0.33, 0.34, z]}>
-            <boxGeometry args={[1.18, 0.024, 0.024]} />
-            <meshStandardMaterial color="#6E7685" roughness={0.35} metalness={0.7} />
-          </mesh>
-          {[-0.9, 0.24].map((x) => (
-            <mesh key={x} position={[x, 0.19, z]}>
-              <boxGeometry args={[0.026, 0.32, 0.026]} />
-              <meshStandardMaterial color="#303642" roughness={0.45} metalness={0.55} />
-            </mesh>
-          ))}
-        </group>
-      ))}
-
-      {/* Sliding mechanical copper sensor carriage with downward laser scan bar */}
-      <group ref={gantryRef} position={[-0.35, 0.36, 0]}>
-        <mesh>
-          <boxGeometry args={[0.09, 0.06, 0.54]} />
-          <meshStandardMaterial color="#C97A46" roughness={0.3} metalness={0.75} />
-        </mesh>
-        <mesh position={[0, -0.14, 0]}>
-          <planeGeometry args={[0.015, 0.24]} />
-          <meshBasicMaterial
-            color="#43D98B"
-            transparent
-            opacity={0.45}
-            side={THREE.DoubleSide}
-            depthWrite={false}
-          />
-        </mesh>
-      </group>
-
-      {/* Bolted Weather Telemetry Mast on right */}
-      <AnimatedWeatherMast
-        position={[0.98, 0.04, -0.04]}
-        scale={0.52}
-        pulseBoost={burst ? 1 : 0}
-        showSignalWaves
-      />
-
-      <DataBus start={[0.24, 0.06, 0.0]} end={[0.88, 0.06, -0.02]} color="#43D98B" burst={burst} />
-    </group>
-  );
-}
-
-function ArchitectureBoardStage({
-  mode,
-  burst,
-  onTriggerBurst,
-}: {
-  mode: ProjectSceneMode;
-  burst: boolean;
-  onTriggerBurst: () => void;
-}) {
-  const deckGeo = useMemo(() => new RoundedBoxGeometry(3.0, 0.08, 1.35, 2, 0.016), []);
-  useEffect(() => () => deckGeo.dispose(), [deckGeo]);
-
-  return (
-    <group
-      position={[0, -0.44, 0]}
-      onClick={(e) => {
-        e.stopPropagation();
-        onTriggerBurst();
-      }}
-      onPointerOver={() => {
-        document.body.style.cursor = 'pointer';
-      }}
-      onPointerOut={() => {
-        document.body.style.cursor = 'auto';
-      }}
-    >
-      {/* Grounded matte architectural equipment plinth */}
-      <mesh geometry={deckGeo} position={[0, 0.0, 0]}>
-        <meshStandardMaterial color="#15181F" roughness={0.68} metalness={0.22} />
+      {/* Selection reticle */}
+      <mesh ref={reticleRef} position={[0, 0.115, 0]} visible={false}>
+        <boxGeometry args={[barSize + 0.022, 0.012, barSize + 0.022]} />
+        <meshBasicMaterial color="#F3F2EE" wireframe toneMapped={false} />
       </mesh>
-      {/* Copper hairline deck perimeter */}
-      <mesh position={[0, -0.03, 0]}>
-        <boxGeometry args={[3.04, 0.014, 1.39]} />
-        <meshStandardMaterial color="#C97A46" roughness={0.32} metalness={0.72} />
-      </mesh>
-      {/* Subtle floor grid beneath the plinth */}
-      <gridHelper args={[8, 16, '#232730', '#13161C']} position={[0, -0.045, 0]} />
 
-      {(mode === 'all' || mode === 'ai') && <AgenticPipelineRig burst={burst} />}
-      {mode === 'enterprise' && <EnterprisePipelineRig burst={burst} />}
-      {mode === 'cloud' && <CloudMigrationRig burst={burst} />}
-      {mode === 'agritech' && <AgriTechGantryRig burst={burst} />}
+      {/* 366 Instanced Commit Bars */}
+      <instancedMesh
+        ref={meshRef}
+        args={[barGeo, undefined, count]}
+        castShadow
+        receiveShadow
+        onPointerMove={(e) => {
+          e.stopPropagation();
+          if (typeof e.instanceId === 'number') {
+            onHoverIdx(e.instanceId);
+            document.body.style.cursor = 'pointer';
+          }
+        }}
+        onPointerOut={() => {
+          onHoverIdx(null);
+          document.body.style.cursor = '';
+        }}
+        onClick={(e) => {
+          e.stopPropagation();
+          if (typeof e.instanceId === 'number' && barCoords[e.instanceId]) {
+            const target = barCoords[e.instanceId];
+            rippleOriginRef.current = {
+              x: target.x,
+              z: target.z,
+              time: performance.now(),
+            };
+            onSelectIdx(e.instanceId);
+          }
+        }}
+      >
+        <meshStandardMaterial
+          roughness={0.34}
+          metalness={0.18}
+          envMapIntensity={0.85}
+        />
+      </instancedMesh>
     </group>
   );
 }
-
-const MODE_META: Record<
-  ProjectSceneMode,
-  { glow: string; light: string; caption: string }
-> = {
-  all: {
-    glow: 'rgba(201, 122, 70, 0.14)',
-    light: '#C97A46',
-    caption: 'PIPELINE · TERMINAL → MCP GATE → MEMORY PLATTERS',
-  },
-  ai: {
-    glow: 'rgba(201, 122, 70, 0.16)',
-    light: '#C97A46',
-    caption: 'PIPELINE · AGENT TERMINAL → MCP BOUNDARY → HINDSIGHT',
-  },
-  enterprise: {
-    glow: 'rgba(107, 140, 255, 0.16)',
-    light: '#6B8CFF',
-    caption: 'PIPELINE · CLIENT DESK → OAUTH2 SWITCH → SALESFORCE RACK',
-  },
-  cloud: {
-    glow: 'rgba(107, 140, 255, 0.16)',
-    light: '#6B8CFF',
-    caption: 'PIPELINE · LEGACY RACK → MIGRATION BUS → MULTI-AZ BLADES',
-  },
-  agritech: {
-    glow: 'rgba(67, 217, 139, 0.16)',
-    light: '#43D98B',
-    caption: 'PIPELINE · SOIL PROBES → GANTRY SCANNER → WEATHER MAST',
-  },
-};
 
 export default function ProjectsHero3D({
   mode,
-  hoveredTitle,
+  githubStats,
 }: {
   mode: ProjectSceneMode;
-  hoveredTitle: string | null;
+  hoveredTitle?: string | null;
+  githubStats: GitHubContributionData;
 }) {
-  const [manualBurst, setManualBurst] = useState(false);
-  const meta = MODE_META[mode] ?? MODE_META.all;
-  const isBursting = manualBurst || Boolean(hoveredTitle);
+  const [theme, setTheme] = useState<CommitTheme>('github');
+  const [waveToken, setWaveToken] = useState<number>(1);
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [selectedIdx, setSelectedIdx] = useState<number | null>(() => {
+    const peakIdx = githubStats.days.findIndex(
+      (d) => d.date === githubStats.peakDay.date
+    );
+    return peakIdx >= 0 ? peakIdx : null;
+  });
 
-  const triggerBurst = () => {
-    setManualBurst(true);
-    window.setTimeout(() => setManualBurst(false), 1200);
-  };
+  // Trigger a fresh shimmer wave whenever filter or project hover changes
+  useEffect(() => {
+    setWaveToken((t) => t + 1);
+  }, [mode]);
+
+  const inspectIdx = hoveredIdx ?? selectedIdx;
+  const inspectedDay =
+    inspectIdx !== null && githubStats.days[inspectIdx]
+      ? githubStats.days[inspectIdx]
+      : githubStats.peakDay;
 
   return (
-    <div className="relative w-full h-[270px] sm:h-[310px] lg:h-[330px] border border-[var(--line)] bg-[var(--surface)]/55 overflow-hidden">
+    <div className="relative h-[260px] sm:h-[300px] w-full overflow-hidden border border-[var(--line)] bg-[#0A0C0F]">
       <InteractiveStage
-        cameraPosition={[0.15, 1.45, 3.6]}
-        fov={34}
-        target={[0, -0.05, 0]}
-        shadowY={-0.48}
-        glowColor={meta.glow}
-        accentLightColor={meta.light}
-        hint="Click rig to pulse · Drag to orbit"
-        ariaLabel={`Interactive grounded 3D architecture pipeline: ${meta.caption}`}
+        cameraPosition={[2.28, 1.54, 2.38]}
+        fov={35}
+        target={[0.06, 0.14, 0]}
+        shadowY={-0.25}
+        minPolarAngle={Math.PI * 0.14}
+        maxPolarAngle={Math.PI * 0.47}
+        ariaLabel="Interactive 3D GitHub contribution skyline for odesh009"
       >
-        <ArchitectureBoardStage
-          mode={mode}
-          burst={isBursting}
-          onTriggerBurst={triggerBurst}
+        <CommitSkylineBoard
+          days={githubStats.days}
+          theme={theme}
+          pulseMode={mode}
+          waveToken={waveToken}
+          hoveredIdx={hoveredIdx}
+          selectedIdx={selectedIdx}
+          onHoverIdx={setHoveredIdx}
+          onSelectIdx={setSelectedIdx}
         />
       </InteractiveStage>
 
-      <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-1 bg-[#0B0C0E]/85 backdrop-blur-sm border border-[var(--line)] font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--ink-70)] max-w-[92%] truncate">
-        <span className="text-[var(--copper)] mr-1.5">●</span>
-        {hoveredTitle ? `TRACE ACTIVE · ${hoveredTitle}` : meta.caption}
+      {/* Top-Left Live Inspected Commit / Summary Readout */}
+      <div className="pointer-events-none absolute left-3 top-3 max-w-[70%] border border-[var(--line)] bg-[#0B0C0E]/88 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.13em] text-[var(--ink-70)] backdrop-blur-sm">
+        <div className="flex items-center gap-1.5 text-[var(--ink)]">
+          <span
+            className={`inline-block h-1.5 w-1.5 rounded-full ${
+              theme === 'copper' ? 'bg-[#C97A46]' : 'bg-[#39D353]'
+            }`}
+          />
+          <span>
+            {hoveredIdx !== null
+              ? `${inspectedDay.date} · ${inspectedDay.count} ${
+                  inspectedDay.count === 1 ? 'CONTRIBUTION' : 'CONTRIBUTIONS'
+                }`
+              : `@${githubStats.username} · ${githubStats.totalContributions} COMMITS / YR`}
+          </span>
+        </div>
+        <div className="mt-0.5 text-[9px] tracking-[0.12em] text-[var(--ink-50)]">
+          {hoveredIdx !== null
+            ? `WEEK ${inspectedDay.col + 1} · LEVEL ${inspectedDay.level}/4 · CLICK TO RIPPLE`
+            : `PEAK ${githubStats.peakDay.count} (${githubStats.peakDay.date}) · ${githubStats.bestStreak}D STREAK`}
+        </div>
+      </div>
+
+      {/* Top-Right Theme & Wave Replay Controls */}
+      <div className="absolute right-3 top-3 flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() =>
+            setTheme((t) => (t === 'github' ? 'copper' : 'github'))
+          }
+          className="border border-[var(--line)] bg-[#0B0C0E]/88 px-2 py-1 font-mono text-[9.5px] uppercase tracking-[0.12em] text-[var(--ink-70)] hover:border-[var(--copper)] hover:text-[var(--ink)] transition-colors cursor-pointer backdrop-blur-sm"
+          title="Switch commit graph palette"
+        >
+          {theme === 'github' ? 'GitHub' : 'Copper'}
+        </button>
+        <button
+          type="button"
+          onClick={() => setWaveToken((t) => t + 1)}
+          className="border border-[var(--line)] bg-[#0B0C0E]/88 px-2 py-1 font-mono text-[9.5px] uppercase tracking-[0.12em] text-[var(--ink-70)] hover:border-[var(--copper)] hover:text-[var(--ink)] transition-colors cursor-pointer backdrop-blur-sm"
+          title="Replay contribution wave"
+        >
+          Wave
+        </button>
+      </div>
+
+      {/* Bottom Interactive Legend & Profile Link */}
+      <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 pointer-events-none">
+        <a
+          href={`https://github.com/${githubStats.username}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="pointer-events-auto border border-[var(--line)] bg-[#0B0C0E]/88 px-2.5 py-1 font-mono text-[9.5px] uppercase tracking-[0.13em] text-[var(--ink-70)] hover:border-[var(--copper)] hover:text-[var(--copper)] transition-colors backdrop-blur-sm"
+        >
+          github.com/{githubStats.username} ↗
+        </a>
+        <div className="border border-[var(--line)] bg-[#0B0C0E]/88 px-2.5 py-1 font-mono text-[9.5px] uppercase tracking-[0.13em] text-[var(--ink-50)] backdrop-blur-sm">
+          Hover bar · Click to ripple · Drag
+        </div>
       </div>
     </div>
   );

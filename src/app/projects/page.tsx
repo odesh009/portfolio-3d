@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { worldContent } from '@/lib/worldContent';
 import { buildProjectsJsonLd } from '@/lib/structured-data';
+import { getGitHubContributions } from '@/lib/githubContributions';
 import ProjectsClient from './ProjectsClient';
 
 export const metadata: Metadata = {
@@ -33,9 +34,10 @@ export const metadata: Metadata = {
   },
 };
 
-export default function ProjectsPage() {
+export default async function ProjectsPage() {
   const { projects } = worldContent;
   const jsonLd = buildProjectsJsonLd(projects);
+  const githubStats = await getGitHubContributions('odesh009');
 
   return (
     <>
@@ -45,7 +47,7 @@ export default function ProjectsPage() {
           __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
         }}
       />
-      <ProjectsClient projects={projects} />
+      <ProjectsClient projects={projects} githubStats={githubStats} />
     </>
   );
 }

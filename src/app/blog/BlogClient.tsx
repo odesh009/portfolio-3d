@@ -84,22 +84,22 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
     : null;
 
   return (
-    <div className="min-h-screen bg-[var(--ground)] text-[var(--ink)] pt-[88px] pb-20">
+    <div className="min-h-screen bg-[var(--ground)] text-[var(--ink)] pt-6 sm:pt-8 pb-16">
       <div className="dossier-container">
         {/* Header band with interactive 3D writing workbench */}
-        <header className="pb-10 border-b border-[var(--line)] grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+        <header className="pb-7 border-b border-[var(--line)] grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
           <div className="lg:col-span-7 max-w-[64ch]">
             <p className="dossier-mono-label text-[var(--copper)]">
               WRITING / 2026
             </p>
-            <h1 className="dossier-display mt-4 text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.06] font-semibold text-[var(--ink)]">
+            <h1 className="dossier-display mt-3 text-[clamp(2.1rem,3.8vw,3.35rem)] leading-[1.06] font-semibold text-[var(--ink)]">
               Notes from the work.
             </h1>
-            <p className="mt-5 text-[17px] leading-[1.65] text-[var(--ink-70)] max-w-[58ch]">
+            <p className="mt-4 text-[16.5px] leading-[1.6] text-[var(--ink-70)] max-w-[58ch]">
               Long-form notes on agent memory, agent stacks, MCP tooling and why
               most of them fail in public. Hover any essay to shift the 3D bench.
             </p>
-            <p className="mt-6 dossier-mono-label tabular-nums text-[var(--ink-50)]">
+            <p className="mt-5 dossier-mono-label tabular-nums text-[var(--ink-50)]">
               {blogPosts.length} essays · 2024–2026
             </p>
           </div>
@@ -116,7 +116,7 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
         {featuredPost && featuredCover && (
           <section
             aria-label="Featured essay"
-            className="py-12 border-b border-[var(--line)]"
+            className="py-8 lg:py-10 border-b border-[var(--line)]"
           >
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
               <Link

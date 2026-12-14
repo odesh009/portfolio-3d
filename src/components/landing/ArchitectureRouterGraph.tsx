@@ -129,7 +129,7 @@ export default function ArchitectureRouterGraph({
         {nodeCards.map((node) => {
           const isSelected = activeNodeId === node.id;
           const isHub = node.kind === 'hub';
-          const boxW = isHub ? 132 : 126;
+          const boxW = isHub ? 138 : 132;
           const boxH = isHub ? 58 : 52;
           const rx = node.x - boxW / 2;
           const ry = node.y - boxH / 2;
