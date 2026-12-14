@@ -11,7 +11,6 @@ import React, {
 } from 'react';
 import dynamic from 'next/dynamic';
 import { useDeviceTier } from '@/hooks/useDeviceTier';
-import { HeroDeskFallbackSvg } from './HeroDeskFallbackSvg';
 import { DESK_HOTSPOTS } from './deskHotspots';
 
 const HeroDeskScene = dynamic(() => import('./HeroDeskScene'), {
@@ -81,30 +80,10 @@ export function HeroDeskHost() {
     return () => observer.disconnect();
   }, []);
 
-  // Lazy-mount Three.js after first paint so it never blocks LCP or enters initial HTML
+  // Mount Three.js desk immediately on client so the 3D scene appears without a 2D placeholder
   useEffect(() => {
     if (!canWebGL || hasError) return;
-
-    type WindowWithIdle = Window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-    const win = window as WindowWithIdle;
-    let idleId: number | undefined;
-    let timeoutId: ReturnType<typeof setTimeout> | undefined;
-
-    if (typeof win.requestIdleCallback === 'function') {
-      idleId = win.requestIdleCallback(() => setShouldMount(true), { timeout: 300 });
-    } else {
-      timeoutId = setTimeout(() => setShouldMount(true), 80);
-    }
-
-    return () => {
-      if (idleId !== undefined && typeof win.cancelIdleCallback === 'function') {
-        win.cancelIdleCallback(idleId);
-      }
-      if (timeoutId !== undefined) clearTimeout(timeoutId);
-    };
+    setShouldMount(true);
   }, [canWebGL, hasError]);
 
   const handleFirstFrame = useCallback(() => {
@@ -137,16 +116,6 @@ export function HeroDeskHost() {
       <span className="sr-only">
         Isometric 3D workbench showing dual 27-inch monitors on a clamped arm with agent log and org graph telemetry, closed laptop, mechanical keyboard, camera, headphones on a stand, ceramic mug, desk lamp, and potted plants.
       </span>
-
-      {/* Designed SVG isometric fallback (visible immediately & permanently if no WebGL) */}
-      <div
-        aria-hidden="true"
-        className={`absolute inset-0 transition-opacity duration-500 ease-out ${
-          show3D && hasFirstFrame ? 'opacity-0 pointer-events-none' : 'opacity-100'
-        }`}
-      >
-        <HeroDeskFallbackSvg />
-      </div>
 
       {/* Lazy-mounted 3D desk canvas */}
       {show3D && shouldMount && (
