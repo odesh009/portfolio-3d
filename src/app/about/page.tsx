@@ -13,6 +13,7 @@ import { WritingSection } from '@/components/dossier/WritingSection';
 import { OffClockSection } from '@/components/dossier/OffClockSection';
 import { RecommendationsSection } from '@/components/dossier/RecommendationsSection';
 import { ContactSection } from '@/components/dossier/ContactSection';
+import { CursorTrace } from '@/components/dossier/CursorTrace';
 
 export const metadata: Metadata = {
   title: 'Dossier | Om Deshmukh',
@@ -74,6 +75,8 @@ export default function AboutDossierPage() {
         aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-[1] dossier-grain"
       />
+
+      <CursorTrace />
 
       <div className="relative z-[2]">
         <HeroSection hero={siteContent.hero} />

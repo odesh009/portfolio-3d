@@ -5,6 +5,7 @@ import { RecommendationsClient } from '@/components/recommendations/Recommendati
 export const metadata: Metadata = {
   title: 'Echoes | Om Deshmukh',
   description: 'Testimonials and recommendations from colleagues and mentors.',
+  alternates: { canonical: '/recommendations' },
 };
 
 export default function RecommendationsPage() {

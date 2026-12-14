@@ -29,6 +29,15 @@ export const metadata: Metadata = {
   description: "Solution architect with 11.5 years in enterprise Salesforce and cloud systems, currently leading CRM modernisation at Synechron and building production AI agents & MCP tooling.",
   keywords: ["portfolio", "solution architect", "agentic AI", "MCP", "Salesforce architect", "cloud architecture", "AWS", "AgriTech", "Synechron"],
   authors: [{ name: "Om Deshmukh" }],
+  icons: {
+    icon: [
+      { url: "/icons/icon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: "/icons/icon-180.png",
+    shortcut: "/icons/favicon.ico",
+  },
   openGraph: {
     title: "Om Deshmukh | Solution Architect — Enterprise Cloud & Agentic AI",
     description: "11.5 years in enterprise Salesforce & cloud architecture — building production AI agents and MCP tooling.",

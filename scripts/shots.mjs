@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 
-const PORT = 3007;
+const PORT = 3006;
 const DEFAULT_URL = `http://localhost:${PORT}`;
 const FALLBACK_DEV_URL = process.env.FALLBACK_DEV_URL || 'http://localhost:3005';
 const SHOTS_DIR = path.resolve(process.cwd(), '.shots');
@@ -510,6 +510,154 @@ async function main() {
 
     await Promise.race([mobileCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
 
+    // 7b. Journey daylight gallery wall (1440x900)
+    const galleryCtx = await browser.newContext({
+      viewport: { width: 1440, height: 900 },
+      deviceScaleFactor: 1,
+    });
+    const galleryPage = await galleryCtx.newPage();
+    galleryPage.on('console', (msg) => {
+      if (msg.type() === 'error') {
+        console.log(`[gallery:error] ${msg.text()}`);
+      }
+    });
+    galleryPage.on('pageerror', (err) => {
+      console.error('[gallery:pageerror]', err.message);
+    });
+
+    const galleryUrl = `${targetUrl}/journey`;
+    console.log(`[shots] Navigating to daylight gallery (${galleryUrl}, 1440x900)...`);
+    await galleryPage.goto(galleryUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await galleryPage.waitForSelector('[data-journey-calls]', { state: 'attached', timeout: 30_000 });
+    await galleryPage
+      .waitForFunction(
+        () => Number(document.querySelector('[data-journey-calls]')?.getAttribute('data-journey-calls') || '0') > 0,
+        { timeout: 30_000 }
+      )
+      .catch(() => console.warn('[shots] Gallery scene did not report draw calls within 30s'));
+    await galleryPage.waitForTimeout(1200);
+
+    const galleryMetrics = await galleryPage.evaluate(() => {
+      const section = document.querySelector('[data-journey-calls]');
+      const title = section?.querySelector('h2[aria-live="polite"]');
+      const hint = Array.from(section?.querySelectorAll('p') ?? []).find((p) =>
+        p.textContent?.includes('SWIPE TO WALK ROUND')
+      );
+      const buttons = Array.from(section?.querySelectorAll('button') ?? []).filter(
+        (b) => b.getAttribute('aria-label') === 'Previous chapter' || b.getAttribute('aria-label') === 'Next chapter'
+      );
+      const card = section?.querySelector('aside[aria-label]');
+      const canvas = section?.querySelector('canvas');
+      const titleStyle = title ? getComputedStyle(title) : null;
+      const sectionStyle = section ? getComputedStyle(section) : null;
+      const framing = window.__galleryFraming;
+      return {
+        drawCalls: Number(section?.getAttribute('data-journey-calls') || '0'),
+        title: title?.textContent?.trim() ?? '',
+        titleFontSize: titleStyle?.fontSize ?? '',
+        titleColor: titleStyle?.color ?? '',
+        hint: hint?.textContent?.trim() ?? '',
+        stepButtons: buttons.length,
+        cardVisible: Boolean(card),
+        canvasVisible: Boolean(canvas),
+        sectionBg: sectionStyle?.backgroundColor ?? '',
+        printsInFrame: framing?.prints.filter((p) => p.visible).length ?? 0,
+        printCentres: framing?.prints?.map((p) => `${p.index}:${p.x},${p.y}`).join(' ') ?? '',
+        overflowX: document.documentElement.scrollWidth > window.innerWidth,
+      };
+    });
+    console.log('[shots] Gallery metrics:', galleryMetrics);
+    if (galleryMetrics.drawCalls <= 0) throw new Error('Gallery reported zero draw calls');
+    if (galleryMetrics.title !== 'The first desk') {
+      throw new Error(`Gallery overlay title wrong: "${galleryMetrics.title}"`);
+    }
+    const galleryTitleSize = Number.parseFloat(galleryMetrics.titleFontSize);
+    if (!(galleryTitleSize >= 34 && galleryTitleSize <= 48)) {
+      throw new Error(`Gallery overlay title size ${galleryMetrics.titleFontSize} outside 34-48px`);
+    }
+    if (!galleryMetrics.hint.startsWith('SWIPE TO WALK ROUND')) {
+      throw new Error(`Gallery hint missing: "${galleryMetrics.hint}"`);
+    }
+    if (galleryMetrics.stepButtons !== 2) {
+      throw new Error(`Gallery expected 2 step buttons, got ${galleryMetrics.stepButtons}`);
+    }
+    if (galleryMetrics.printsInFrame < 3) {
+      throw new Error(
+        `Gallery shows only ${galleryMetrics.printsInFrame} prints in frame: ${galleryMetrics.printCentres}`
+      );
+    }
+    if (galleryMetrics.cardVisible) {
+      throw new Error('Gallery card must not be visible before a print click');
+    }
+    if (galleryMetrics.overflowX) {
+      throw new Error('Gallery causes horizontal overflow at 1440x900');
+    }
+
+    await galleryPage.screenshot({
+      path: path.join(SHOTS_DIR, 'journey-gallery.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    // Open a print via the accessible print action, then capture the paper card.
+    await galleryPage.evaluate(() => {
+      const button = document.querySelector('[data-gallery-open="2"]');
+      if (button instanceof HTMLElement) button.click();
+    });
+    await galleryPage.waitForSelector('aside[aria-label]', { state: 'visible', timeout: 10_000 });
+    await galleryPage.waitForTimeout(1600);
+    const galleryCardMetrics = await galleryPage.evaluate(() => {
+      const section = document.querySelector('[data-journey-calls]');
+      const title = section?.querySelector('h2[aria-live="polite"]');
+      const card = section?.querySelector('aside[aria-label]');
+      const cardStyle = card ? getComputedStyle(card) : null;
+      const rect = card?.getBoundingClientRect();
+      return {
+        title: title?.textContent?.trim() ?? '',
+        cardVisible: Boolean(card),
+        cardBg: cardStyle?.backgroundColor ?? '',
+        cardRadius: cardStyle?.borderTopLeftRadius ?? '',
+        cardWidth: rect ? Math.round(rect.width) : 0,
+        cardRightGap: rect ? Math.round(window.innerWidth - rect.right) : null,
+        cardBottomGap: rect ? Math.round(window.innerHeight - rect.bottom) : null,
+        cardTitle: card?.querySelector('h2')?.textContent?.trim() ?? '',
+      };
+    });
+    console.log('[shots] Gallery card metrics:', galleryCardMetrics);
+    if (!galleryCardMetrics.cardVisible) throw new Error('Gallery card did not open after print click');
+    if (galleryCardMetrics.title !== 'The server room') {
+      throw new Error(`Gallery overlay did not advance to clicked print: "${galleryCardMetrics.title}"`);
+    }
+    if (galleryCardMetrics.cardRightGap === null || galleryCardMetrics.cardRightGap < 16) {
+      throw new Error(`Gallery card not anchored bottom-right: gap=${galleryCardMetrics.cardRightGap}`);
+    }
+    await galleryPage.screenshot({
+      path: path.join(SHOTS_DIR, 'journey-gallery-card.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+
+    // Gallery mobile width check, card closed back to the default overlay.
+    await galleryPage.getByRole('button', { name: 'Close chapter card' }).click();
+    await galleryPage.waitForSelector('aside[aria-label]', { state: 'detached', timeout: 5_000 });
+    await galleryPage.setViewportSize({ width: 390, height: 844 });
+    await galleryPage.waitForTimeout(700);
+    const galleryMobileMetrics = await galleryPage.evaluate(() => ({
+      overflowX: document.documentElement.scrollWidth > window.innerWidth,
+      title: document.querySelector('[data-journey-calls] h2[aria-live="polite"]')?.textContent?.trim() ?? '',
+      cardVisible: Boolean(document.querySelector('[data-journey-calls] aside[aria-label]')),
+    }));
+    console.log('[shots] Gallery mobile metrics:', galleryMobileMetrics);
+    if (galleryMobileMetrics.overflowX) {
+      throw new Error('Gallery causes horizontal overflow at 390x844');
+    }
+    await galleryPage.screenshot({
+      path: path.join(SHOTS_DIR, 'journey-gallery-mobile.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
+    await Promise.race([galleryCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
+
     // 8. Journey Desktop Corridor (1440x900)
     const journeyCtx = await browser.newContext({
       viewport: { width: 1440, height: 900 },
@@ -525,9 +673,9 @@ async function main() {
       console.error('[journey:pageerror]', err.message);
     });
 
-    const journeyUrl = `${targetUrl}/journey`;
-    console.log(`[shots] Navigating to journey (${journeyUrl}, 1440x900)...`);
-    await journeyPage.goto(journeyUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    const corridorUrl = `${targetUrl}/journey/v2`;
+    console.log(`[shots] Navigating to corridor (${corridorUrl}, 1440x900)...`);
+    await journeyPage.goto(corridorUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
     await waitForJourneyScene(journeyPage);
 
     const journeyMetrics = await journeyPage.evaluate(() => {
@@ -766,8 +914,8 @@ async function main() {
         }
       });
 
-      console.log(`[shots] Navigating to journey mobile (${journeyUrl}, ${vp.width}x${vp.height})...`);
-      await journeyMobilePage.goto(journeyUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+      console.log(`[shots] Navigating to corridor mobile (${corridorUrl}, ${vp.width}x${vp.height})...`);
+      await journeyMobilePage.goto(corridorUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
       await waitForJourneyScene(journeyMobilePage);
       await scrollJourneyToFraction(journeyMobilePage, 0.345, 2);
 
@@ -852,23 +1000,44 @@ async function main() {
       await Promise.race([journeyMobileCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
     }
 
-    // 9b. Reduced motion check (should render timeline immediately without 3D stage)
+    // 9b. Reduced motion keeps the still daylight wall, no camera ride.
     const rmCtx = await browser.newContext({
       viewport: { width: 1440, height: 900 },
       deviceScaleFactor: 1,
       reducedMotion: 'reduce',
     });
     const rmPage = await rmCtx.newPage();
-    await rmPage.goto(journeyUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-    await rmPage.waitForSelector('h1', { state: 'visible', timeout: 30_000 });
-    const rmHasStage = await rmPage.evaluate(() => Boolean(document.querySelector('[data-journey-calls]')));
-    console.log('[shots] Reduced-motion 3D stage present (should be false):', rmHasStage);
-    if (rmHasStage) {
-      throw new Error('Reduced-motion user received 3D scroll stage instead of immediate timeline');
+    await rmPage.goto(galleryUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await rmPage.waitForSelector('[data-journey-calls] h2[aria-live="polite"]', {
+      state: 'visible',
+      timeout: 30_000,
+    });
+    await rmPage.waitForTimeout(900);
+    const rmMetrics = await rmPage.evaluate(() => {
+      const section = document.querySelector('[data-journey-calls]');
+      return {
+        hasStage: Boolean(section),
+        drawCalls: Number(section?.getAttribute('data-journey-calls') || '0'),
+        hasCanvas: Boolean(section?.querySelector('canvas')),
+        title: section?.querySelector('h2[aria-live="polite"]')?.textContent?.trim() ?? '',
+        cardVisible: Boolean(section?.querySelector('aside[aria-label]')),
+      };
+    });
+    console.log('[shots] Reduced-motion gallery metrics:', rmMetrics);
+    if (!rmMetrics.hasStage || !rmMetrics.hasCanvas) {
+      throw new Error('Reduced-motion gallery lost its still wall stage');
     }
+    if (rmMetrics.title !== 'The first desk' || rmMetrics.cardVisible) {
+      throw new Error(`Reduced-motion gallery overlay/card state wrong: ${JSON.stringify(rmMetrics)}`);
+    }
+    await rmPage.screenshot({
+      path: path.join(SHOTS_DIR, 'journey-reduced-motion.png'),
+      animations: 'disabled',
+      timeout: 60_000,
+    });
     await Promise.race([rmCtx.close(), new Promise((r) => setTimeout(r, 1500))]);
 
-    // 10. Journey No-WebGL fallback timeline (1440x900)
+    // 10. Journey No-WebGL fallback: still static prints, overlay and card work
     const noWebglCtx = await browser.newContext({
       viewport: { width: 1440, height: 900 },
       deviceScaleFactor: 1,
@@ -883,10 +1052,33 @@ async function main() {
       };
     });
     const noWebglPage = await noWebglCtx.newPage();
-    console.log(`[shots] Navigating to journey no-WebGL (${journeyUrl}, 1440x900)...`);
-    await noWebglPage.goto(journeyUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
-    await noWebglPage.waitForSelector('h1', { state: 'visible', timeout: 30_000 });
+    console.log(`[shots] Navigating to journey no-WebGL (${galleryUrl}, 1440x900)...`);
+    await noWebglPage.goto(galleryUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+    await noWebglPage.waitForSelector('[data-journey-calls] h2[aria-live="polite"]', {
+      state: 'visible',
+      timeout: 30_000,
+    });
     await noWebglPage.waitForTimeout(500);
+    const noWebglMetrics = await noWebglPage.evaluate(() => {
+      const section = document.querySelector('[data-journey-calls]');
+      return {
+        hasCanvas: Boolean(section?.querySelector('canvas')),
+        staticPrints: section?.querySelectorAll('[data-gallery-open]').length ?? 0,
+        title: section?.querySelector('h2[aria-live="polite"]')?.textContent?.trim() ?? '',
+        cardVisible: Boolean(section?.querySelector('aside[aria-label]')),
+        hasCopy: Boolean(section?.querySelector('article h3')),
+      };
+    });
+    console.log('[shots] No-WebGL gallery metrics:', noWebglMetrics);
+    if (noWebglMetrics.hasCanvas || noWebglMetrics.staticPrints !== 7) {
+      throw new Error(`No-WebGL gallery fallback missing the static hang: ${JSON.stringify(noWebglMetrics)}`);
+    }
+    if (noWebglMetrics.cardVisible) {
+      throw new Error('No-WebGL gallery card showed before a print click');
+    }
+    if (!noWebglMetrics.hasCopy) {
+      throw new Error('No-WebGL gallery lost its DOM chapter copy');
+    }
 
     await noWebglPage.screenshot({
       path: path.join(SHOTS_DIR, 'journey-no-webgl.png'),

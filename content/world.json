@@ -91,7 +91,7 @@
       "anchor": "wall",
       "title": "Proof, on the wall",
       "kicker": "CERTIFICATIONS · PEOPLE · NUMBERS",
-      "body": "Thirteen Salesforce certifications from Administrator to Application Architect, twelve of them framed here. The rest is what people said after working with me, which is worth more than the frames.",
+      "body": "Seventeen certifications across four programmes — thirteen Salesforce from Administrator to Application Architect, a Claude Certified Architect foundation, a Copado admin badge and two CloudSense platform ones. The rest is what people said after working with me, which is worth more than the frames.",
       "certs": [
         "Administrator",
         "Sales Cloud Consultant",
@@ -102,9 +102,12 @@
         "Platform Developer II",
         "JavaScript Developer I",
         "Data Architect",
-        "Sharing & Visibility Architect",
+        "Sharing & Visibility Designer",
         "Application Architect",
-        "AI Associate"
+        "AI Associate",
+        "Agentforce Specialist",
+        "Claude Certified Architect — Foundations",
+        "Copado Certified Administrator"
       ],
       "testimonials": [
         { "name": "Venkat Ramana G", "text": "Strong ownership and driving for results all the time. Hard working and greatly skilled Salesforce technical professional." },

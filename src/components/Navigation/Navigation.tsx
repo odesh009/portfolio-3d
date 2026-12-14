@@ -42,7 +42,7 @@ export function Navigation() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 h-16 bg-[#0B0C0E]/88 backdrop-blur-md border-b border-[#23262B]">
+      <header className="sticky top-0 z-50 isolate h-16 site-nav-surface">
         <nav
           aria-label="Primary"
           className="dossier-container h-full flex items-center justify-between"
@@ -54,7 +54,7 @@ export function Navigation() {
             <span className="w-8 h-8 bg-[#C97A46] text-[#0B0C0E] flex items-center justify-center font-mono text-xs font-bold tracking-[0.06em] transition-opacity group-hover:opacity-90">
               OM
             </span>
-            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[#ECEDEF] group-hover:text-[#C97A46] transition-colors">
+            <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink)] group-hover:text-[var(--copper)] transition-colors">
               OM DESHMUKH
             </span>
           </Link>
@@ -70,8 +70,8 @@ export function Navigation() {
                   aria-current={isActive ? 'page' : undefined}
                   className={`relative py-2 whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.16em] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)] ${
                     isActive
-                      ? 'text-[var(--ink)]'
-                      : 'text-[var(--ink-70)] hover:text-[var(--ink)]'
+                      ? 'text-[var(--copper)]'
+                      : 'text-[var(--ink)] hover:text-[var(--copper)]'
                   }`}
                 >
                   {item.label}
@@ -89,7 +89,7 @@ export function Navigation() {
           {/* Mobile menu toggle (< 768px) */}
           <button
             type="button"
-            className="md:hidden inline-flex items-center gap-2 px-2 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-[#ECEDEF] border border-[#23262B] hover:border-[#333840] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C97A46] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0C0E]"
+            className="md:hidden inline-flex items-center gap-2 px-2 py-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink)] border border-[var(--line)] hover:border-[var(--line-strong)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
             onClick={() => setOpenForPath((prev) => (prev === pathname ? null : pathname))}
             aria-expanded={isSheetOpen}
             aria-controls="mobile-nav-sheet"
@@ -135,7 +135,7 @@ export function Navigation() {
                     </span>
                     <span
                       className={`text-2xl font-medium tracking-tight ${
-                        isActive ? 'text-[var(--ink)]' : 'text-[var(--ink-70)]'
+                        isActive ? 'text-[var(--copper)]' : 'text-[var(--ink)]'
                       }`}
                     >
                       {item.label}

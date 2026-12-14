@@ -312,7 +312,7 @@ export function LandingExperience() {
 
           <div className="hidden items-center gap-2 border border-white/[0.08] bg-[#111318]/80 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#A1A3AA] xl:inline-flex">
             <span className="h-1.5 w-1.5 rounded-full bg-[#43D98B]" />
-            13 Salesforce Certs · Open to Roles
+            17 Certs · Open to Roles
           </div>
         </div>
       </header>
@@ -376,7 +376,7 @@ export function LandingExperience() {
             </div>
             <div className="mt-1.5 space-y-1 font-mono text-[10px] text-[#C8D1E6]">
               <div>· 11.5 yrs Salesforce &amp; Cloud</div>
-              <div>· 13 Salesforce Certifications</div>
+              <div>· 17 Cloud &amp; Architecture Certs</div>
               <div>· CPQ · Apex · AWS · OAuth2</div>
             </div>
           </div>

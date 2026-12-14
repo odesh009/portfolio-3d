@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { LandingExperience } from '@/components/landing/LandingExperience';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/' },
   title: 'Om Deshmukh | Solution Architect — Enterprise Cloud & Agentic AI',
   description:
     'Solution architect with 11.5 years in Salesforce and cloud systems — currently leading CRM modernisation at Synechron while building autonomous AI agents and MCP tooling.',

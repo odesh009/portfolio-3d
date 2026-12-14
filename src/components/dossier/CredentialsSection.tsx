@@ -18,9 +18,27 @@ function parseDrawerAction(action: string): DrawerTab | null {
   return null;
 }
 
+function formatRoleLine(entry: { period: string; role: string; org: string }): string {
+  const period = entry.period.replace(/\s*—\s*$/, '').trim();
+  return `${period} — ${entry.role}, ${entry.org}`;
+}
+
 export function CredentialsSection({ credentials }: CredentialsSectionProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<DrawerTab>('certifications');
+
+  const totalCerts = credentials.certs.reduce(
+    (count, group) => count + group.items.length,
+    0
+  );
+  const salesforceCerts = credentials.certs.reduce(
+    (count, group) =>
+      group.group.trim().toLowerCase().startsWith('salesforce')
+        ? count + group.items.length
+        : count,
+    0
+  );
+  const yearsInProduction = credentials.tiles[1]?.value ?? '11.5';
 
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
@@ -133,6 +151,23 @@ export function CredentialsSection({ credentials }: CredentialsSectionProps) {
           <p className="mt-4 text-[17px] leading-[1.65] text-[var(--ink-70)]">
             {credentials.lead}
           </p>
+
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
+            <button
+              type="button"
+              onClick={(e) => openDrawer('certifications', e.currentTarget)}
+              className="font-mono text-[12px] text-[var(--copper)] underline-offset-4 hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]"
+            >
+              All {totalCerts} certifications <span aria-hidden="true">→</span>
+            </button>
+            <button
+              type="button"
+              onClick={(e) => openDrawer('roles', e.currentTarget)}
+              className="font-mono text-[12px] text-[var(--copper)] underline-offset-4 hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]"
+            >
+              11 years of roles <span aria-hidden="true">→</span>
+            </button>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-12">
@@ -187,10 +222,67 @@ export function CredentialsSection({ credentials }: CredentialsSectionProps) {
             );
           })}
         </div>
+
+        <div className="mt-14 border-t border-[var(--line)] pt-10">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2">
+            <h3 className="dossier-mono-label text-[var(--copper)]">
+              THE RECORD, IN FULL
+            </h3>
+            <span className="dossier-mono-label text-[var(--ink-50)]">
+              {totalCerts} certs · {salesforceCerts} Salesforce · {yearsInProduction} yrs
+            </span>
+          </div>
+
+          <div className="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-x-12 gap-y-10">
+            <div className="space-y-6">
+              {credentials.certs.map((group) => (
+                <div key={group.group}>
+                  <h4 className="font-mono text-[10.5px] leading-[1.4] tracking-[0.16em] uppercase text-[var(--copper)]">
+                    {group.group}
+                  </h4>
+                  <ul className="mt-2 border-t border-[var(--line)]">
+                    {group.items.map((cert) => (
+                      <li
+                        key={cert}
+                        className="py-2 border-b border-[var(--line)] text-[13px] leading-[1.45] text-[var(--ink-70)]"
+                      >
+                        {cert}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+
+            <div>
+              <h4 className="font-mono text-[10.5px] leading-[1.4] tracking-[0.16em] uppercase text-[var(--copper)]">
+                roles
+              </h4>
+              <ul className="mt-2 border-t border-[var(--line)]">
+                {credentials.roles.map((entry) => (
+                  <li
+                    key={`${entry.period}-${entry.org}`}
+                    className="py-3 border-b border-[var(--line)]"
+                  >
+                    <p className="text-[13px] leading-[1.45] text-[var(--ink-70)]">
+                      {formatRoleLine(entry)}
+                    </p>
+                    <p className="mt-1 text-[13px] leading-[1.45] text-[var(--ink-50)]">
+                      {entry.note}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
       </div>
 
       {isOpen && (
-        <div className="fixed inset-0 z-[70] flex justify-end">
+        <div
+          data-cursor-trace="off"
+          className="fixed inset-0 z-[70] flex justify-end"
+        >
           {/* Backdrop */}
           <div
             aria-hidden="true"
@@ -292,7 +384,7 @@ export function CredentialsSection({ credentials }: CredentialsSectionProps) {
             </div>
 
             {/* Scrollable body */}
-            <div className="flex-1 overflow-y-auto px-5 sm:px-6 py-6">
+            <div className="record-scroll flex-1 overflow-y-auto px-5 sm:px-6 py-6">
               {activeTab === 'certifications' ? (
                 <div
                   id={certsPanelId}

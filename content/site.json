@@ -18,7 +18,7 @@
     "figure": { "label": "FIG. 01 — the desk, 2026", "spec": "2 × 27\" · mech keyboard · 1 monitor arm · 1 plant" },
     "numbers": [
       { "value": "11.5", "unit": "years", "label": "shipping in production" },
-      { "value": "13", "unit": "certs", "label": "Salesforce certifications" },
+      { "value": "17", "unit": "certs", "label": "certifications held" },
       { "value": "10+", "unit": "systems", "label": "enterprise integrations" },
       { "value": "4", "unit": "live", "label": "projects of my own" }
     ]
@@ -160,21 +160,22 @@
   "credentials": {
     "title": "The record",
     "kicker": "CERTS, ROLES AND OTHER PROOF",
-    "lead": "Thirteen Salesforce certifications from Administrator to Application Architect, and eleven and a half years of systems that had to stay up.",
+    "lead": "Seventeen certifications across four programmes — thirteen Salesforce from Administrator to Application Architect, a Claude Certified Architect foundation, a Copado admin badge and two CloudSense platform ones — on top of eleven and a half years of systems that had to stay up.",
     "tiles": [
-      { "value": "13", "label": "Salesforce certifications", "detail": "twelve named below", "action": "open:certifications" },
+      { "value": "17", "label": "certifications held", "detail": "13 Salesforce · 1 Claude · 1 Copado · 2 CloudSense", "action": "open:certifications" },
       { "value": "11.5", "label": "years in production", "detail": "hardware → code → cloud → agents", "action": "open:roles" },
-      { "value": "2", "label": "CloudSense certifications", "detail": "CS400 Foundations · CS401 Platform", "action": "open:certifications" },
+      { "value": "13", "label": "Salesforce certifications", "detail": "platform, cloud, architecture, AI", "action": "open:certifications" },
       { "value": "10+", "label": "enterprise systems", "detail": "MuleSoft, REST, OAuth2, events", "action": "open:roles" }
     ],
     "certs": [
-      { "group": "platform", "items": ["Administrator", "Platform App Builder", "Platform Developer I", "Platform Developer II", "JavaScript Developer I"] },
-      { "group": "cloud", "items": ["Sales Cloud Consultant", "Service Cloud Consultant", "CPQ Specialist"] },
-      { "group": "architecture", "items": ["Data Architect", "Sharing & Visibility Architect", "Application Architect"] },
-      { "group": "ai", "items": ["AI Associate"] },
-      { "group": "other", "items": ["CloudSense CS400 Foundations", "CloudSense CS401 Platform"] }
+      { "group": "salesforce · platform", "items": ["Administrator — Mar 2019 · ID 19903950", "Platform App Builder — May 2020 · ID 21197577", "Platform Developer I — Nov 2018 · ID 19426685", "Platform Developer II — Apr 2020 · ID 21127139", "JavaScript Developer I — Oct 2022"] },
+      { "group": "salesforce · cloud & industry", "items": ["Sales Cloud Consultant — Mar 2019 · ID 19926144", "Service Cloud Consultant — Apr 2019 · ID 19962119", "CPQ Specialist — Dec 2020 · ID 21673353"] },
+      { "group": "salesforce · architecture", "items": ["Data Architect — Feb 2022 · ID 22947291", "Sharing & Visibility Designer — Jul 2021", "Application Architect — Feb 2022 · ID 21952"] },
+      { "group": "salesforce · ai", "items": ["AI Associate — Oct 2024 · ID 5143732", "Agentforce Specialist — Dec 2025"] },
+      { "group": "anthropic", "items": ["Claude Certified Architect — Foundations — Aug 2026, valid to Aug 2027"] },
+      { "group": "partners", "items": ["CloudSense CS400 Foundations", "CloudSense CS401 Platform", "Copado Certified Administrator — Feb 2020 · ID 001168 · expired"] }
     ],
-    "note": "Twelve Salesforce certifications are named here; a thirteenth is held from the AI track. Add its exact name in content/site.json when convenient.",
+    "note": "",
     "roles": [
       { "period": "2025 —", "role": "Associate Specialist", "org": "Synechron", "note": "CRM modernisation architecture for a financial-services client" },
       { "period": "2024 — 2025", "role": "Technical lead", "org": "CloudSense", "note": "agents in Agentforce, basket journey automation, utility bridges" },
