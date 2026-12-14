@@ -1,6 +1,13 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { siteContent } from '@/lib/siteContent';
 
 export function Footer() {
+  const pathname = usePathname();
+  if (pathname === '/') return null;
+
   const { meta } = siteContent;
 
   return (
@@ -11,6 +18,18 @@ export function Footer() {
         </span>
 
         <div className="flex flex-wrap items-center gap-6">
+          <Link
+            href="/about"
+            className="text-[var(--ink-70)] hover:text-[var(--copper)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
+          >
+            Dossier
+          </Link>
+          <Link
+            href="/recommendations"
+            className="text-[var(--ink-70)] hover:text-[var(--copper)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
+          >
+            Echoes
+          </Link>
           {meta.links.map((link) => (
             <a
               key={link.href}

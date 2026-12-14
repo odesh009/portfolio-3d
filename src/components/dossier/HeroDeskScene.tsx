@@ -2,7 +2,8 @@
 
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows, Environment, Lightformer } from '@react-three/drei';
+import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
+import { CoffeeSteam } from '@/components/three/AnimatedRealObjects';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { StillFrameTrigger } from '../three/StillFrameTrigger';
@@ -220,7 +221,17 @@ function ProceduralCamera({
   );
 }
 
-function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
+import { DESK_HOTSPOTS } from './deskHotspots';
+
+function HeroDeskCluster({
+  reducedMotion,
+  activeSpot,
+  onSelectSpot,
+}: {
+  reducedMotion: boolean;
+  activeSpot: string | null;
+  onSelectSpot: (id: string | null) => void;
+}) {
   const clusterRef = useRef<THREE.Group>(null);
   const [keyboardFailed, setKeyboardFailed] = useState(false);
   const [cameraFailed, setCameraFailed] = useState(false);
@@ -755,9 +766,9 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
   }, [agentLogTex, orgGraphTex, staticDeskGeo, copperAccentGeo, plantLeavesGeo, ledsGeo]);
 
   useFrame((state) => {
-    if (!clusterRef.current || reducedMotion) return;
+    if (!clusterRef.current || reducedMotion || activeSpot) return;
     const t = state.clock.getElapsedTime();
-    clusterRef.current.rotation.y = -0.32 + Math.sin(t * 0.35) * 0.14;
+    clusterRef.current.rotation.y = -0.32 + Math.sin(t * 0.32) * 0.1;
   });
 
   return (
@@ -845,6 +856,43 @@ function HeroDeskCluster({ reducedMotion }: { reducedMotion: boolean }) {
         <meshBasicMaterial vertexColors toneMapped={false} />
       </mesh>
 
+      {/* Rising steam over coffee mugs */}
+      <CoffeeSteam position={[0.44, 0.79, 0.33]} reducedMotion={reducedMotion} />
+
+      {/* Interactive hover/click hitboxes for desk objects */}
+      {DESK_HOTSPOTS.map((spot) => {
+        const isActive = activeSpot === spot.id;
+        return (
+          <group key={spot.id} position={spot.position}>
+            <mesh
+              onPointerOver={(e) => {
+                e.stopPropagation();
+                document.body.style.cursor = 'pointer';
+                onSelectSpot(spot.id);
+              }}
+              onPointerOut={(e) => {
+                e.stopPropagation();
+                document.body.style.cursor = 'auto';
+                onSelectSpot(null);
+              }}
+              onClick={(e) => {
+                e.stopPropagation();
+                onSelectSpot(isActive ? null : spot.id);
+              }}
+            >
+              <boxGeometry args={spot.size} />
+              <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+            </mesh>
+            {isActive && (
+              <mesh position={[0, spot.size[1] * 0.55 + 0.04, 0]}>
+                <sphereGeometry args={[0.022, 12, 12]} />
+                <meshBasicMaterial color="#C97A46" toneMapped={false} />
+              </mesh>
+            )}
+          </group>
+        );
+      })}
+
       {/* Warm desk lamp pool light */}
       <pointLight
         position={[-0.58, 0.98, -0.16]}
@@ -925,6 +973,8 @@ export interface HeroDeskSceneProps {
   paused: boolean;
   isStill?: boolean;
   reducedMotion: boolean;
+  activeSpot: string | null;
+  onSelectSpot: (id: string | null) => void;
   onFirstFrame: () => void;
   onDrawCalls: (calls: number) => void;
   onError: () => void;
@@ -934,6 +984,8 @@ export default function HeroDeskScene({
   paused,
   isStill = false,
   reducedMotion,
+  activeSpot,
+  onSelectSpot,
   onFirstFrame,
   onDrawCalls,
   onError,
@@ -998,7 +1050,21 @@ export default function HeroDeskScene({
       <directionalLight position={[2.2, 2.4, -2.8]} intensity={1.4} color="#FFB375" />
 
       <ViewportCameraFraming />
-      <HeroDeskCluster reducedMotion={motionSuppressed} />
+      <HeroDeskCluster
+        reducedMotion={motionSuppressed}
+        activeSpot={activeSpot}
+        onSelectSpot={onSelectSpot}
+      />
+      <OrbitControls
+        makeDefault
+        enablePan={false}
+        enableZoom={false}
+        enableDamping
+        dampingFactor={0.07}
+        minPolarAngle={Math.PI * 0.2}
+        maxPolarAngle={Math.PI * 0.48}
+        target={[0, 0.22, 0]}
+      />
       <StillFrameTrigger active={motionSuppressed && !paused} />
       <FirstFrameProbe onFirstFrame={onFirstFrame} onDrawCalls={onDrawCalls} />
     </Canvas>

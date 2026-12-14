@@ -12,6 +12,7 @@ import React, {
 import dynamic from 'next/dynamic';
 import { useDeviceTier } from '@/hooks/useDeviceTier';
 import { HeroDeskFallbackSvg } from './HeroDeskFallbackSvg';
+import { DESK_HOTSPOTS } from './deskHotspots';
 
 const HeroDeskScene = dynamic(() => import('./HeroDeskScene'), {
   ssr: false,
@@ -62,6 +63,9 @@ export function HeroDeskHost() {
   const [hasError, setHasError] = useState(false);
   const [isInView, setIsInView] = useState(true);
   const [drawCalls, setDrawCalls] = useState<number>(0);
+  const [activeSpot, setActiveSpot] = useState<string | null>(null);
+
+  const activeSpotInfo = DESK_HOTSPOTS.find((s) => s.id === activeSpot) ?? null;
 
   // Pause rendering when hero desk is scrolled off-screen
   useEffect(() => {
@@ -147,8 +151,7 @@ export function HeroDeskHost() {
       {/* Lazy-mounted 3D desk canvas */}
       {show3D && shouldMount && (
         <div
-          aria-hidden="true"
-          className={`absolute inset-0 transition-opacity duration-500 ease-out ${
+          className={`absolute inset-0 cursor-grab active:cursor-grabbing transition-opacity duration-500 ease-out ${
             hasFirstFrame ? 'opacity-100' : 'opacity-0'
           }`}
         >
@@ -157,11 +160,29 @@ export function HeroDeskHost() {
               paused={!isInView || isHidden}
               isStill={isStill}
               reducedMotion={isStill}
+              activeSpot={activeSpot}
+              onSelectSpot={setActiveSpot}
               onFirstFrame={handleFirstFrame}
               onDrawCalls={setDrawCalls}
               onError={handleError}
             />
           </DeskErrorBoundary>
+        </div>
+      )}
+
+      {/* Interactive object readout / orbit hint */}
+      {show3D && hasFirstFrame && (
+        <div className="pointer-events-none absolute bottom-2 left-2 right-2 flex items-center justify-between gap-2">
+          {activeSpotInfo ? (
+            <div className="px-2.5 py-1.5 bg-[#0B0C0E]/90 backdrop-blur-md border border-[var(--copper)]/80 font-mono text-[10px] tracking-[0.12em]">
+              <span className="text-[var(--copper)] uppercase">{activeSpotInfo.label}</span>
+              <span className="text-[var(--ink-70)]"> — {activeSpotInfo.detail}</span>
+            </div>
+          ) : (
+            <span className="ml-auto px-2 py-1 bg-[#0B0C0E]/75 border border-[var(--line)] font-mono text-[9.5px] uppercase tracking-[0.14em] text-[var(--ink-50)]">
+              Drag to inspect · Hover desk items
+            </span>
+          )}
         </div>
       )}
     </div>

@@ -12,6 +12,7 @@ interface NavRoute {
 
 const NAV_ROUTES: NavRoute[] = [
   { label: 'Home', href: '/' },
+  { label: 'Dossier', href: '/about', matchPrefix: '/about' },
   { label: 'Journey', href: '/journey', matchPrefix: '/journey' },
   { label: 'Work', href: '/projects', matchPrefix: '/projects' },
   { label: 'Writing', href: '/blog', matchPrefix: '/blog' },

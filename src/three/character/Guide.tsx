@@ -9,17 +9,17 @@ import { BAY_SPECS, CORRIDOR_Z_END } from '@/three/corridor/corridorLayout';
 
 useGLTF.setDecoderPath('/draco/');
 
-export const SCOUT_MODEL_PATH = '/models/character/scout.glb';
-export const GUIDE_TARGET_HEIGHT = 1.55;
+export const SCOUT_MODEL_PATH = '/models/character/om-avatar.glb';
+export const GUIDE_TARGET_HEIGHT = 1.64;
 export const GUIDE_MOBILE_SCALE = 0.92;
 export const GUIDE_CORRIDOR_OFFSET_DESKTOP = 2.4;
 export const GUIDE_CORRIDOR_OFFSET_MOBILE = 2.0;
 export const GUIDE_APPROACH_LATERAL_OFFSET = 0.5;
-export const GUIDE_HOVER_BOB_METERS = 0.018;
+export const GUIDE_HOVER_BOB_METERS = 0.0;
 export const GUIDE_HOVER_FREQ_HZ = 1.7;
-export const GUIDE_FORWARD_PITCH_DEG = 1.8;
+export const GUIDE_FORWARD_PITCH_DEG = 0.0;
 export const GUIDE_YAW_SWAY_RAD_PER_SEC = 0.12;
-export const GUIDE_STRIDE_ROLL_DEG = 1.2;
+export const GUIDE_STRIDE_ROLL_DEG = 0.0;
 
 export interface GuidePoseState {
   activeBayIndex: number;
@@ -93,10 +93,28 @@ function GuideInner({
   const outerGroupRef = useRef<THREE.Group>(null);
   const hoverGroupRef = useRef<THREE.Group>(null);
   const missingLoggedRef = useRef(false);
+
   const animRef = useRef<{
     mixer: THREE.AnimationMixer;
-    action: THREE.AnimationAction | null;
+    idleA: THREE.AnimationAction | null;
+    idleFold: THREE.AnimationAction | null;
+    walk: THREE.AnimationAction | null;
+    greeting: THREE.AnimationAction | null;
+    activeKey: 'idleA' | 'idleFold' | 'walk' | 'greeting' | null;
+    greetingUntil: number;
+    greetedInitial: boolean;
   } | null>(null);
+
+  // Reusable scratch objects for standing camera-facing gaze without GC churn
+  const gazeScratch = useMemo(
+    () => ({
+      dummy: new THREE.Object3D(),
+      headWorldPos: new THREE.Vector3(),
+      parentWorldQuat: new THREE.Quaternion(),
+      desiredLocalQuat: new THREE.Quaternion(),
+    }),
+    []
+  );
 
   const prepared = useMemo(() => {
     const cloned = cloneSkeleton(gltf.scene);
@@ -116,7 +134,19 @@ function GuideInner({
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       for (const mat of mats) {
         if (mat instanceof THREE.MeshStandardMaterial) {
-          mat.envMapIntensity = 0.9;
+          if (mat.name === 'avaturn_glasses_1_material') {
+            mat.transparent = true;
+            mat.opacity = 0.08;
+            mat.depthWrite = false;
+            mat.envMapIntensity = 0.2;
+          } else if (mat.name === 'avaturn_body_material') {
+            mat.envMapIntensity = 0.55;
+          } else if (mat.name.includes('hair')) {
+            mat.envMapIntensity = 0.5;
+          } else {
+            mat.envMapIntensity = 0.72;
+          }
+          mat.needsUpdate = true;
         }
       }
     });
@@ -126,15 +156,29 @@ function GuideInner({
     }
 
     const mixer = new THREE.AnimationMixer(cloned);
-    const clip =
-      THREE.AnimationClip.findByName(gltf.animations, 'lookingAround') ??
-      gltf.animations[0] ??
-      null;
-    const action = clip ? mixer.clipAction(clip) : null;
-    if (action) {
-      action.setLoop(THREE.LoopRepeat, Infinity);
-      action.play();
-      action.timeScale = 0;
+    const findClip = (name: string) => THREE.AnimationClip.findByName(gltf.animations, name);
+
+    const idleAClip = findClip('Idle_A_RT') ?? findClip('lookingAround') ?? gltf.animations[0] ?? null;
+    const idleFoldClip = findClip('Idle_FoldArms_RT') ?? idleAClip;
+    const walkClip = findClip('Walk_RT') ?? idleAClip;
+    const greetingClip = findClip('Greeting_RT') ?? idleAClip;
+
+    const idleA = idleAClip ? mixer.clipAction(idleAClip) : null;
+    const idleFold = idleFoldClip ? mixer.clipAction(idleFoldClip) : null;
+    const walk = walkClip ? mixer.clipAction(walkClip) : null;
+    const greeting = greetingClip ? mixer.clipAction(greetingClip) : null;
+
+    [idleA, idleFold, walk].forEach((act) => {
+      if (act) act.setLoop(THREE.LoopRepeat, Infinity);
+    });
+    if (greeting) {
+      greeting.setLoop(THREE.LoopOnce, 1);
+      greeting.clampWhenFinished = false;
+    }
+
+    // Measure height while posed in neutral standing Idle_A_RT so raised arms don't shrink scale
+    if (idleA) {
+      idleA.reset().play();
       mixer.update(0);
     }
 
@@ -167,11 +211,17 @@ function GuideInner({
       -boxCenter.z * normScale
     );
 
+    const headBone = cloned.getObjectByName('Head') ?? null;
+
     return {
       root,
       cloned,
       mixer,
-      action,
+      idleA,
+      idleFold,
+      walk,
+      greeting,
+      headBone,
     };
   }, [gltf.scene, gltf.animations]);
 
@@ -187,7 +237,16 @@ function GuideInner({
       animRef.current = null;
       return;
     }
-    animRef.current = { mixer: prepared.mixer, action: prepared.action };
+    animRef.current = {
+      mixer: prepared.mixer,
+      idleA: prepared.idleA,
+      idleFold: prepared.idleFold,
+      walk: prepared.walk,
+      greeting: prepared.greeting,
+      activeKey: prepared.idleA ? 'idleA' : null,
+      greetingUntil: 0,
+      greetedInitial: false,
+    };
     onRegisterGroup?.(outerGroupRef.current);
     onLoaded?.();
     return () => {
@@ -205,6 +264,7 @@ function GuideInner({
     yaw: 0,
     pitch: 0,
     hoverMix: 0,
+    gazeWeight: 1,
     prevCamZ: 0,
     lastMobile: isMobile,
     settled: true,
@@ -224,7 +284,7 @@ function GuideInner({
     const approachingBay = BAY_SPECS[pose.approachingBayIndex] ?? BAY_SPECS[0];
 
     const rawTravelX = approachingBay.side * GUIDE_APPROACH_LATERAL_OFFSET;
-    // On desktop, cap +X (screen-left) travel offset so the scout stays clear of the bottom-left story card
+    // On desktop, cap +X (screen-left) travel offset so the character stays clear of the bottom-left story card
     const travelX = isMobile ? rawTravelX : Math.min(rawTravelX, 0.08);
     const travelZ = Math.min(CORRIDOR_Z_END - 1.2, camPos.z + aheadOffset);
 
@@ -234,24 +294,15 @@ function GuideInner({
     const targetX = THREE.MathUtils.lerp(travelX, m.parkTarget.x, bayWeight);
     const targetZ = THREE.MathUtils.lerp(travelZ, m.parkTarget.z, bayWeight);
 
-    // Freeze guide pose, bob, and animation when autoplay is paused unless the user scrolled manually
+    // Keep track of pause anchor while allowing smooth settle into standing idle & gaze
     if (frozen && !reducedMotion && m.initialized && m.lastMobile === isMobile) {
       if (!m.frozenAnchor) {
         m.frozenAnchor = { camZ: camPos.z, targetX, targetZ };
+      } else {
+        m.frozenAnchor.camZ = camPos.z;
+        m.frozenAnchor.targetX = targetX;
+        m.frozenAnchor.targetZ = targetZ;
       }
-      const camMovedManually =
-        Math.abs(camPos.z - m.frozenAnchor.camZ) > 0.05 ||
-        Math.hypot(targetX - m.frozenAnchor.targetX, targetZ - m.frozenAnchor.targetZ) > 0.08;
-      if (!camMovedManually) {
-        if (!m.settled) {
-          m.settled = true;
-          onSettledChange?.(true);
-        }
-        return;
-      }
-      m.frozenAnchor.camZ = camPos.z;
-      m.frozenAnchor.targetX = targetX;
-      m.frozenAnchor.targetZ = targetZ;
     } else if (!frozen) {
       m.frozenAnchor = null;
     }
@@ -288,7 +339,7 @@ function GuideInner({
           m.x = nextX;
           m.z = nextZ;
         } else {
-          // Travel speed follows scroll velocity (clamped) so scout never outruns the camera
+          // Travel speed follows scroll velocity (clamped) so guide never outruns the camera
           const maxSpeed = THREE.MathUtils.clamp(Math.max(4.8, camSpeed * 1.15), 4.8, 13.5);
           const dampAlpha = 1 - Math.exp(-9.5 * dt);
           const desiredStep = dist * dampAlpha;
@@ -298,7 +349,7 @@ function GuideInner({
           m.z += dz * ratio;
           speed = clampedStep / dt;
 
-          // Keep scout ahead of camera during corridor travel
+          // Keep guide ahead of camera during corridor travel
           const minLeadZ = camPos.z + (isMobile ? 1.6 : 1.9);
           const maxLeadZ = camPos.z + aheadOffset + 0.45;
           if (bayWeight < 0.08) {
@@ -308,20 +359,17 @@ function GuideInner({
       }
     }
 
-    const isMoving = speed > 0.18 && bayWeight < 0.85;
-    const targetHoverMix = isMoving && !reducedMotion && !frozen ? 1 : 0;
-    m.hoverMix = THREE.MathUtils.damp(m.hoverMix, targetHoverMix, 7.0, dt);
+    const isWalking = (speed > 0.24 && bayWeight < 0.78) || bayWeight < 0.32;
+    const isParked = bayWeight > 0.72 && speed < 0.45;
 
     if (!frozen && !reducedMotion) {
       m.animTime += dt;
     }
-    const t = m.animTime;
-    const swayYaw = Math.sin(t * GUIDE_YAW_SWAY_RAD_PER_SEC) * 0.12 * m.hoverMix;
 
     const targetYaw =
       bayWeight > 0.35
         ? Math.atan2(camPos.x - m.x, camPos.z - m.z)
-        : swayYaw;
+        : 0;
 
     const yawDiff = normalizeAngle(targetYaw - m.yaw);
     if (reducedMotion) {
@@ -331,35 +379,84 @@ function GuideInner({
       m.yaw = normalizeAngle(m.yaw + yawDiff * yawAlpha);
     }
 
-    const targetPitch =
-      THREE.MathUtils.degToRad(GUIDE_FORWARD_PITCH_DEG) * m.hoverMix;
-    m.pitch = THREE.MathUtils.damp(m.pitch, targetPitch, 8.0, dt);
-
-    // 1.7 Hz walking step cadence with subtle stride roll; grounded at y = 0 when parked
-    const bobOffset =
-      (GUIDE_HOVER_BOB_METERS +
-        GUIDE_HOVER_BOB_METERS * Math.sin(t * Math.PI * 2 * GUIDE_HOVER_FREQ_HZ)) *
-      m.hoverMix;
-    const strideRoll =
-      Math.sin(t * Math.PI * GUIDE_HOVER_FREQ_HZ) *
-      THREE.MathUtils.degToRad(GUIDE_STRIDE_ROLL_DEG) *
-      m.hoverMix;
-
     outerGroupRef.current.position.set(m.x, 0, m.z);
     outerGroupRef.current.rotation.set(0, m.yaw, 0);
     outerGroupRef.current.scale.setScalar(isMobile ? GUIDE_MOBILE_SCALE : 1);
 
-    hoverGroupRef.current.position.set(0, bobOffset, 0);
-    hoverGroupRef.current.rotation.set(m.pitch, 0, strideRoll);
+    hoverGroupRef.current.position.set(0, 0, 0);
+    hoverGroupRef.current.rotation.set(0, 0, 0);
 
-    // Play lookingAround looping at 0.9x while parked at a bay; pause (timeScale 0) while travelling or frozen
+    // Crossfade Om's Avaturn clips: Walk_RT while traversing corridor; Greeting_RT once on Bay 1; Idle_A_RT / Idle_FoldArms_RT when parked
     const anim = animRef.current;
-    if (anim?.action) {
-      const isParked = bayWeight > 0.72 && speed < 0.45;
-      anim.action.timeScale = isParked && !reducedMotion && !frozen ? 0.9 : 0;
-      if (!reducedMotion && !frozen) {
+    if (anim) {
+      const now = performance.now();
+      let desiredKey: 'idleA' | 'idleFold' | 'walk' | 'greeting' =
+        pose.activeBayIndex % 2 === 1 ? 'idleFold' : 'idleA';
+
+      if (isWalking && !reducedMotion) {
+        desiredKey = 'walk';
+        anim.greetingUntil = 0;
+      } else if (isParked && !reducedMotion) {
+        if (!anim.greetedInitial && pose.activeBayIndex === 0 && !frozen && anim.greeting) {
+          anim.greetedInitial = true;
+          anim.greetingUntil = now + 4100;
+        }
+        if (anim.greetingUntil > now && anim.greeting) {
+          desiredKey = 'greeting';
+        }
+      }
+
+      const switchTo = (key: 'idleA' | 'idleFold' | 'walk' | 'greeting') => {
+        const next = anim[key];
+        if (!next) return;
+        const prev = anim.activeKey ? anim[anim.activeKey] : null;
+        next.reset();
+        next.setEffectiveWeight(1);
+        next.setEffectiveTimeScale(
+          key === 'walk' ? THREE.MathUtils.clamp(0.9 + speed * 0.08, 0.95, 1.45) : 0.9
+        );
+        if (prev && prev !== next) {
+          prev.fadeOut(0.28);
+          next.fadeIn(0.28).play();
+        } else {
+          next.play();
+        }
+        anim.activeKey = key;
+      };
+
+      if (anim.activeKey !== desiredKey) {
+        switchTo(desiredKey);
+      } else if (desiredKey === 'walk' && anim.walk) {
+        anim.walk.setEffectiveTimeScale(
+          THREE.MathUtils.clamp(0.9 + speed * 0.08, 0.95, 1.45)
+        );
+      }
+
+      if (!reducedMotion) {
         anim.mixer.update(dt);
       }
+    }
+
+    // Look directly toward the user camera ONLY when standing/parked (never while walking down corridor)
+    m.gazeWeight = THREE.MathUtils.lerp(
+      m.gazeWeight,
+      isParked && !isWalking ? 1 : 0,
+      Math.min(1, dt * 6)
+    );
+
+    const head = prepared.headBone;
+    if (head && head.parent && m.gazeWeight > 0.01) {
+      prepared.root.updateMatrixWorld(true);
+      head.getWorldPosition(gazeScratch.headWorldPos);
+      gazeScratch.dummy.position.copy(gazeScratch.headWorldPos);
+      gazeScratch.dummy.up.set(0, 1, 0);
+      gazeScratch.dummy.lookAt(camPos.x, camPos.y, camPos.z);
+      head.parent.getWorldQuaternion(gazeScratch.parentWorldQuat);
+      gazeScratch.desiredLocalQuat
+        .copy(gazeScratch.parentWorldQuat)
+        .invert()
+        .multiply(gazeScratch.dummy.quaternion);
+      head.quaternion.slerp(gazeScratch.desiredLocalQuat, 0.65 * m.gazeWeight);
     }
 
     const distRemain = Math.hypot(targetX - m.x, targetZ - m.z);
@@ -374,6 +471,14 @@ function GuideInner({
 
   return (
     <group ref={outerGroupRef} name="scout-guide">
+      {/* Local soft portrait key always positioned in front of Om's face inside dark bays */}
+      <pointLight
+        position={[0, 1.72, 1.55]}
+        intensity={1.55}
+        distance={4.2}
+        decay={1.8}
+        color="#FFF8F0"
+      />
       <group ref={hoverGroupRef}>
         <primitive object={prepared.root} />
       </group>

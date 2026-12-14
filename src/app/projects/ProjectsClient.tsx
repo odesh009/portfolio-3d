@@ -1,8 +1,23 @@
 'use client';
 
-import { useCallback, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import type { WorldProject } from '@/lib/worldContent';
+import type { ProjectSceneMode } from '@/components/projects/ProjectsHero3D';
+
+const ProjectsHero3D = dynamic(
+  () => import('@/components/projects/ProjectsHero3D'),
+  { ssr: false }
+);
+
+function categoryToSceneMode(category: string): ProjectSceneMode {
+  const cat = category.toLowerCase();
+  if (cat === 'agritech') return 'agritech';
+  if (cat === 'cloud') return 'cloud';
+  if (cat === 'enterprise') return 'enterprise';
+  return 'ai';
+}
 
 const FILTER_CHANGE_EVENT = 'projects:filterchange';
 
@@ -497,6 +512,13 @@ export default function ProjectsClient({ projects }: ProjectsClientProps) {
     getServerFilterSnapshot
   );
   const chipRefs = useRef<Array<HTMLButtonElement | null>>([]);
+  const [hoveredProject, setHoveredProject] = useState<WorldProject | null>(null);
+
+  const activeSceneMode: ProjectSceneMode = hoveredProject
+    ? categoryToSceneMode(hoveredProject.category)
+    : ((['all', 'ai', 'enterprise', 'cloud', 'agritech'].includes(activeFilter)
+        ? activeFilter
+        : 'all') as ProjectSceneMode);
 
   const selectFilter = useCallback((key: FilterKey) => {
     const nextUrl = key === 'all' ? '/projects' : `/projects?f=${key}`;
@@ -537,22 +559,28 @@ export default function ProjectsClient({ projects }: ProjectsClientProps) {
   return (
     <div className="min-h-screen bg-[var(--ground)] text-[var(--ink)] pt-[88px] pb-20">
       <div className="dossier-container">
-        {/* Header band */}
-        <header className="pb-10 border-b border-[var(--line)] flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="max-w-[66ch]">
+        {/* Header band with interactive 3D hardware showcase */}
+        <header className="pb-10 border-b border-[var(--line)] grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+          <div className="lg:col-span-7 max-w-[66ch]">
             <p className="dossier-mono-label text-[var(--copper)]">WORK / 2026</p>
             <h1 className="dossier-display mt-4 text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.06] font-semibold text-[var(--ink)]">
               Twelve systems. Four of them mine.
             </h1>
             <p className="mt-5 text-[17px] leading-[1.65] text-[var(--ink-70)] max-w-[58ch]">
               Enterprise architecture, agent tooling and AgriTech prototypes — live,
-              shipped, or both.
+              shipped, or both. Filter or hover any system to inspect its 3D rig.
+            </p>
+            <p className="mt-6 dossier-mono-label tabular-nums text-[var(--ink-50)]">
+              {projects.length} projects · {liveCount} live · {repoCount} repos
             </p>
           </div>
 
-          <p className="dossier-mono-label tabular-nums text-[var(--ink-50)] shrink-0">
-            {projects.length} projects · {liveCount} live · {repoCount} repos
-          </p>
+          <div className="lg:col-span-5">
+            <ProjectsHero3D
+              mode={activeSceneMode}
+              hoveredTitle={hoveredProject?.title ?? null}
+            />
+          </div>
         </header>
 
         {/* Filter chips */}
@@ -605,6 +633,8 @@ export default function ProjectsClient({ projects }: ProjectsClientProps) {
                 {featuredProjects.map((project) => (
                   <article
                     key={project.title}
+                    onMouseEnter={() => setHoveredProject(project)}
+                    onMouseLeave={() => setHoveredProject(null)}
                     className="group md:col-span-6 transition-transform duration-200 hover:-translate-y-[2px] flex flex-col justify-between"
                   >
                     <div>
@@ -657,6 +687,8 @@ export default function ProjectsClient({ projects }: ProjectsClientProps) {
                 {compactProjects.map((project) => (
                   <article
                     key={project.title}
+                    onMouseEnter={() => setHoveredProject(project)}
+                    onMouseLeave={() => setHoveredProject(null)}
                     className="group md:col-span-6 lg:col-span-3 transition-transform duration-200 hover:-translate-y-[2px] flex flex-col justify-between"
                   >
                     <div>

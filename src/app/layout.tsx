@@ -25,22 +25,22 @@ const instrumentSerif = Instrument_Serif({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://omdeshmukh.com"),
-  title: "From Circuits to Soil | Om Deshmukh's Journey",
-  description: "A journey from IT engineering to AI-driven agriculture. From hardware to cloud to smart farming.",
-  keywords: ["portfolio", "developer", "cloud architect", "smart farming", "AI", "agriculture", "Salesforce", "AWS", "AgriTech"],
+  title: "Om Deshmukh | Solution Architect — Enterprise Cloud & Agentic AI",
+  description: "Solution architect with 11.5 years in enterprise Salesforce and cloud systems, currently leading CRM modernisation at Synechron and building production AI agents & MCP tooling.",
+  keywords: ["portfolio", "solution architect", "agentic AI", "MCP", "Salesforce architect", "cloud architecture", "AWS", "AgriTech", "Synechron"],
   authors: [{ name: "Om Deshmukh" }],
   openGraph: {
-    title: "From Circuits to Soil | Om Deshmukh's Journey",
-    description: "A journey from IT engineering to AI-driven agriculture",
+    title: "Om Deshmukh | Solution Architect — Enterprise Cloud & Agentic AI",
+    description: "11.5 years in enterprise Salesforce & cloud architecture — building production AI agents and MCP tooling.",
     type: "website",
     url: "/",
     siteName: "Om Deshmukh",
-    images: [{ url: "/blog/images/og/default.png", width: 1200, height: 630, alt: "Om Deshmukh, writing on agent systems and memory" }],
+    images: [{ url: "/blog/images/og/default.png", width: 1200, height: 630, alt: "Om Deshmukh — Solution Architect" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "From Circuits to Soil | Om Deshmukh's Journey",
-    description: "A journey from IT engineering to AI-driven agriculture",
+    title: "Om Deshmukh | Solution Architect — Enterprise Cloud & Agentic AI",
+    description: "11.5 years in enterprise Salesforce & cloud architecture — building production AI agents and MCP tooling.",
     images: ["/blog/images/og/default.png"],
   },
 };

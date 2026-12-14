@@ -1,5 +1,33 @@
+'use client';
+
+import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import type { BlogPostMetadata } from '@/lib/markdown';
+import type { WritingTopic } from '@/components/Blog/WritingHero3D';
+
+const WritingHero3D = dynamic(
+  () => import('@/components/Blog/WritingHero3D'),
+  { ssr: false }
+);
+
+function postToTopic(post: BlogPostMetadata | null): WritingTopic {
+  if (!post) return 'agents';
+  const slug = post.slug.toLowerCase();
+  const tags = post.tags.join(' ').toLowerCase();
+  if (
+    slug.includes('agritech') ||
+    slug.includes('spirulina') ||
+    tags.includes('farming') ||
+    tags.includes('agri')
+  ) {
+    return 'agritech';
+  }
+  if (slug.includes('mcp') || slug.includes('code-review') || tags.includes('mcp')) {
+    return 'tooling';
+  }
+  return 'agents';
+}
 
 interface BlogClientProps {
   blogPosts: BlogPostMetadata[];
@@ -40,11 +68,13 @@ function formatDate(isoDate: string): string {
 }
 
 export default function BlogClient({ blogPosts }: BlogClientProps) {
+  const [hoveredPost, setHoveredPost] = useState<BlogPostMetadata | null>(null);
   const featuredPost =
     blogPosts.find((p) => p.featured) ?? blogPosts[0] ?? null;
   const remainingPosts = featuredPost
     ? blogPosts.filter((p) => p.slug !== featuredPost.slug)
     : blogPosts;
+  const activeTopic = postToTopic(hoveredPost);
 
   const featuredCover = featuredPost
     ? POST_COVER_MAP[featuredPost.slug] ?? {
@@ -56,9 +86,9 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
   return (
     <div className="min-h-screen bg-[var(--ground)] text-[var(--ink)] pt-[88px] pb-20">
       <div className="dossier-container">
-        {/* Header band */}
-        <header className="pb-10 border-b border-[var(--line)] flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div className="max-w-[64ch]">
+        {/* Header band with interactive 3D writing workbench */}
+        <header className="pb-10 border-b border-[var(--line)] grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+          <div className="lg:col-span-7 max-w-[64ch]">
             <p className="dossier-mono-label text-[var(--copper)]">
               WRITING / 2026
             </p>
@@ -67,13 +97,19 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
             </h1>
             <p className="mt-5 text-[17px] leading-[1.65] text-[var(--ink-70)] max-w-[58ch]">
               Long-form notes on agent memory, agent stacks, MCP tooling and why
-              most of them fail in public.
+              most of them fail in public. Hover any essay to shift the 3D bench.
+            </p>
+            <p className="mt-6 dossier-mono-label tabular-nums text-[var(--ink-50)]">
+              {blogPosts.length} essays · 2024–2026
             </p>
           </div>
 
-          <p className="dossier-mono-label tabular-nums text-[var(--ink-50)] shrink-0">
-            {blogPosts.length} essays · 2024–2026
-          </p>
+          <div className="lg:col-span-5">
+            <WritingHero3D
+              topic={activeTopic}
+              activeTitle={hoveredPost?.title ?? null}
+            />
+          </div>
         </header>
 
         {/* Featured post (7 cols with SVG cover) */}
@@ -85,6 +121,8 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
               <Link
                 href={`/blog/${featuredPost.slug}`}
+                onMouseEnter={() => setHoveredPost(featuredPost)}
+                onMouseLeave={() => setHoveredPost(null)}
                 className="group lg:col-span-7 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
               >
                 <div className="aspect-[16/10] w-full overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--paper)] p-4 sm:p-6 flex items-center justify-center group-hover:border-[var(--copper)] transition-colors">
@@ -158,6 +196,8 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
               <Link
                 key={post.slug}
                 href={`/blog/${post.slug}`}
+                onMouseEnter={() => setHoveredPost(post)}
+                onMouseLeave={() => setHoveredPost(null)}
                 className="group grid grid-cols-12 items-baseline gap-3 sm:gap-4 py-6 border-b border-[var(--line)] transition-all duration-200 hover:translate-x-1 hover:border-[var(--line-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
               >
                 <span className="col-span-2 sm:col-span-1 dossier-mono-label tabular-nums text-[var(--ink-50)]">

@@ -1,6 +1,6 @@
-import { TestimonialsSection } from '@/components/Testimonials/TestimonialsSection';
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
 import { getAllTestimonials } from '@/lib/testimonials';
+import { RecommendationsClient } from '@/components/recommendations/RecommendationsClient';
 
 export const metadata: Metadata = {
   title: 'Echoes | Om Deshmukh',
@@ -8,26 +8,6 @@ export const metadata: Metadata = {
 };
 
 export default function RecommendationsPage() {
-  const testimonialData = getAllTestimonials();
-  
-  const testimonials = testimonialData.map(t => ({
-    author: {
-        name: t.name,
-        handle: t.handle,
-        avatar: t.avatar
-    },
-    text: t.text,
-    href: t.linkedin || "#"
-  }));
-
-  return (
-    <div className="min-h-screen bg-slate-950">
-      <TestimonialsSection 
-        title="The Network Echoes"
-        description="Trusted by Peers, Leaders & Mentors"
-        testimonials={testimonials}
-        className=""
-      />
-    </div>
-  );
+  const testimonials = getAllTestimonials();
+  return <RecommendationsClient testimonials={testimonials} />;
 }

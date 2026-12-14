@@ -215,6 +215,8 @@ function CorridorWorld({
     progress: 0,
     lastMobile: isMobile,
     lastUnder1100: isUnder1100,
+    parallaxX: 0,
+    parallaxY: 0,
   });
 
   const scratch = useMemo(
@@ -381,6 +383,26 @@ function CorridorWorld({
       scratch.lookAt,
       isUnder1100
     );
+
+    // Smooth interactive pointer parallax inside each room bay
+    if (!reducedMotion && !isMobile) {
+      smoothState.current.parallaxX = THREE.MathUtils.damp(
+        smoothState.current.parallaxX,
+        state.pointer.x * 0.24,
+        4.5,
+        dt
+      );
+      smoothState.current.parallaxY = THREE.MathUtils.damp(
+        smoothState.current.parallaxY,
+        state.pointer.y * 0.14,
+        4.5,
+        dt
+      );
+      scratch.camPos.x += smoothState.current.parallaxX;
+      scratch.camPos.y += smoothState.current.parallaxY;
+      scratch.lookAt.x += smoothState.current.parallaxX * 0.35;
+      scratch.lookAt.y += smoothState.current.parallaxY * 0.25;
+    }
 
     state.camera.position.copy(scratch.camPos);
     state.camera.lookAt(scratch.lookAt);
