@@ -1,17 +1,11 @@
 'use client';
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import CodeBlock from '@/components/Blog/CodeBlock';
 import Comments from '@/components/Blog/Comments';
-
-const ArticleArtifact3D = dynamic(
-  () => import('@/components/Blog/ArticleArtifact3D'),
-  { ssr: false }
-);
 
 interface BlogPost {
   slug: string;
@@ -136,7 +130,6 @@ function TagChips({ tags }: { tags: string[] }) {
 export default function BlogPostClient({ post, category }: BlogPostClientProps) {
   const articleRef = useRef<HTMLElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
-  const scrollProgressRef = useRef(0);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const compactTitle = post.title.length > 68;
 
@@ -173,7 +166,6 @@ export default function BlogPostClient({ post, category }: BlogPostClientProps) 
       const passed = Math.min(total, Math.max(0, 88 - rect.top));
       const ratio = passed / total;
 
-      scrollProgressRef.current = ratio;
       barEl.style.transform = `scaleX(${ratio})`;
     };
 
@@ -228,7 +220,7 @@ export default function BlogPostClient({ post, category }: BlogPostClientProps) 
   }
 
   return (
-    <div className="min-h-screen bg-[var(--ground)] text-[var(--ink)] pt-[88px] pb-20">
+    <div className="min-h-screen bg-[var(--ground)] text-[var(--ink)] pt-6 sm:pt-8 pb-20">
       {/* Reading progress hairline pinned to the top of the viewport */}
       <div
         aria-hidden="true"
@@ -253,40 +245,33 @@ export default function BlogPostClient({ post, category }: BlogPostClientProps) 
           </Link>
         </div>
 
-        {/* Header with interactive 3D companion artifact */}
-        <header className="pb-8 border-b border-[var(--line)] flex flex-col sm:flex-row sm:items-start justify-between gap-6">
-          <div className="min-w-0 flex-1">
-            <p className="dossier-mono-label text-[var(--copper)]">
-              {post.tags[0] || (category === 'farming' ? 'AgriTech' : 'Systems')}
-            </p>
+        {/* Clean editorial article header */}
+        <header className="pb-8 border-b border-[var(--line)]">
+          <p className="dossier-mono-label text-[var(--copper)]">
+            {post.tags[0] || (category === 'farming' ? 'AgriTech' : 'Systems')}
+          </p>
 
-            <h1
-              ref={titleRef}
-              className={`dossier-display mt-4 leading-[1.12] font-semibold text-[var(--ink)] ${
-                compactTitle
-                  ? 'text-[28px] sm:text-[34px] lg:text-[36px]'
-                  : 'text-[28px] sm:text-[38px] lg:text-[44px]'
-              }`}
-            >
-              {post.title}
-            </h1>
+          <h1
+            ref={titleRef}
+            className={`dossier-display mt-3 leading-[1.12] font-semibold text-[var(--ink)] ${
+              compactTitle
+                ? 'text-[28px] sm:text-[34px] lg:text-[36px]'
+                : 'text-[28px] sm:text-[38px] lg:text-[44px]'
+            }`}
+          >
+            {post.title}
+          </h1>
 
-            <div className="mt-5 flex flex-wrap items-center gap-2.5 dossier-mono-label text-[var(--ink-50)]">
-              {metaParts.map((part, idx) => (
-                <React.Fragment key={part.key}>
-                  {idx > 0 && <span aria-hidden="true">·</span>}
-                  {part.node}
-                </React.Fragment>
-              ))}
-            </div>
-
-            <TagChips tags={post.tags} />
+          <div className="mt-5 flex flex-wrap items-center gap-2.5 dossier-mono-label text-[var(--ink-50)]">
+            {metaParts.map((part, idx) => (
+              <React.Fragment key={part.key}>
+                {idx > 0 && <span aria-hidden="true">·</span>}
+                {part.node}
+              </React.Fragment>
+            ))}
           </div>
 
-          <ArticleArtifact3D
-            category={category}
-            scrollProgressRef={scrollProgressRef}
-          />
+          <TagChips tags={post.tags} />
         </header>
 
         {/* Body */}
