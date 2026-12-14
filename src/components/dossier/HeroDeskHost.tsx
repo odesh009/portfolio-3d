@@ -10,8 +10,10 @@ import React, {
   useSyncExternalStore,
 } from 'react';
 import dynamic from 'next/dynamic';
+import { Minus, Plus, RotateCcw } from 'lucide-react';
 import { useDeviceTier } from '@/hooks/useDeviceTier';
 import { DESK_HOTSPOTS } from './deskHotspots';
+import type { DeskZoomCommand } from './HeroDeskScene';
 
 const HeroDeskScene = dynamic(() => import('./HeroDeskScene'), {
   ssr: false,
@@ -63,6 +65,11 @@ export function HeroDeskHost() {
   const [isInView, setIsInView] = useState(true);
   const [drawCalls, setDrawCalls] = useState<number>(0);
   const [activeSpot, setActiveSpot] = useState<string | null>(null);
+  const [zoomCommand, setZoomCommand] = useState<DeskZoomCommand | null>(null);
+
+  const triggerZoom = useCallback((kind: DeskZoomCommand['kind']) => {
+    setZoomCommand((prev) => ({ kind, token: (prev?.token ?? 0) + 1 }));
+  }, []);
 
   const activeSpotInfo = DESK_HOTSPOTS.find((s) => s.id === activeSpot) ?? null;
 
@@ -131,6 +138,7 @@ export function HeroDeskHost() {
               reducedMotion={isStill}
               activeSpot={activeSpot}
               onSelectSpot={setActiveSpot}
+              zoomCommand={zoomCommand}
               onFirstFrame={handleFirstFrame}
               onDrawCalls={setDrawCalls}
               onError={handleError}
@@ -139,7 +147,7 @@ export function HeroDeskHost() {
         </div>
       )}
 
-      {/* Interactive object readout / orbit hint */}
+      {/* Interactive object readout, zoom controls & orbit hint */}
       {show3D && hasFirstFrame && (
         <div className="pointer-events-none absolute bottom-2 left-2 right-2 flex items-center justify-between gap-2">
           {activeSpotInfo ? (
@@ -148,10 +156,44 @@ export function HeroDeskHost() {
               <span className="text-[var(--ink-70)]"> — {activeSpotInfo.detail}</span>
             </div>
           ) : (
-            <span className="ml-auto px-2 py-1 bg-[#0B0C0E]/75 border border-[var(--line)] font-mono text-[9.5px] uppercase tracking-[0.14em] text-[var(--ink-50)]">
-              Drag to inspect · Hover desk items
+            <span className="hidden sm:inline-block px-2 py-1 bg-[#0B0C0E]/75 border border-[var(--line)] font-mono text-[9.5px] uppercase tracking-[0.14em] text-[var(--ink-50)]">
+              Drag to inspect · Scroll to zoom · Hover desk items
             </span>
           )}
+
+          <div
+            className="pointer-events-auto ml-auto inline-flex items-center border border-[var(--line-strong)] bg-[#0B0C0E]/85 backdrop-blur-md"
+            role="group"
+            aria-label="3D desk zoom controls"
+          >
+            <button
+              type="button"
+              onClick={() => triggerZoom('in')}
+              title="Zoom in"
+              aria-label="Zoom in 3D desk"
+              className="p-1.5 text-[var(--ink-70)] hover:text-[var(--copper)] hover:bg-white/[0.04] transition-colors cursor-pointer"
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => triggerZoom('out')}
+              title="Zoom out"
+              aria-label="Zoom out 3D desk"
+              className="border-l border-[var(--line)] p-1.5 text-[var(--ink-70)] hover:text-[var(--copper)] hover:bg-white/[0.04] transition-colors cursor-pointer"
+            >
+              <Minus className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => triggerZoom('reset')}
+              title="Reset view"
+              aria-label="Reset 3D desk view"
+              className="border-l border-[var(--line)] p-1.5 text-[var(--ink-70)] hover:text-[var(--copper)] hover:bg-white/[0.04] transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       )}
     </div>

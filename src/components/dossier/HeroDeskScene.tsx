@@ -33,11 +33,51 @@ const DESK_TOKENS = {
   copper: '#C97A46',
   green: '#43D98B',
   blue: '#6B8CFF',
-  soil: '#2B2119',
-  leafDark: '#2D7D57',
-  leafBright: '#43D98B',
+  soil: '#241B14',
+  moss: '#2D4E34',
+  leafDeep: '#1E5438',
+  leafDark: '#2B7550',
+  leafBright: '#41B375',
+  leafHighlight: '#5ED691',
+  stemGreen: '#23593B',
   bulb: '#FFE5C4',
 } as const;
+
+/**
+ * Create an organic tapered & arched botanical leaf mesh whose base sits at y = 0.
+ * Subdividing along length and width allows a natural midrib cup and outward arch.
+ */
+function createOrganicLeafGeometry(
+  length: number,
+  width: number,
+  arch: number,
+  cup = 0.012
+): THREE.BufferGeometry {
+  const geo = new THREE.PlaneGeometry(width, length, 6, 12);
+  geo.translate(0, length / 2, 0);
+
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const v = THREE.MathUtils.clamp(y / length, 0, 1); // 0 = base, 1 = tip
+    const uNorm = width > 0 ? x / (width / 2) : 0; // -1..1 across width
+
+    // Taper from slim petiole base -> rounded broad belly (~v=0.35) -> pointed apex
+    const silhouette = Math.pow(Math.sin(v * Math.PI), 0.62) * (1 - 0.16 * v);
+    const nextX = x * Math.max(0.06, silhouette);
+
+    // Arch outward/downward along leaf length and cup sides softly around the midrib
+    const archZ = arch * v * v;
+    const cupZ = -cup * (1 - Math.abs(uNorm)) * Math.sin(v * Math.PI);
+    const edgeRipple = Math.sin(v * Math.PI * 3) * 0.0025 * Math.abs(uNorm);
+
+    pos.setXYZ(i, nextX, y * (1 - 0.04 * v * v), archZ + cupZ + edgeRipple);
+  }
+
+  geo.computeVertexNormals();
+  return geo;
+}
 
 const KEY_ROWS = 4;
 const KEY_COLS = 12;
@@ -454,18 +494,24 @@ function HeroDeskCluster({
         [-0.75, 0.688, -0.27],
         0.22
       ),
-      // 10. Potted plant base (stoneware pot + soil)
+      // 10. Potted plant base (stoneware pot + collar lip + mounded soil)
       ...transformParts(
         [
           {
-            geometry: new THREE.CylinderGeometry(0.074, 0.058, 0.125, 16),
+            geometry: new THREE.CylinderGeometry(0.074, 0.056, 0.125, 20),
             color: DESK_TOKENS.chassis,
             position: [0, 0.0625, 0],
           },
           {
-            geometry: new THREE.CylinderGeometry(0.068, 0.068, 0.014, 16),
-            color: DESK_TOKENS.soil,
+            geometry: new THREE.CylinderGeometry(0.079, 0.077, 0.014, 20),
+            color: DESK_TOKENS.surface2,
             position: [0, 0.122, 0],
+          },
+          {
+            geometry: new THREE.SphereGeometry(0.069, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.5),
+            color: DESK_TOKENS.soil,
+            position: [0, 0.118, 0],
+            scale: [1, 0.28, 1],
           },
         ],
         [-0.58, 0.688, -0.30]
@@ -506,18 +552,24 @@ function HeroDeskCluster({
         [-0.64, 0.688, 0.22],
         0.18
       ),
-      // 13. Small foreground-right ceramic plant pot + soil
+      // 13. Small foreground-right ceramic plant pot + rim lip + soil dome
       ...transformParts(
         [
           {
-            geometry: new THREE.CylinderGeometry(0.064, 0.048, 0.095, 16),
+            geometry: new THREE.CylinderGeometry(0.064, 0.047, 0.095, 20),
             color: DESK_TOKENS.paper,
             position: [0, 0.0475, 0],
           },
           {
-            geometry: new THREE.CylinderGeometry(0.058, 0.058, 0.012, 16),
-            color: DESK_TOKENS.soil,
+            geometry: new THREE.CylinderGeometry(0.069, 0.066, 0.012, 20),
+            color: DESK_TOKENS.paper,
             position: [0, 0.092, 0],
+          },
+          {
+            geometry: new THREE.SphereGeometry(0.059, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.5),
+            color: DESK_TOKENS.soil,
+            position: [0, 0.088, 0],
+            scale: [1, 0.28, 1],
           },
         ],
         [0.78, 0.688, -0.22]
@@ -658,53 +710,111 @@ function HeroDeskCluster({
     return mergeColoredParts(parts);
   }, []);
 
-  // Plant leaves (merged botanical foliage cluster)
+  // Organic botanical foliage clusters (curved stems + tapered arched leaves on both pots)
   const plantLeavesGeo = useMemo(() => {
-    const leafSpecs: Array<{ rotY: number; tilt: number; height: number; bright: boolean }> = [
-      { rotY: 0.2, tilt: 0.45, height: 0.18, bright: true },
-      { rotY: 1.25, tilt: 0.52, height: 0.16, bright: false },
-      { rotY: 2.35, tilt: 0.38, height: 0.20, bright: true },
-      { rotY: 3.4, tilt: 0.58, height: 0.15, bright: false },
-      { rotY: 4.55, tilt: 0.44, height: 0.19, bright: true },
-      { rotY: 5.5, tilt: 0.32, height: 0.21, bright: false },
-      { rotY: 0.8, tilt: 0.18, height: 0.22, bright: true },
-    ];
+    const parts: ColoredGeometryPart[] = [];
 
-    const parts: ColoredGeometryPart[] = [
-      ...leafSpecs.map((leaf) => ({
-        geometry: new RoundedBoxGeometry(0.044, leaf.height, 0.01, 1, 0.004),
-        color: leaf.bright ? DESK_TOKENS.leafBright : DESK_TOKENS.leafDark,
-        position: [
-          -0.58 + Math.sin(leaf.rotY) * 0.03,
-          0.815 + leaf.height * 0.42,
-          -0.30 + Math.cos(leaf.rotY) * 0.03,
-        ] as [number, number, number],
-        rotation: [Math.cos(leaf.rotY) * leaf.tilt, leaf.rotY, -Math.sin(leaf.rotY) * leaf.tilt] as [
-          number,
-          number,
-          number,
-        ],
-      })),
-      // Small succulent leaves on right-back corner pot
-      ...leafSpecs.slice(0, 6).map((leaf, i) => {
-        const angle = (i / 6) * Math.PI * 2 + 0.3;
-        const h = 0.095 + (i % 2) * 0.025;
-        return {
-          geometry: new RoundedBoxGeometry(0.032, h, 0.009, 1, 0.003),
-          color: i % 2 === 0 ? DESK_TOKENS.leafBright : DESK_TOKENS.leafDark,
+    // Helper to place a curved stem + tilted arched leaf radiating smoothly from a soil center
+    const addStemLeaf = (
+      cx: number,
+      cy: number,
+      cz: number,
+      angle: number,
+      leanRad: number,
+      stemLen: number,
+      leafLen: number,
+      leafWidth: number,
+      arch: number,
+      color: string,
+      radialSpread = 0.016
+    ) => {
+      const sinA = Math.sin(angle);
+      const cosA = Math.cos(angle);
+      const baseR = radialSpread;
+      const midR = baseR + Math.sin(leanRad * 0.6) * (stemLen * 0.5);
+      const tipR = baseR + Math.sin(leanRad) * stemLen;
+      const tipY = cy + Math.cos(leanRad) * stemLen;
+
+      if (stemLen > 0.012) {
+        parts.push({
+          geometry: new THREE.CylinderGeometry(0.0028, 0.0044, stemLen, 6),
+          color: DESK_TOKENS.stemGreen,
           position: [
-            0.78 + Math.sin(angle) * 0.022,
-            0.785 + h * 0.38,
-            -0.22 + Math.cos(angle) * 0.022,
-          ] as [number, number, number],
-          rotation: [Math.cos(angle) * 0.55, angle, -Math.sin(angle) * 0.55] as [
-            number,
-            number,
-            number,
+            cx + sinA * midR,
+            cy + Math.cos(leanRad) * (stemLen * 0.5),
+            cz + cosA * midR,
           ],
-        };
-      }),
+          rotation: [cosA * leanRad, angle, -sinA * leanRad],
+        });
+      }
+
+      const leafTilt = leanRad + 0.34;
+      parts.push({
+        geometry: createOrganicLeafGeometry(leafLen, leafWidth, arch, leafWidth * 0.16),
+        color,
+        position: [cx + sinA * tipR, tipY - 0.004, cz + cosA * tipR],
+        rotation: [cosA * leafTilt, angle, -sinA * leafTilt],
+      });
+    };
+
+    // Rear-left stoneware planter: lush 11-leaf multi-tier botanical houseplant
+    const leftLeaves: Array<[number, number, number, number, number, number, string]> = [
+      // [angle, lean, stemLen, leafLen, leafWidth, arch, color]
+      [0.15, 0.54, 0.085, 0.17, 0.072, 0.055, DESK_TOKENS.leafDeep],
+      [1.22, 0.50, 0.080, 0.165, 0.068, 0.052, DESK_TOKENS.leafDark],
+      [2.32, 0.58, 0.078, 0.175, 0.074, 0.058, DESK_TOKENS.leafDeep],
+      [3.38, 0.52, 0.082, 0.160, 0.068, 0.050, DESK_TOKENS.leafDark],
+      [4.52, 0.56, 0.084, 0.172, 0.072, 0.056, DESK_TOKENS.leafDeep],
+      [5.58, 0.48, 0.088, 0.164, 0.066, 0.048, DESK_TOKENS.leafDark],
+      // Mid arching shoots
+      [0.72, 0.30, 0.115, 0.155, 0.064, 0.044, DESK_TOKENS.leafBright],
+      [2.05, 0.28, 0.120, 0.152, 0.062, 0.042, DESK_TOKENS.leafDark],
+      [3.88, 0.32, 0.112, 0.158, 0.064, 0.045, DESK_TOKENS.leafBright],
+      [5.18, 0.26, 0.118, 0.148, 0.060, 0.040, DESK_TOKENS.leafBright],
+      // Inner young fresh shoot
+      [1.55, 0.12, 0.135, 0.125, 0.048, 0.024, DESK_TOKENS.leafHighlight],
     ];
+    for (const [a, lean, sLen, lLen, lW, arch, col] of leftLeaves) {
+      addStemLeaf(-0.58, 0.812, -0.30, a, lean, sLen, lLen, lW, arch, col, 0.015);
+    }
+
+    // Foreground-right ceramic pot: layered sculptural tropical botanical cluster
+    const rightLeaves: Array<[number, number, number, number, number, number, string, number]> = [
+      // Outer spreading broad leaves
+      [0.25, 0.64, 0.052, 0.135, 0.062, 0.048, DESK_TOKENS.leafDeep, 0.016],
+      [1.30, 0.60, 0.056, 0.132, 0.060, 0.046, DESK_TOKENS.leafDark, 0.016],
+      [2.35, 0.66, 0.050, 0.138, 0.064, 0.050, DESK_TOKENS.leafDeep, 0.016],
+      [3.42, 0.58, 0.054, 0.128, 0.058, 0.045, DESK_TOKENS.leafDark, 0.016],
+      [4.48, 0.62, 0.052, 0.134, 0.060, 0.048, DESK_TOKENS.leafDeep, 0.016],
+      [5.52, 0.56, 0.056, 0.126, 0.058, 0.044, DESK_TOKENS.leafDark, 0.016],
+      // Mid rising bright shoots
+      [0.78, 0.34, 0.075, 0.128, 0.054, 0.036, DESK_TOKENS.leafBright, 0.010],
+      [2.12, 0.36, 0.078, 0.124, 0.052, 0.035, DESK_TOKENS.leafDark, 0.010],
+      [3.70, 0.32, 0.074, 0.130, 0.054, 0.036, DESK_TOKENS.leafBright, 0.010],
+      [5.05, 0.35, 0.076, 0.122, 0.050, 0.034, DESK_TOKENS.leafBright, 0.010],
+      // Tight central shoots
+      [1.45, 0.14, 0.088, 0.105, 0.042, 0.020, DESK_TOKENS.leafHighlight, 0.005],
+      [4.15, 0.16, 0.086, 0.102, 0.040, 0.020, DESK_TOKENS.leafHighlight, 0.005],
+    ];
+    for (const [a, lean, sLen, lLen, lW, arch, col, spread] of rightLeaves) {
+      addStemLeaf(0.78, 0.784, -0.22, a, lean, sLen, lLen, lW, arch, col, spread);
+    }
+
+    // Subtle moss & soil pebbles visible in pots
+    parts.push(
+      {
+        geometry: new THREE.SphereGeometry(0.014, 7, 6),
+        color: DESK_TOKENS.moss,
+        position: [-0.55, 0.816, -0.27],
+        scale: [1.3, 0.55, 1.1],
+      },
+      {
+        geometry: new THREE.SphereGeometry(0.012, 7, 6),
+        color: DESK_TOKENS.moss,
+        position: [0.81, 0.788, -0.20],
+        scale: [1.2, 0.5, 1.0],
+      }
+    );
 
     return mergeColoredParts(parts);
   }, []);
@@ -791,9 +901,14 @@ function HeroDeskCluster({
         <meshStandardMaterial vertexColors roughness={0.28} metalness={0.76} />
       </mesh>
 
-      {/* Plant foliage */}
+      {/* Organic double-sided plant foliage */}
       <mesh geometry={plantLeavesGeo}>
-        <meshStandardMaterial vertexColors roughness={0.55} metalness={0.05} />
+        <meshStandardMaterial
+          vertexColors
+          roughness={0.44}
+          metalness={0.04}
+          side={THREE.DoubleSide}
+        />
       </mesh>
 
       {/* Keyboard GLB on desk mat, with procedural keyboard fallback if loading or missing */}
@@ -1139,15 +1254,120 @@ function HeroCameraRig({ disabled }: { disabled: boolean }) {
   return null;
 }
 
+const DESK_ZOOM_MIN = 2.05;
+const DESK_ZOOM_MAX = 6.2;
+const DESK_ZOOM_TARGET = new THREE.Vector3(0, 0.22, 0);
+
+export interface DeskZoomCommand {
+  kind: 'in' | 'out' | 'reset';
+  token: number;
+}
+
 export interface HeroDeskSceneProps {
   paused: boolean;
   isStill?: boolean;
   reducedMotion: boolean;
   activeSpot: string | null;
   onSelectSpot: (id: string | null) => void;
+  zoomCommand?: DeskZoomCommand | null;
   onFirstFrame: () => void;
   onDrawCalls: (calls: number) => void;
   onError: () => void;
+}
+
+function DeskZoomController({
+  zoomCommand,
+}: {
+  zoomCommand?: DeskZoomCommand | null;
+}) {
+  const camera = useThree((s) => s.camera);
+  const controls = useThree((s) => s.controls) as {
+    target: THREE.Vector3;
+    update: () => void;
+    addEventListener: (type: string, fn: () => void) => void;
+    removeEventListener: (type: string, fn: () => void) => void;
+  } | null;
+
+  const targetDistRef = useRef<number | null>(null);
+  const resettingRef = useRef<boolean>(false);
+  const lastTokenRef = useRef<number>(0);
+  const dirVecRef = useRef<THREE.Vector3>(new THREE.Vector3());
+
+  useEffect(() => {
+    if (!controls) return;
+    const cancel = () => {
+      targetDistRef.current = null;
+      resettingRef.current = false;
+    };
+    controls.addEventListener('start', cancel);
+    return () => controls.removeEventListener('start', cancel);
+  }, [controls]);
+
+  useEffect(() => {
+    if (!zoomCommand || zoomCommand.token === lastTokenRef.current) return;
+    lastTokenRef.current = zoomCommand.token;
+
+    const focus = controls?.target ?? DESK_ZOOM_TARGET;
+    const currentDist = camera.position.distanceTo(focus);
+
+    if (zoomCommand.kind === 'reset') {
+      resettingRef.current = true;
+      targetDistRef.current = null;
+      return;
+    }
+
+    resettingRef.current = false;
+    const baseDist = targetDistRef.current ?? currentDist;
+    const nextDist =
+      zoomCommand.kind === 'in'
+        ? Math.max(DESK_ZOOM_MIN, baseDist * 0.8)
+        : Math.min(DESK_ZOOM_MAX, baseDist * 1.25);
+    targetDistRef.current = nextDist;
+  }, [zoomCommand, camera, controls]);
+
+  useFrame((_, delta) => {
+    const focus = controls?.target ?? DESK_ZOOM_TARGET;
+    const dt = Math.min(delta, 0.05);
+
+    if (resettingRef.current) {
+      const alpha = 1 - Math.exp(-8 * dt);
+      camera.position.lerp(HERO_CAMERA_BASE_POSITION, alpha);
+      if (controls) {
+        controls.target.lerp(DESK_ZOOM_TARGET, alpha);
+        controls.update();
+      } else {
+        camera.lookAt(DESK_ZOOM_TARGET);
+      }
+      if (
+        camera.position.distanceTo(HERO_CAMERA_BASE_POSITION) < 0.015 &&
+        (!controls || controls.target.distanceTo(DESK_ZOOM_TARGET) < 0.015)
+      ) {
+        camera.position.copy(HERO_CAMERA_BASE_POSITION);
+        if (controls) {
+          controls.target.copy(DESK_ZOOM_TARGET);
+          controls.update();
+        }
+        resettingRef.current = false;
+      }
+      return;
+    }
+
+    if (targetDistRef.current !== null) {
+      dirVecRef.current.subVectors(camera.position, focus);
+      const currentDist = dirVecRef.current.length();
+      if (currentDist > 0.001) {
+        const nextDist = THREE.MathUtils.damp(currentDist, targetDistRef.current, 10, dt);
+        dirVecRef.current.normalize().multiplyScalar(nextDist);
+        camera.position.copy(focus).add(dirVecRef.current);
+        controls?.update();
+        if (Math.abs(nextDist - targetDistRef.current) < 0.01) {
+          targetDistRef.current = null;
+        }
+      }
+    }
+  });
+
+  return null;
 }
 
 export default function HeroDeskScene({
@@ -1156,6 +1376,7 @@ export default function HeroDeskScene({
   reducedMotion,
   activeSpot,
   onSelectSpot,
+  zoomCommand,
   onFirstFrame,
   onDrawCalls,
   onError,
@@ -1232,13 +1453,17 @@ export default function HeroDeskScene({
         makeDefault
         enabled={!orbitDisabled}
         enablePan={false}
-        enableZoom={false}
+        enableZoom={!motionSuppressed}
+        zoomSpeed={0.85}
+        minDistance={DESK_ZOOM_MIN}
+        maxDistance={DESK_ZOOM_MAX}
         enableDamping
         dampingFactor={0.07}
         minPolarAngle={Math.PI * 0.2}
         maxPolarAngle={Math.PI * 0.48}
         target={[0, 0.22, 0]}
       />
+      <DeskZoomController zoomCommand={zoomCommand} />
       <StillFrameTrigger active={motionSuppressed && !paused} />
       <FirstFrameProbe onFirstFrame={onFirstFrame} onDrawCalls={onDrawCalls} />
     </Canvas>
