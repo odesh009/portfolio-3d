@@ -4,11 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "prebuild": "node scripts/optimize-images.js",
     "build": "next build",
     "start": "serve out",
-    "lint": "eslint",
-    "optimize-images": "node scripts/optimize-images.js"
+    "lint": "eslint"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
@@ -51,7 +49,6 @@
     "eslint-config-next": "16.1.1",
     "playwright": "^1.65.2",
     "serve": "^14.2.8",
-    "sharp": "^0.34.5",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
