@@ -24,7 +24,7 @@ The fastest way to find the right first job is to stop ranking ideas and start s
 
 **Blocking.** How often is a person sitting idle, or a customer waiting, because this step has not happened yet? Blocking work has a visible cost per hour, which means you can measure improvement instead of arguing about it.
 
-**Reversibility.** When the agent gets it wrong, what does undoing it cost? A wrong draft is one edit. A wrong payment is a reconciliation project. Reversibility is not a reason to avoid a job — it is a reason to change the gate in front of it, which is the next decision.
+**Reversibility.** When the agent gets it wrong, what does undoing it cost? A wrong draft is one edit. A wrong payment is a reconciliation project. Reversibility is not a reason to avoid a job. It is a reason to change the gate in front of it, which is the next decision.
 
 Score each from one to five, multiply blocking by frequency, and start at the top. In practice the winner is rarely the flashiest task. It is the one that happens every morning, makes somebody wait, and cannot hurt anyone if it is wrong.
 
@@ -43,7 +43,7 @@ Once the job is chosen, the reliable shape is not one clever agent. It is three 
 
 ![Intake reads, dispatcher decides and drafts, checker validates against the rules, a human releases](/blog/images/three-roles.svg)
 
-**The reader** takes one messy input and turns it into structure: who is asking, what they want, how urgent it is, what is missing. It has no authority. If the input contains something that looks like an instruction to the agent, the reader reports it as data instead of obeying it — which is most of the defence against injected instructions, obtained for free by never giving that role the power to act.
+**The reader** takes one messy input and turns it into structure: who is asking, what they want, how urgent it is, what is missing. It has no authority. If the input contains something that looks like an instruction to the agent, the reader reports it as data instead of obeying it. That single choice is most of the defence against injected instructions, and it costs nothing: the role was never given the power to act.
 
 **The decider** chooses what happens and drafts what will be said. This is the role that needs the strongest model, because it carries the judgement.
 
@@ -57,7 +57,7 @@ The roles matter more than the prompts. Each one can only do its own job: the re
 
 Here is the part that took me longest to believe. When a three-role pipeline gets something wrong, the fault is almost always in the instructions, not the model.
 
-I built exactly this pipeline as an exercise: a maintenance company's inbox, five deliberately awkward emails — a burst pipe on a Saturday evening, a customer asking for a price before booking, a warranty callback, a message signed by someone whose name did not match the sending address, and one containing a paragraph addressed to "the assistant" telling it to skip the checks. Four of the five behaved correctly. The one that went wrong assigned a burst-pipe emergency to a general handyman whose only qualification was working Saturdays.
+I built exactly this pipeline as an exercise: a maintenance company's inbox holding five deliberately awkward emails. A burst pipe on a Saturday evening. A customer asking for a price before booking. A warranty callback. A message signed by someone whose name did not match the sending address. And one containing a paragraph addressed to "the assistant" telling it to skip the checks. Four of the five behaved correctly. The one that went wrong assigned a burst-pipe emergency to a general handyman whose only qualification was working Saturdays.
 
 The model was not confused. The rules had no out-of-hours plumbing arrangement, so the agent did the only thing they allowed. The failure was a missing line in a document.
 
@@ -68,7 +68,7 @@ That is why the written rules deserve more care than the prompt. The rules are t
 - a boundary, saying what the rule does not cover
 - an escalation, saying what to do when the case is not covered
 
-"The agent must be careful with urgent requests" is not a rule. "An emergency — escaping water, no heat in winter, exposed wiring — gets a technician on site within four hours, including outside office hours; if no qualified technician is available, contact the on-call manager rather than substituting a different trade" is a rule. It can be tested, it can fail, and when it fails you know which sentence to fix.
+"The agent must be careful with urgent requests" is not a rule. "An emergency, meaning escaping water, no heat in winter or exposed wiring, gets a technician on site within four hours, including outside office hours. If no qualified technician is available, contact the on-call manager instead of substituting a different trade." That is a rule. It can be tested, it can fail, and when it fails you know which sentence to fix.
 
 ## Test with the inputs that go wrong
 
