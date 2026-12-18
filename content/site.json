@@ -106,7 +106,7 @@
   },
   "offClock": {
     "title": "Off the clock",
-    "kicker": "PHOTOGRAPHY · GAMES · TRAILS · SOIL",
+    "kicker": "PHOTOGRAPHY · GAMES · TRAILS · SOIL · BOOKS",
     "body": "The parts of the week that are not architecture. Same instinct, different subject: look closely, learn how it works.",
     "items": [
       {
@@ -154,6 +154,22 @@
           { "src": "/photography/trek.jpg", "caption": "the ridge above the cloud line" }
         ],
         "list": ["Sinhagad — the easy one, still worth it", "Tikona — the triangle, seen from the highway for years", "Torana — the oldest fort in the range", "Shivneri — Chhatrapati Shivaji Maharaj's birthplace, and a long staircase", "Harichandra gad — the one with the ladder", "Andharban — the descent through the valley"]
+      },
+      {
+        "id": "books",
+        "index": "05",
+        "title": "Books I read",
+        "body": "Slow reading late at night, away from documentation and release notes. Stories and ideas that change how you hold work, people, and purpose.",
+        "detail": "Late nights, margin notes",
+        "images": [
+          { "src": "/hobbies/books.jpg", "caption": "four books on the side table" }
+        ],
+        "list": [
+          "Rich Dad Poor Dad — Why building assets matters more than chasing a bigger paycheque.",
+          "The Alchemist — Paying attention to the omens along the long way round.",
+          "A Little Life — Friendship, quiet endurance, and the weight people carry for decades.",
+          "Man's Search for Meaning — How purpose holds a person together when everything external falls away."
+        ]
       }
     ]
   },

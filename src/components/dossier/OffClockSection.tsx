@@ -9,7 +9,30 @@ interface OffClockSectionProps {
   offClock: SiteContent['offClock'];
 }
 
-function HobbyMark({ kind }: { kind: 'camera' | 'seedling' | 'controller' | 'mountain' }) {
+function HobbyMark({
+  kind,
+}: {
+  kind: 'camera' | 'seedling' | 'controller' | 'mountain' | 'book';
+}) {
+  if (kind === 'book') {
+    return (
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M4 5.5C4 4.67 4.67 4 5.5 4H11V19.5H5.5C4.67 19.5 4 18.83 4 18V5.5Z"
+          stroke="#71767E"
+          strokeWidth="1.25"
+        />
+        <path
+          d="M20 5.5C20 4.67 19.33 4 18.5 4H13V19.5H18.5C19.33 19.5 20 18.83 20 18V5.5Z"
+          stroke="#71767E"
+          strokeWidth="1.25"
+        />
+        <path d="M11 4V19.5M13 4V19.5" stroke="#C97A46" strokeWidth="1.25" />
+        <line x1="6.5" y1="8.5" x2="9" y2="8.5" stroke="#ECEDEF" strokeWidth="1.25" />
+        <line x1="15" y1="8.5" x2="17.5" y2="8.5" stroke="#ECEDEF" strokeWidth="1.25" />
+      </svg>
+    );
+  }
   if (kind === 'camera') {
     return (
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -58,10 +81,12 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
   const farming = byId.farming;
   const games = byId.games;
   const trekking = byId.trekking;
+  const books = byId.books;
 
   const photographyFrames = photographyContent.meta.frames.slice(0, 3);
   const farmingImage = farming?.images[0];
   const gamesImage = games?.images[0];
+  const booksImage = books?.images[0];
   const trekFrame = photographyContent.meta.frames.find((frame) => frame.id === 'trek');
 
   return (
@@ -310,6 +335,76 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
               </div>
             )}
           </div>
+
+          {/* Row 3 — Books I read (full-width editorial spread: cover photo left, notes right) */}
+          {books && (
+            <div className="mt-12 lg:mt-14 border-t border-[var(--line)] pt-7 grid grid-cols-1 lg:grid-cols-12 gap-x-8 xl:gap-x-10 gap-y-8 items-start">
+              <div className="lg:col-span-6">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <span className="dossier-mono-label text-[var(--ink-50)]">
+                      {books.index} / {books.detail}
+                    </span>
+                    <h3 className="mt-2 text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[var(--ink)]">
+                      {books.title}
+                    </h3>
+                  </div>
+                  <HobbyMark kind="book" />
+                </div>
+
+                <p className="mt-3 text-[15px] leading-[1.6] text-[var(--ink-70)] max-w-[56ch]">
+                  {books.body}
+                </p>
+
+                {booksImage && (
+                  <figure className="mt-6">
+                    <div className="relative aspect-[16/9] w-full rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden">
+                      <PictureFrame
+                        src={booksImage.src}
+                        alt="Stack of four clothbound hardcover books beside a dark mug under warm side light"
+                        width={1376}
+                        height={768}
+                        loading="lazy"
+                        className="w-full h-full object-cover object-center"
+                      />
+                    </div>
+                    <figcaption className="mt-2.5 truncate font-mono text-[11px] leading-[1.4] uppercase tracking-[0.16em] text-[var(--ink-50)]">
+                      {booksImage.caption}
+                    </figcaption>
+                  </figure>
+                )}
+              </div>
+
+              <div className="lg:col-span-6 lg:pt-1">
+                <p className="dossier-mono-label text-[var(--ink-50)] mb-3">
+                  SHELF NOTES · {books.list.length} BOOKS
+                </p>
+                <ul className="border-t border-[var(--line)]">
+                  {books.list.map((entry, idx) => {
+                    const [title, note] = entry.split(' — ');
+                    return (
+                      <li
+                        key={entry}
+                        className="py-4 border-b border-[var(--line)] flex items-baseline gap-4"
+                      >
+                        <span className="dossier-mono-label tabular-nums text-[var(--copper)] shrink-0">
+                          0{idx + 1}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[17px] font-medium text-[var(--ink)]">{title}</p>
+                          {note && (
+                            <p className="mt-1 text-[14.5px] leading-[1.55] text-[var(--ink-70)]">
+                              {note}
+                            </p>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </section>
