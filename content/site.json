@@ -162,7 +162,10 @@
         "body": "Slow reading late at night, away from documentation and release notes. Stories and ideas that change how you hold work, people, and purpose.",
         "detail": "Late nights, margin notes",
         "images": [
-          { "src": "/hobbies/books.jpg", "caption": "four books on the side table" }
+          { "src": "/hobbies/books/rich-dad-poor-dad.jpg", "caption": "Robert Kiyosaki" },
+          { "src": "/hobbies/books/the-alchemist.jpg", "caption": "Paulo Coelho" },
+          { "src": "/hobbies/books/a-little-life.jpg", "caption": "Hanya Yanagihara" },
+          { "src": "/hobbies/books/mans-search-for-meaning.jpg", "caption": "Viktor E. Frankl" }
         ],
         "list": [
           "Rich Dad Poor Dad — Why building assets matters more than chasing a bigger paycheque.",

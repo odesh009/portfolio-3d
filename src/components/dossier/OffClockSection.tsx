@@ -86,7 +86,6 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
   const photographyFrames = photographyContent.meta.frames.slice(0, 3);
   const farmingImage = farming?.images[0];
   const gamesImage = games?.images[0];
-  const booksImage = books?.images[0];
   const trekFrame = photographyContent.meta.frames.find((frame) => frame.id === 'trek');
 
   return (
@@ -336,72 +335,66 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
             )}
           </div>
 
-          {/* Row 3 — Books I read (full-width editorial spread: cover photo left, notes right) */}
+          {/* Row 3 — Books I read (4 individual book cover tiles with short 1-line notes) */}
           {books && (
-            <div className="mt-12 lg:mt-14 border-t border-[var(--line)] pt-7 grid grid-cols-1 lg:grid-cols-12 gap-x-8 xl:gap-x-10 gap-y-8 items-start">
-              <div className="lg:col-span-6">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <span className="dossier-mono-label text-[var(--ink-50)]">
-                      {books.index} / {books.detail}
-                    </span>
-                    <h3 className="mt-2 text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[var(--ink)]">
-                      {books.title}
-                    </h3>
-                  </div>
-                  <HobbyMark kind="book" />
+            <div className="mt-12 lg:mt-14 border-t border-[var(--line)] pt-7">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <span className="dossier-mono-label text-[var(--ink-50)]">
+                    {books.index} / {books.detail}
+                  </span>
+                  <h3 className="mt-2 text-[26px] leading-[1.2] font-medium tracking-[-0.02em] text-[var(--ink)]">
+                    {books.title}
+                  </h3>
                 </div>
-
-                <p className="mt-3 text-[15px] leading-[1.6] text-[var(--ink-70)] max-w-[56ch]">
-                  {books.body}
-                </p>
-
-                {booksImage && (
-                  <figure className="mt-6">
-                    <div className="relative aspect-[16/9] w-full rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden">
-                      <PictureFrame
-                        src={booksImage.src}
-                        alt="Stack of four clothbound hardcover books beside a dark mug under warm side light"
-                        width={1376}
-                        height={768}
-                        loading="lazy"
-                        className="w-full h-full object-cover object-center"
-                      />
-                    </div>
-                    <figcaption className="mt-2.5 truncate font-mono text-[11px] leading-[1.4] uppercase tracking-[0.16em] text-[var(--ink-50)]">
-                      {booksImage.caption}
-                    </figcaption>
-                  </figure>
-                )}
+                <HobbyMark kind="book" />
               </div>
 
-              <div className="lg:col-span-6 lg:pt-1">
-                <p className="dossier-mono-label text-[var(--ink-50)] mb-3">
-                  SHELF NOTES · {books.list.length} BOOKS
-                </p>
-                <ul className="border-t border-[var(--line)]">
-                  {books.list.map((entry, idx) => {
-                    const [title, note] = entry.split(' — ');
-                    return (
-                      <li
-                        key={entry}
-                        className="py-4 border-b border-[var(--line)] flex items-baseline gap-4"
-                      >
-                        <span className="dossier-mono-label tabular-nums text-[var(--copper)] shrink-0">
-                          0{idx + 1}
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-[17px] font-medium text-[var(--ink)]">{title}</p>
-                          {note && (
-                            <p className="mt-1 text-[14.5px] leading-[1.55] text-[var(--ink-70)]">
-                              {note}
-                            </p>
-                          )}
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
+              <p className="mt-3 text-[15px] leading-[1.6] text-[var(--ink-70)] max-w-[62ch]">
+                {books.body}
+              </p>
+
+              <div className="mt-7 grid grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
+                {books.list.map((entry, idx) => {
+                  const [title, note] = entry.split(' — ');
+                  const cover = books.images[idx];
+                  const author = cover?.caption;
+                  return (
+                    <article key={entry} className="group flex flex-col">
+                      <div className="relative aspect-[2/3] w-full rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden shadow-[0_14px_30px_rgba(0,0,0,0.45)]">
+                        {cover && (
+                          <PictureFrame
+                            src={cover.src}
+                            alt={`${title}${author ? ` by ${author}` : ''} book cover`}
+                            width={400}
+                            height={600}
+                            loading="lazy"
+                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                          />
+                        )}
+                        <div
+                          aria-hidden="true"
+                          className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-black/40 to-transparent"
+                        />
+                      </div>
+
+                      <div className="mt-3.5">
+                        <p className="dossier-mono-label text-[10px] text-[var(--ink-50)]">
+                          <span className="tabular-nums text-[var(--copper)]">0{idx + 1}</span>
+                          {author ? ` · ${author}` : ''}
+                        </p>
+                        <h4 className="mt-1.5 text-[16px] sm:text-[17px] leading-[1.25] font-medium text-[var(--ink)]">
+                          {title}
+                        </h4>
+                        {note && (
+                          <p className="mt-1.5 text-[13.5px] leading-[1.5] text-[var(--ink-70)]">
+                            {note}
+                          </p>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             </div>
           )}
