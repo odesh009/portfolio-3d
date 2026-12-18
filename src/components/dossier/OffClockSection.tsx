@@ -354,40 +354,40 @@ export function OffClockSection({ offClock }: OffClockSectionProps) {
                 {books.body}
               </p>
 
-              <div className="mt-7 grid grid-cols-2 lg:grid-cols-4 gap-5 lg:gap-6">
+              <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 lg:gap-5">
                 {books.list.map((entry, idx) => {
                   const [title, note] = entry.split(' — ');
                   const cover = books.images[idx];
                   const author = cover?.caption;
                   return (
                     <article key={entry} className="group flex flex-col">
-                      <div className="relative aspect-[2/3] w-full rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden shadow-[0_14px_30px_rgba(0,0,0,0.45)]">
+                      <div className="relative aspect-[2/3] w-full rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden shadow-[0_10px_22px_rgba(0,0,0,0.45)]">
                         {cover && (
                           <PictureFrame
                             src={cover.src}
                             alt={`${title}${author ? ` by ${author}` : ''} book cover`}
-                            width={400}
-                            height={600}
+                            width={300}
+                            height={450}
                             loading="lazy"
                             className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                           />
                         )}
                         <div
                           aria-hidden="true"
-                          className="pointer-events-none absolute inset-y-0 left-0 w-3 bg-gradient-to-r from-black/40 to-transparent"
+                          className="pointer-events-none absolute inset-y-0 left-0 w-2.5 bg-gradient-to-r from-black/40 to-transparent"
                         />
                       </div>
 
-                      <div className="mt-3.5">
-                        <p className="dossier-mono-label text-[10px] text-[var(--ink-50)]">
+                      <div className="mt-2.5">
+                        <p className="dossier-mono-label text-[9.5px] text-[var(--ink-50)]">
                           <span className="tabular-nums text-[var(--copper)]">0{idx + 1}</span>
                           {author ? ` · ${author}` : ''}
                         </p>
-                        <h4 className="mt-1.5 text-[16px] sm:text-[17px] leading-[1.25] font-medium text-[var(--ink)]">
+                        <h4 className="mt-1 text-[14.5px] sm:text-[15px] leading-[1.25] font-medium text-[var(--ink)]">
                           {title}
                         </h4>
                         {note && (
-                          <p className="mt-1.5 text-[13.5px] leading-[1.5] text-[var(--ink-70)]">
+                          <p className="mt-1 text-[12.5px] leading-[1.45] text-[var(--ink-70)]">
                             {note}
                           </p>
                         )}

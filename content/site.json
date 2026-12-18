@@ -165,13 +165,17 @@
           { "src": "/hobbies/books/rich-dad-poor-dad.jpg", "caption": "Robert Kiyosaki" },
           { "src": "/hobbies/books/the-alchemist.jpg", "caption": "Paulo Coelho" },
           { "src": "/hobbies/books/a-little-life.jpg", "caption": "Hanya Yanagihara" },
-          { "src": "/hobbies/books/mans-search-for-meaning.jpg", "caption": "Viktor E. Frankl" }
+          { "src": "/hobbies/books/mans-search-for-meaning.jpg", "caption": "Viktor E. Frankl" },
+          { "src": "/hobbies/books/who-moved-my-cheese.jpg", "caption": "Spencer Johnson" },
+          { "src": "/hobbies/books/who-will-cry-when-you-die.jpg", "caption": "Robin Sharma" }
         ],
         "list": [
           "Rich Dad Poor Dad — Why building assets matters more than chasing a bigger paycheque.",
           "The Alchemist — Paying attention to the omens along the long way round.",
           "A Little Life — Friendship, quiet endurance, and the weight people carry for decades.",
-          "Man's Search for Meaning — How purpose holds a person together when everything external falls away."
+          "Man's Search for Meaning — How purpose holds a person together when everything external falls away.",
+          "Who Moved My Cheese? — Moving early instead of defending a maze that already changed.",
+          "Who Will Cry When You Die? — Small daily habits that quietly define what you leave behind."
         ]
       }
     ]
