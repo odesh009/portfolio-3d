@@ -19,12 +19,61 @@ html {
     html {
         scroll-behavior: auto;
     }
-    *,
-    *::before,
-    *::after {
+    *:not(.book-flip-face),
+    *:not(.book-flip-face)::before,
+    *:not(.book-flip-face)::after {
         animation-duration: 0.001ms !important;
         animation-iteration-count: 1 !important;
         transition-duration: 0.001ms !important;
+    }
+}
+
+/* Interactive 3D book-cover flip: GPU-composited and immune to Windows reduced-motion global reset */
+.book-flip-face {
+    will-change: transform, opacity;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    transition-property: transform, opacity;
+    transition-duration: 0.65s, 0.2s;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1), ease;
+    transition-delay: 0s, 0.12s;
+}
+
+.book-flip-front {
+    transform: perspective(950px) rotateY(0deg);
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.book-flip-back {
+    transform: perspective(950px) rotateY(-180deg);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.book-tile[data-flipped='true'] .book-flip-front {
+    transform: perspective(950px) rotateY(180deg);
+    opacity: 0;
+    pointer-events: none;
+}
+
+.book-tile[data-flipped='true'] .book-flip-back {
+    transform: perspective(950px) rotateY(0deg);
+    opacity: 1;
+    pointer-events: auto;
+}
+
+@media (hover: hover) {
+    .book-tile:hover .book-flip-front {
+        transform: perspective(950px) rotateY(180deg);
+        opacity: 0;
+        pointer-events: none;
+    }
+
+    .book-tile:hover .book-flip-back {
+        transform: perspective(950px) rotateY(0deg);
+        opacity: 1;
+        pointer-events: auto;
     }
 }
 

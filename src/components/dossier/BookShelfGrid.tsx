@@ -33,9 +33,6 @@ export function BookShelfGrid({
     };
   });
 
-  const flipTransition =
-    'transform 0.6s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease 0.16s';
-
   return (
     <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 lg:gap-5">
       {books.map((book, idx) => {
@@ -45,8 +42,11 @@ export function BookShelfGrid({
             <div
               role="button"
               tabIndex={0}
+              data-flipped={isFlipped ? 'true' : 'false'}
               aria-pressed={isFlipped}
               aria-label={`${book.title}${book.author ? ` by ${book.author}` : ''} — hover or tap cover to flip and read what I learnt`}
+              onMouseEnter={() => setHoveredIdx(idx)}
+              onMouseLeave={() => setHoveredIdx((cur) => (cur === idx ? null : cur))}
               onPointerEnter={(e) => {
                 if (e.pointerType !== 'touch') setHoveredIdx(idx);
               }}
@@ -68,22 +68,10 @@ export function BookShelfGrid({
                   setPinnedIdx((cur) => (cur === idx ? null : idx));
                 }
               }}
-              className="relative aspect-[2/3] w-full cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]"
+              className="book-tile relative aspect-[2/3] w-full cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]"
             >
-              {/* Front Face: Direct perspective(950px) rotateY avoids Windows ANGLE preserve-3d flattening */}
-              <div
-                style={{
-                  transform: isFlipped
-                    ? 'perspective(950px) rotateY(180deg)'
-                    : 'perspective(950px) rotateY(0deg)',
-                  opacity: isFlipped ? 0 : 1,
-                  pointerEvents: isFlipped ? 'none' : 'auto',
-                  transition: flipTransition,
-                  backfaceVisibility: 'hidden',
-                  WebkitBackfaceVisibility: 'hidden',
-                }}
-                className="absolute inset-0 rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden shadow-[0_10px_22px_rgba(0,0,0,0.45)]"
-              >
+              {/* Front Face */}
+              <div className="book-flip-face book-flip-front absolute inset-0 rounded-[var(--radius-photo)] bg-[var(--surface-2)] border border-[var(--line)] overflow-hidden shadow-[0_10px_22px_rgba(0,0,0,0.45)]">
                 {book.cover && (
                   <PictureFrame
                     src={book.cover.src}
@@ -108,19 +96,7 @@ export function BookShelfGrid({
               </div>
 
               {/* Back Face: Same dimmed cover + detailed 3-4 line takeaway */}
-              <div
-                style={{
-                  transform: isFlipped
-                    ? 'perspective(950px) rotateY(0deg)'
-                    : 'perspective(950px) rotateY(-180deg)',
-                  opacity: isFlipped ? 1 : 0,
-                  pointerEvents: isFlipped ? 'auto' : 'none',
-                  transition: flipTransition,
-                  backfaceVisibility: 'hidden',
-                  WebkitBackfaceVisibility: 'hidden',
-                }}
-                className="absolute inset-0 rounded-[var(--radius-photo)] bg-[#0B0C0E] border border-[var(--copper)]/70 overflow-hidden shadow-[0_14px_28px_rgba(0,0,0,0.6)] flex flex-col justify-between p-3"
-              >
+              <div className="book-flip-face book-flip-back absolute inset-0 rounded-[var(--radius-photo)] bg-[#0B0C0E] border border-[var(--copper)]/70 overflow-hidden shadow-[0_14px_28px_rgba(0,0,0,0.6)] flex flex-col justify-between p-3">
                 {book.cover && (
                   <div
                     aria-hidden="true"
