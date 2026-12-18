@@ -42,8 +42,7 @@ The ribbon is the story: 2009 → now, with the pivots as bends in the path. Eve
 
 ## Design language (ours, not theirs)
 Paper `#F7F5F1`, ink `#14161A`, one accent (copper `#A5643A`), technical mono annotations, hairline rules,
-photography treated as evidence with mono captions, and diagrams drawn as SVG rather than stock art. The
-3D in "the ribbon" is the only place that goes dark, so the two doors feel different on purpose.
+photography treated as evidence with mono captions, and animated explainers (APNG `.png` / `.gif` under `public/blog/images/`) paired with SVG diagrams rather than stock art. The 3D in "the ribbon" is the only place that goes dark, so the two doors feel different on purpose.
 
 ## What is kept from earlier work
 The tokens, the type system, the asset pipeline (character artwork), the camera/keyframe machinery, and

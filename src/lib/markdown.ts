@@ -28,6 +28,9 @@ export interface BlogPostMetadata {
   tags: string[];
   featured: boolean;
   readTime?: string;
+  wordCount?: number;
+  readMinutes?: number;
+  sections?: string[];
 }
 
 /**
@@ -53,8 +56,11 @@ export function getAllPosts(): BlogPostMetadata[] {
   const posts = slugs.map(slug => {
     const fullPath = path.join(postsDirectory, `${slug}.md`);
     const fileContents = fs.readFileSync(fullPath, 'utf8');
-    const { data } = matter(fileContents);
-    
+    const { data, content } = matter(fileContents);
+    const wordCount = countWords(content);
+    const readMinutes = Math.max(1, Math.ceil(wordCount / 200));
+    const sections = extractSections(content);
+
     return {
       slug,
       title: data.title || '',
@@ -64,7 +70,10 @@ export function getAllPosts(): BlogPostMetadata[] {
       authorLink: data.authorLink,
       tags: data.tags || [],
       featured: data.featured || false,
-      readTime: data.readTime || calculateReadTime(fileContents),
+      readTime: data.readTime || `${readMinutes} min read`,
+      wordCount,
+      readMinutes,
+      sections,
     };
   });
   
@@ -129,13 +138,25 @@ export function getFeaturedPosts(): BlogPostMetadata[] {
   return allPosts.filter(post => post.featured);
 }
 
+function countWords(content: string): number {
+  const trimmed = content.trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).length;
+}
+
+function extractSections(content: string): string[] {
+  const matches = content.match(/^##\s+(.+)$/gm) || [];
+  return matches
+    .map((line) => line.replace(/^##\s+/, '').trim())
+    .filter((h) => h.length > 0)
+    .slice(0, 6);
+}
+
 /**
  * Calculate estimated read time
  */
 function calculateReadTime(content: string): string {
-  const wordsPerMinute = 200;
-  const wordCount = content.split(/\s+/).length;
-  const minutes = Math.ceil(wordCount / wordsPerMinute);
+  const minutes = Math.max(1, Math.ceil(countWords(content) / 200));
   return `${minutes} min read`;
 }
 

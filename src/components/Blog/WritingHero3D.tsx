@@ -299,7 +299,7 @@ export default function WritingHero3D({
   const spec = MONOGRAPHS.find((m) => m.id === effectiveTopic) ?? MONOGRAPHS[0];
 
   return (
-    <div className="relative w-full h-[260px] sm:h-[300px] border border-[var(--line)] bg-[var(--surface)]/55 overflow-hidden">
+    <div className="relative w-full h-[230px] sm:h-[255px] border border-[var(--line)] bg-[var(--surface)]/55 overflow-hidden">
       <InteractiveStage
         cameraPosition={[0.1, 1.55, 2.75]}
         fov={34}

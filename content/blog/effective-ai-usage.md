@@ -18,7 +18,7 @@ The interesting question is never "what can this model do". It is "which piece o
 
 The fastest way to find the right first job is to stop ranking ideas and start scoring work. Three properties matter, and they are properties of the task, not of the model.
 
-![Three properties decide whether a job is worth automating: how often it repeats, how often someone waits on it, and how expensive a mistake is](/blog/images/job-scorecard.svg)
+![Animated scorecard evaluating Frequency, Blocking, and Easy Undo across three real jobs](/blog/images/job-scorecard-animated.png)
 
 **Frequency.** How many times a week does this task actually happen? A task that runs daily produces feedback in days. A task that runs quarterly teaches you nothing until next year, by which point the model, the tools and the team have all changed.
 
@@ -41,7 +41,7 @@ The last row is where most pilot projects actually live: a rare, high-stakes, on
 
 Once the job is chosen, the reliable shape is not one clever agent. It is three narrow roles with different jobs, and a gate in front of the world.
 
-![Intake reads, dispatcher decides and drafts, checker validates against the rules, a human releases](/blog/images/three-roles.svg)
+![Animated split-authority pipeline: Reader strips untrusted instructions, Decider drafts, Checker audits rules, and Human Gate releases](/blog/images/three-roles-animated.png)
 
 **The reader** takes one messy input and turns it into structure: who is asking, what they want, how urgent it is, what is missing. It has no authority. If the input contains something that looks like an instruction to the agent, the reader reports it as data instead of obeying it. That single choice is most of the defence against injected instructions, and it costs nothing: the role was never given the power to act.
 

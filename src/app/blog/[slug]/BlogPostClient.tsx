@@ -6,6 +6,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import CodeBlock from '@/components/Blog/CodeBlock';
 import Comments from '@/components/Blog/Comments';
+import { WritingPageBackdrop } from '@/components/Blog/WritingWatermark';
 
 interface BlogPost {
   slug: string;
@@ -220,7 +221,8 @@ export default function BlogPostClient({ post, category }: BlogPostClientProps) 
   }
 
   return (
-    <div className="min-h-screen bg-[var(--ground)] text-[var(--ink)] pt-6 sm:pt-8 pb-20">
+    <div className="relative min-h-screen bg-[var(--ground)] text-[var(--ink)] pt-6 sm:pt-8 pb-20">
+      <WritingPageBackdrop />
       {/* Reading progress hairline pinned to the top of the viewport */}
       <div
         aria-hidden="true"
@@ -233,7 +235,7 @@ export default function BlogPostClient({ post, category }: BlogPostClientProps) 
         />
       </div>
 
-      <article ref={articleRef} className="max-w-[780px] mx-auto px-5 sm:px-6">
+      <article ref={articleRef} className="relative z-10 max-w-[780px] mx-auto px-5 sm:px-6">
         {/* Top back link */}
         <div className="mb-8">
           <Link

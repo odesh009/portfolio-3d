@@ -53,7 +53,7 @@ Almost nobody can produce this, because they have logs. A log is not a trace.
 
 Picture a kitchen at the end of a busy night. A log is the till receipt. It says the kitchen served forty dishes and one order was refunded. A trace is the recipe card for the dish that went wrong, with every step timed, and a red circle around the moment the salt went in twice.
 
-![A log records events; a trace records a run as a tree of timed spans](/blog/images/trace-not-log.svg)
+![Animated comparison: flat log lines vs. a timed trace tree that pinpoints the broken tool span](/blog/images/agent-trace-vs-log-animated.png)
 
 Both describe the same night. Only one tells you which step to fix.
 
@@ -117,7 +117,7 @@ Ask for: the set, its pass rate today, and the name of the person who will run i
 
 Five answers make one gate. A demonstration proves an agent is possible. The gate proves it can be owned.
 
-![Five gates between a working demo and a funded build](/blog/images/agent-readiness-gates.svg)
+![Animated walk through the five one-page readiness gates from working demo to funded production build](/blog/images/agent-readiness-gates-animated.png)
 
 That changes how this work should be sold. A two week readiness check before a build is not delay, and it is not a consultancy invention. It is the cheapest way to find out whether the expensive part is worth starting. Five artifacts, one page each, scored honestly.
 

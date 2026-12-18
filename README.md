@@ -44,9 +44,13 @@ NEXT_PUBLIC_GA_MEASUREMENT_ID=x npm run dev
 | `content/journey.json` | the seven journey events and the four hobby trails |
 | `content/world.json` | the twelve projects (also feeds `/projects`) |
 | `content/projects/projects.json` | legacy project list, kept for compatibility |
-| `content/blog/*.md` | posts, markdown with front-matter |
+| `content/blog/*.md` | posts, markdown with front-matter, latest-first index, and animated PNG/GIF explainers |
 
 Editing copy means editing those files, not components.
+
+## Writing & Blog Media Pattern
+
+To keep technical concepts immediately scannable, new and flagship essays explain multi-step workflows, comparisons, and state transitions using **animated PNGs (APNG `.png`) or `.gif` visuals** stored under `public/blog/images/` (rather than static diagrams alone). See [docs/BLOG-MEDIA-GUIDE.md](./docs/BLOG-MEDIA-GUIDE.md) for the exact generator script, visual tokens, and markdown conventions.
 
 ## Code map
 
@@ -59,6 +63,7 @@ Editing copy means editing those files, not components.
 | `src/hooks/useDeviceTier.ts` | `high` / `low` / `none` from capability + reduced motion |
 | `src/app/` | routes; 3D mounts per route, content always stays in the DOM |
 | `scripts/shots.mjs` | Playwright screenshot harness used to review every change |
+| `scripts/generate-blog-animations.mjs` | Playwright + Node APNG generator for animated blog explainers (`public/blog/images/*.png`) |
 
 ## Performance rules
 

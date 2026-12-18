@@ -101,7 +101,7 @@ The opposite failure needs handling too: two different people with similar names
 
 ## Two crews: receivers and pickers
 
-![The write path and the read path through memory](/blog/images/memory-write-read-paths.svg)
+![Animated memory split: async Write Crew distills facts into cards while Read Crew picks a budgeted context shortlist](/blog/images/memory-paths-animated.png)
 
 A warehouse has two crews that never meet. Some people take deliveries in. Others fetch things out. Memory works the same way, and treating the two as one pipeline is how you get surprised.
 
