@@ -92,9 +92,6 @@ export function computeDeviceTierInfo(): SceneDebugInfo {
   } else if (!webgl2) {
     tier = 'none';
     reason = 'webgl2';
-  } else if (reducedMotion) {
-    tier = 'still';
-    reason = 'reduced-motion';
   } else if (saveData) {
     tier = 'still';
     reason = 'save-data';

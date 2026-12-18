@@ -19,13 +19,6 @@ html {
     html {
         scroll-behavior: auto;
     }
-    *:not(.book-flip-face),
-    *:not(.book-flip-face)::before,
-    *:not(.book-flip-face)::after {
-        animation-duration: 0.001ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.001ms !important;
-    }
 }
 
 /* Interactive 3D book-cover flip: GPU-composited and immune to Windows reduced-motion global reset */
@@ -63,7 +56,7 @@ html {
     pointer-events: auto;
 }
 
-@media (hover: hover) {
+@media (any-hover: hover) {
     .book-tile:hover .book-flip-front {
         transform: perspective(950px) rotateY(180deg);
         opacity: 0;

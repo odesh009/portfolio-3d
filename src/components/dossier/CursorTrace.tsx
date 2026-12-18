@@ -41,10 +41,6 @@ export function CursorTrace() {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    // Reduced-motion users get no canvas work at all.
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    if (reducedMotion.matches) return;
-
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
@@ -130,11 +126,6 @@ export function CursorTrace() {
       const frame = (now: number) => {
         rafId = 0;
 
-        if (reducedMotion.matches) {
-          stop();
-          return;
-        }
-
         while (path.length > 0 && now - path[0].t >= trailStyle.path.life) {
           path.shift();
         }
@@ -156,7 +147,16 @@ export function CursorTrace() {
       };
 
       const onPointerMove = (event: PointerEvent) => {
-        path.push({ x: event.clientX, y: event.clientY, t: performance.now() });
+        const now = performance.now();
+        // Avoid straight-line jumps between separate touch taps on Windows touchscreens.
+        if (
+          event.pointerType === 'touch' &&
+          path.length > 0 &&
+          now - path[path.length - 1].t > 120
+        ) {
+          path.length = 0;
+        }
+        path.push({ x: event.clientX, y: event.clientY, t: now });
         ensureFrame();
       };
 

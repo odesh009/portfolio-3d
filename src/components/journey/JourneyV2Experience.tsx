@@ -54,18 +54,6 @@ interface LenisLike {
   scrollTo: (target: number, options?: { immediate?: boolean }) => void;
 }
 
-function getReducedMotion(): boolean {
-  if (typeof window === 'undefined') return false;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-}
-
-function subscribeReducedMotion(cb: () => void): () => void {
-  if (typeof window === 'undefined') return () => {};
-  const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-  mq.addEventListener('change', cb);
-  return () => mq.removeEventListener('change', cb);
-}
-
 function getDocHidden(): boolean {
   if (typeof document === 'undefined') return false;
   return document.hidden;
@@ -137,11 +125,6 @@ export function JourneyV2Experience({ content }: JourneyExperienceProps) {
 
   const tier = useDeviceTier();
   const isHidden = useSyncExternalStore(subscribeDocHidden, getDocHidden, () => false);
-  const reducedMotion = useSyncExternalStore(
-    subscribeReducedMotion,
-    getReducedMotion,
-    () => false
-  );
   const isMobile = useSyncExternalStore(subscribeResize, getIsMobile, () => false);
   const isUnder1100 = useSyncExternalStore(subscribeResize, getIsUnder1100, () => false);
   const isUnder1400 = useSyncExternalStore(subscribeResize, getIsUnder1400, () => false);
@@ -160,7 +143,7 @@ export function JourneyV2Experience({ content }: JourneyExperienceProps) {
 
   const use3D = tier !== 'none' && !hasError;
   const isStill = tier === 'still';
-  const motionSuppressed = reducedMotion || isStill;
+  const motionSuppressed = isStill;
   // Desktop always renders full high-tier dioramas + photo walls (<= 55 draw calls); mobile uses low-tier (<= 35); still uses low quality
   const isHighTier = !isStill && (tier === 'high' || (tier === 'low' && !isMobile));
   const effectivePlaying = isPlaying && use3D && hasFirstFrame && !motionSuppressed && !isHidden;

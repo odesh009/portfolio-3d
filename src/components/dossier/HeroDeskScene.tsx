@@ -7,7 +7,6 @@ import React, {
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows, Environment, Lightformer, OrbitControls } from '@react-three/drei';
@@ -1086,29 +1085,6 @@ function getViewportFramingFactor(): number {
   return Math.min(1.25, Math.max(1, window.innerHeight / 900));
 }
 
-function useMediaQuery(query: string): boolean {
-  const subscribe = useCallback(
-    (onStoreChange: () => void) => {
-      if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-        return () => {};
-      }
-      const mql = window.matchMedia(query);
-      mql.addEventListener('change', onStoreChange);
-      return () => mql.removeEventListener('change', onStoreChange);
-    },
-    [query]
-  );
-
-  const getSnapshot = useCallback(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return false;
-    }
-    return window.matchMedia(query).matches;
-  }, [query]);
-
-  return useSyncExternalStore(subscribe, getSnapshot, () => false);
-}
-
 /*
  * Keep the dual-monitor desk framed across laptop heights and orbit the camera
  * gently around the hero target in response to pointer movement.
@@ -1386,9 +1362,8 @@ export default function HeroDeskScene({
   onDrawCalls,
   onError,
 }: HeroDeskSceneProps) {
-  const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const motionSuppressed = reducedMotion || isStill || prefersReducedMotion;
-  // Use 'demand' instead of 'never' when motion is reduced so OrbitControls drag/zoom stays interactive (including Windows touch laptops)
+  const motionSuppressed = reducedMotion || isStill;
+  // Use 'demand' only for explicit still-tier fallback so OrbitControls drag/zoom and animations stay fluid on Windows
   const frameloop = paused ? 'never' : motionSuppressed ? 'demand' : 'always';
 
   return (
