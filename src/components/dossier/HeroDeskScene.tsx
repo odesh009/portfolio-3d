@@ -1281,6 +1281,7 @@ function DeskZoomController({
   zoomCommand?: DeskZoomCommand | null;
 }) {
   const camera = useThree((s) => s.camera);
+  const invalidate = useThree((s) => s.invalidate);
   const controls = useThree((s) => s.controls) as {
     target: THREE.Vector3;
     update: () => void;
@@ -1313,6 +1314,7 @@ function DeskZoomController({
     if (zoomCommand.kind === 'reset') {
       resettingRef.current = true;
       targetDistRef.current = null;
+      invalidate();
       return;
     }
 
@@ -1323,7 +1325,8 @@ function DeskZoomController({
         ? Math.max(DESK_ZOOM_MIN, baseDist * 0.8)
         : Math.min(DESK_ZOOM_MAX, baseDist * 1.25);
     targetDistRef.current = nextDist;
-  }, [zoomCommand, camera, controls]);
+    invalidate();
+  }, [zoomCommand, camera, controls, invalidate]);
 
   useFrame((_, delta) => {
     const focus = controls?.target ?? DESK_ZOOM_TARGET;
@@ -1338,6 +1341,7 @@ function DeskZoomController({
       } else {
         camera.lookAt(DESK_ZOOM_TARGET);
       }
+      invalidate();
       if (
         camera.position.distanceTo(HERO_CAMERA_BASE_POSITION) < 0.015 &&
         (!controls || controls.target.distanceTo(DESK_ZOOM_TARGET) < 0.015)
@@ -1360,6 +1364,7 @@ function DeskZoomController({
         dirVecRef.current.normalize().multiplyScalar(nextDist);
         camera.position.copy(focus).add(dirVecRef.current);
         controls?.update();
+        invalidate();
         if (Math.abs(nextDist - targetDistRef.current) < 0.01) {
           targetDistRef.current = null;
         }
@@ -1382,10 +1387,9 @@ export default function HeroDeskScene({
   onError,
 }: HeroDeskSceneProps) {
   const prefersReducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)');
-  const isCoarsePointer = useMediaQuery('(pointer: coarse)');
   const motionSuppressed = reducedMotion || isStill || prefersReducedMotion;
-  const orbitDisabled = motionSuppressed || isCoarsePointer;
-  const frameloop = paused || motionSuppressed ? 'never' : 'always';
+  // Use 'demand' instead of 'never' when motion is reduced so OrbitControls drag/zoom stays interactive (including Windows touch laptops)
+  const frameloop = paused ? 'never' : motionSuppressed ? 'demand' : 'always';
 
   return (
     <Canvas
@@ -1451,9 +1455,9 @@ export default function HeroDeskScene({
       />
       <OrbitControls
         makeDefault
-        enabled={!orbitDisabled}
+        enabled={!paused}
         enablePan={false}
-        enableZoom={!motionSuppressed}
+        enableZoom={!paused}
         zoomSpeed={0.85}
         minDistance={DESK_ZOOM_MIN}
         maxDistance={DESK_ZOOM_MAX}
