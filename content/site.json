@@ -160,7 +160,7 @@
         "index": "05",
         "title": "Books I read",
         "body": "Slow reading late at night, away from documentation and release notes. Stories and ideas that change how you hold work, people, and purpose.",
-        "detail": "Late nights, margin notes",
+        "detail": "Hover any cover to flip",
         "images": [
           { "src": "/hobbies/books/rich-dad-poor-dad.jpg", "caption": "Robert Kiyosaki" },
           { "src": "/hobbies/books/the-alchemist.jpg", "caption": "Paulo Coelho" },
@@ -170,12 +170,12 @@
           { "src": "/hobbies/books/who-will-cry-when-you-die.jpg", "caption": "Robin Sharma" }
         ],
         "list": [
-          "Rich Dad Poor Dad — Why building assets matters more than chasing a bigger paycheque.",
-          "The Alchemist — Paying attention to the omens along the long way round.",
-          "A Little Life — Friendship, quiet endurance, and the weight people carry for decades.",
-          "Man's Search for Meaning — How purpose holds a person together when everything external falls away.",
-          "Who Moved My Cheese? — Moving early instead of defending a maze that already changed.",
-          "Who Will Cry When You Die? — Small daily habits that quietly define what you leave behind."
+          "Rich Dad Poor Dad — Assets buy your freedom; a paycheque only funds your week.",
+          "The Alchemist — Notice the small signs on the road, not just the finish line.",
+          "A Little Life — Steady presence holds people longer than advice ever can.",
+          "Man's Search for Meaning — When everything external goes, how you respond stays yours.",
+          "Who Moved My Cheese? — Spot the shift early instead of guarding an empty routine.",
+          "Who Will Cry When You Die? — Small daily kindnesses decide the story people remember."
         ]
       }
     ]
