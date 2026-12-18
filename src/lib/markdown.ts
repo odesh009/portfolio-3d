@@ -68,13 +68,12 @@ export function getAllPosts(): BlogPostMetadata[] {
     };
   });
   
-  // Sort posts by date (newest first)
+  // Sort posts by date descending (newest first)
   return posts.sort((a, b) => {
-    if (a.date < b.date) {
-      return 1;
-    } else {
-      return -1;
-    }
+    const timeA = Date.parse(a.date) || 0;
+    const timeB = Date.parse(b.date) || 0;
+    if (timeB !== timeA) return timeB - timeA;
+    return b.slug.localeCompare(a.slug);
   });
 }
 

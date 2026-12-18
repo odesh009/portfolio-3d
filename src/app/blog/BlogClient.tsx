@@ -34,6 +34,14 @@ interface BlogClientProps {
 }
 
 const POST_COVER_MAP: Record<string, { src: string; alt: string }> = {
+  'effective-ai-usage': {
+    src: '/blog/images/job-scorecard.svg',
+    alt: 'Three properties decide whether a job is worth automating: frequency, blocking, and cost of mistakes',
+  },
+  'five-questions-ai-agent-funded': {
+    src: '/blog/images/trace-not-log.svg',
+    alt: 'A log records flat events while a trace records each step as a timed tree',
+  },
   'personal-ai-agent-stack': {
     src: '/blog/images/agent-control-data-plane.svg',
     alt: 'Control plane and data plane separated by a git diff',
@@ -69,17 +77,22 @@ function formatDate(isoDate: string): string {
 
 export default function BlogClient({ blogPosts }: BlogClientProps) {
   const [hoveredPost, setHoveredPost] = useState<BlogPostMetadata | null>(null);
-  const featuredPost =
-    blogPosts.find((p) => p.featured) ?? blogPosts[0] ?? null;
-  const remainingPosts = featuredPost
-    ? blogPosts.filter((p) => p.slug !== featuredPost.slug)
-    : blogPosts;
+  const sortedPosts = [...blogPosts].sort((a, b) => {
+    const timeA = Date.parse(a.date) || 0;
+    const timeB = Date.parse(b.date) || 0;
+    if (timeB !== timeA) return timeB - timeA;
+    return b.slug.localeCompare(a.slug);
+  });
+  const latestPost = sortedPosts[0] ?? null;
+  const remainingPosts = latestPost
+    ? sortedPosts.filter((p) => p.slug !== latestPost.slug)
+    : sortedPosts;
   const activeTopic = postToTopic(hoveredPost);
 
-  const featuredCover = featuredPost
-    ? POST_COVER_MAP[featuredPost.slug] ?? {
+  const latestCover = latestPost
+    ? POST_COVER_MAP[latestPost.slug] ?? {
         src: '/blog/images/agent-control-data-plane.svg',
-        alt: featuredPost.title,
+        alt: latestPost.title,
       }
     : null;
 
@@ -112,67 +125,67 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
           </div>
         </header>
 
-        {/* Featured post (7 cols with SVG cover) */}
-        {featuredPost && featuredCover && (
+        {/* Latest post (7 cols with SVG cover) */}
+        {latestPost && latestCover && (
           <section
-            aria-label="Featured essay"
+            aria-label="Latest essay"
             className="py-8 lg:py-10 border-b border-[var(--line)]"
           >
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
               <Link
-                href={`/blog/${featuredPost.slug}`}
-                onMouseEnter={() => setHoveredPost(featuredPost)}
+                href={`/blog/${latestPost.slug}`}
+                onMouseEnter={() => setHoveredPost(latestPost)}
                 onMouseLeave={() => setHoveredPost(null)}
                 className="group lg:col-span-7 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
               >
                 <div className="aspect-[16/10] w-full overflow-hidden rounded-[var(--radius-card)] border border-[var(--line)] bg-[var(--paper)] p-4 sm:p-6 flex items-center justify-center group-hover:border-[var(--copper)] transition-colors">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={featuredCover.src}
-                    alt={featuredCover.alt}
+                    src={latestCover.src}
+                    alt={latestCover.alt}
                     className="w-full h-full object-contain transition-transform duration-300 group-hover:scale-[1.015]"
                   />
                 </div>
 
                 <div className="mt-6 flex flex-wrap items-center gap-3 dossier-mono-label">
                   <span className="text-[var(--copper)]">
-                    {featuredPost.tags[0] || 'Essay'}
+                    {latestPost.tags[0] || 'Essay'}
                   </span>
                   <span className="text-[var(--ink-50)]">·</span>
                   <span className="tabular-nums text-[var(--ink-50)]">
-                    {formatDate(featuredPost.date)}
+                    {formatDate(latestPost.date)}
                   </span>
-                  {featuredPost.readTime && (
+                  {latestPost.readTime && (
                     <>
                       <span className="text-[var(--ink-50)]">·</span>
                       <span className="text-[var(--ink-50)]">
-                        {featuredPost.readTime}
+                        {latestPost.readTime}
                       </span>
                     </>
                   )}
                 </div>
 
                 <h2 className="mt-3 text-[28px] sm:text-[34px] leading-[1.15] font-medium tracking-[-0.02em] text-[var(--ink)] group-hover:text-[var(--copper)] transition-colors">
-                  {featuredPost.title}
+                  {latestPost.title}
                 </h2>
               </Link>
 
               <div className="lg:col-span-5 lg:pt-2 flex flex-col justify-between gap-6">
                 <div>
-                  <p className="dossier-mono-label text-[var(--ink-50)]">
-                    FEATURED ESSAY
+                  <p className="dossier-mono-label tabular-nums text-[var(--ink-50)]">
+                    LATEST ESSAY · {String(sortedPosts.length).padStart(2, '0')}
                   </p>
                   <p className="mt-3 text-[16px] leading-[1.7] text-[var(--ink-70)]">
-                    {featuredPost.excerpt}
+                    {latestPost.excerpt}
                   </p>
                 </div>
 
                 <div className="pt-5 border-t border-[var(--line)] flex flex-wrap items-center justify-between gap-4">
                   <span className="dossier-mono-label text-[var(--ink-50)]">
-                    {featuredPost.tags.slice(0, 3).join(' · ')}
+                    {latestPost.tags.slice(0, 3).join(' · ')}
                   </span>
                   <Link
-                    href={`/blog/${featuredPost.slug}`}
+                    href={`/blog/${latestPost.slug}`}
                     className="group inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--copper)] hover:text-[var(--ink)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
                   >
                     <span>Read essay</span>
@@ -189,10 +202,12 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
           </section>
         )}
 
-        {/* Remaining posts as hairline rows */}
+        {/* Remaining posts as hairline rows sorted descending with reverse numbering */}
         <section aria-label="All essays" className="mt-4">
           <div className="border-t border-[var(--line)]">
-            {remainingPosts.map((post, idx) => (
+            {remainingPosts.map((post, idx) => {
+              const postNumber = String(remainingPosts.length - idx).padStart(2, '0');
+              return (
               <Link
                 key={post.slug}
                 href={`/blog/${post.slug}`}
@@ -201,7 +216,7 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
                 className="group grid grid-cols-12 items-baseline gap-3 sm:gap-4 py-6 border-b border-[var(--line)] transition-all duration-200 hover:translate-x-1 hover:border-[var(--line-strong)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
               >
                 <span className="col-span-2 sm:col-span-1 dossier-mono-label tabular-nums text-[var(--ink-50)]">
-                  0{idx + 1}
+                  {postNumber}
                 </span>
 
                 <span className="col-span-10 sm:col-span-7 text-[20px] leading-[1.35] font-medium text-[var(--ink)] group-hover:text-[var(--copper)] transition-colors">
@@ -223,7 +238,8 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
                   </span>
                 </span>
               </Link>
-            ))}
+              );
+            })}
           </div>
         </section>
       </div>
