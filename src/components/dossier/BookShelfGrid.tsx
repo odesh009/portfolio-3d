@@ -23,7 +23,9 @@ export function BookShelfGrid({
   const [pinnedIdx, setPinnedIdx] = useState<number | null>(null);
 
   const books: BookEntry[] = entries.map((entry, idx) => {
-    const [title, lesson = ''] = entry.split(' — ');
+    const [title, lesson = ''] = entry.includes(' | ')
+      ? entry.split(' | ')
+      : entry.split(' — ');
     const cover = images[idx];
     return {
       title,
@@ -116,17 +118,13 @@ export function BookShelfGrid({
 
                 <div className="relative z-10 flex items-center justify-between gap-2">
                   <p className="dossier-mono-label text-[9px] text-[var(--copper)]">
-                    0{idx + 1} · LEARNT
+                    LEARNT
                   </p>
                   <RotateCw className="h-2.5 w-2.5 text-[var(--ink-50)]" aria-hidden="true" />
                 </div>
 
-                <p className="relative z-10 text-[11.5px] sm:text-[12px] leading-[1.42] font-normal text-[#F3F2EE]">
+                <p className="relative z-10 my-auto text-[12px] leading-[1.45] font-normal text-[#F3F2EE]">
                   {book.lesson}
-                </p>
-
-                <p className="relative z-10 dossier-mono-label text-[8.5px] text-[var(--ink-50)] truncate">
-                  {book.title}
                 </p>
               </div>
             </div>

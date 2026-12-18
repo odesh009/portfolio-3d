@@ -159,7 +159,7 @@
         "id": "books",
         "index": "05",
         "title": "Books I read",
-        "body": "Slow reading late at night, away from documentation and release notes. Stories and ideas that change how you hold work, people, and purpose.",
+        "body": "Books I read outside of work, and what I took away from each one.",
         "detail": "Hover any cover to flip",
         "images": [
           { "src": "/hobbies/books/rich-dad-poor-dad.jpg", "caption": "Robert Kiyosaki" },
@@ -170,12 +170,12 @@
           { "src": "/hobbies/books/who-will-cry-when-you-die.jpg", "caption": "Robin Sharma" }
         ],
         "list": [
-          "Rich Dad Poor Dad — Assets buy your time back while a paycheque only funds the week. Build equity, understand cashflow, and stop trading hours blindly.",
-          "The Alchemist — Notice the small signs along the road rather than rushing the end. The detour itself is usually what shapes you for the goal.",
-          "A Little Life — Steady presence holds people longer than clever advice ever can. Some weight stays heavy, so real loyalty means simply showing up.",
-          "Man's Search for Meaning — Everything external can vanish without warning. Your last real freedom lives in how you choose to respond under pressure.",
-          "Who Moved My Cheese? — Spot the shift early before comfort hardens into denial. Let go of yesterday's maze quickly so you stay ahead of change.",
-          "Who Will Cry When You Die? — Great lives are built out of small daily kindnesses, discipline, and promises kept—the quiet habits people actually remember."
+          "Rich Dad Poor Dad | Don't work only for a salary. Learn how money works, buy things that earn for you, and avoid spending just to show off.",
+          "The Alchemist | Trust your gut and take the first step toward your goal. What you learn along the way matters just as much as reaching the end.",
+          "A Little Life | True friendship means standing by someone through hard times, even when you cannot fix their pain. Just being there means a lot.",
+          "Man's Search for Meaning | You cannot control everything that happens to you, but you can always choose how you react and keep going with purpose.",
+          "Who Moved My Cheese? | Things change whether we like it or not. Instead of getting stuck in the past, adapt fast and look for new opportunities.",
+          "Who Will Cry When You Die? | Small daily habits shape your life. Be kind, keep your word, and spend time on things that actually matter."
         ]
       }
     ]
