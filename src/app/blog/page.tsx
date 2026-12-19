@@ -4,14 +4,14 @@ import BlogClient from './BlogClient';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Blog | Om Deshmukh',
+  title: 'Writing — Agentic AI, Enterprise Cloud & MCP | Om Deshmukh',
   description:
-    'Insights on cloud architecture, AgriTech innovations, and technology trends.',
+    'Long-form engineering essays on agentic AI, MCP tooling, enterprise cloud architecture, and AgriTech by Om Deshmukh.',
   alternates: { canonical: '/blog' },
   openGraph: {
-    title: 'Blog | Om Deshmukh',
+    title: 'Writing — Agentic AI, Enterprise Cloud & MCP | Om Deshmukh',
     description:
-      'Insights on cloud architecture, AgriTech innovations, and technology trends.',
+      'Long-form engineering essays on agentic AI, MCP tooling, enterprise cloud architecture, and AgriTech by Om Deshmukh.',
     url: '/blog',
     siteName: 'Om Deshmukh',
     type: 'website',
@@ -26,9 +26,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Blog | Om Deshmukh',
+    title: 'Writing — Agentic AI, Enterprise Cloud & MCP | Om Deshmukh',
     description:
-      'Insights on cloud architecture, AgriTech innovations, and technology trends.',
+      'Long-form engineering essays on agentic AI, MCP tooling, enterprise cloud architecture, and AgriTech by Om Deshmukh.',
     images: ['/blog/images/og/default.png'],
   },
 };

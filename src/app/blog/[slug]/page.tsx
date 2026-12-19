@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { getAllPostSlugs, getPostBySlug } from '@/lib/markdown';
+import { getAllPosts, getAllPostSlugs, getPostBySlug } from '@/lib/markdown';
 import { buildBlogPostingJsonLd } from '@/lib/structured-data';
 import BlogPostClient from './BlogPostClient';
 import { Metadata } from 'next';
@@ -17,11 +17,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   return {
     title: `${post.title} | Om Deshmukh`,
-    description: post.excerpt || `Read about ${post.title} on Om Deshmukh's blog.`,
+    description: post.excerpt || `Read ${post.title} in Om Deshmukh's writing on agentic AI and enterprise cloud.`,
     alternates: { canonical: `/blog/${slug}` },
     openGraph: {
       title: post.title,
-      description: post.excerpt || `Read about ${post.title} on Om Deshmukh's blog.`,
+      description: post.excerpt || `Read ${post.title} in Om Deshmukh's writing on agentic AI and enterprise cloud.`,
       url: `/blog/${slug}`,
       siteName: 'Om Deshmukh',
       type: 'article',
@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     twitter: {
       card: 'summary_large_image',
       title: post.title,
-      description: post.excerpt || `Read about ${post.title} on Om Deshmukh's blog.`,
+      description: post.excerpt || `Read ${post.title} in Om Deshmukh's writing on agentic AI and enterprise cloud.`,
       images: [`/blog/images/og/${slug}.png`],
     },
   };
@@ -78,7 +78,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           <h1 className="text-4xl font-bold text-slate-800 mb-4">Post Not Found</h1>
           <p className="text-slate-600 mb-4">Could not find blog post with slug: {slug}</p>
           <Link href="/blog" className="text-tech-blue-600 hover:underline">
-            ← Back to Blog
+            ← Back to Writing
           </Link>
         </div>
       </div>
@@ -88,6 +88,28 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
   const category = getCategory(post.tags);
   const jsonLd = buildBlogPostingJsonLd(post);
 
+  // Related essays: most shared tags first, then most recent (getAllPosts is
+  // already newest-first, so the sort below is stable for equal scores).
+  const currentTags = new Set(post.tags.map((t) => t.toLowerCase()));
+  const relatedPosts = getAllPosts()
+    .filter((candidate) => candidate.slug !== post.slug)
+    .map((candidate) => ({
+      candidate,
+      sharedTags: candidate.tags.filter((t) =>
+        currentTags.has(t.toLowerCase()),
+      ).length,
+    }))
+    .sort((a, b) => b.sharedTags - a.sharedTags)
+    .slice(0, 2)
+    .map(({ candidate }) => ({
+      slug: candidate.slug,
+      title: candidate.title,
+      excerpt: candidate.excerpt,
+      date: candidate.date,
+      readTime: candidate.readTime,
+      tags: candidate.tags,
+    }));
+
   return (
     <>
       <script
@@ -96,7 +118,7 @@ export default async function BlogPostPage({ params }: { params: Promise<{ slug:
           __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c'),
         }}
       />
-      <BlogPostClient post={post} category={category} />
+      <BlogPostClient post={post} category={category} relatedPosts={relatedPosts} />
     </>
   );
 }

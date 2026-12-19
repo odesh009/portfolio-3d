@@ -6,9 +6,9 @@ import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { ArrowRight, Cpu, Cloud, Code2, Radio, Sparkles } from 'lucide-react';
 import {
-  COMMAND_SECTORS,
   DOMAIN_ORDER,
-  HOLO_DOMAINS,
+  getCommandSectors,
+  getHoloDomains,
   type CommandSector,
   type HoloDomainId,
 } from './holoCommandData';
@@ -16,13 +16,22 @@ import {
 const HoloCommandScene = dynamic(() => import('./HoloCommandScene'), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full w-full items-center justify-center bg-[#030712]">
-      <div className="flex flex-col items-center gap-3">
-        <div className="h-24 w-px bg-gradient-to-t from-cyan-400/70 via-sky-300/40 to-transparent animate-pulse" />
-        <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-cyan-300/70">
-          Initializing Holo-Core…
-        </span>
-      </div>
+    <div
+      role="status"
+      aria-label="Loading interactive portrait of Om Deshmukh"
+      className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[#030712]"
+    >
+      {/* Static poster so first paint is never an empty initializing panel */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/images/portrait/om-2026-cut.webp"
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[86%] max-h-[560px] -translate-x-1/2 -translate-y-1/2 object-contain opacity-80"
+      />
+      <span className="absolute bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap border border-cyan-400/30 bg-[#030712]/80 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.22em] text-cyan-200">
+        Initializing Holo-Core…
+      </span>
     </div>
   ),
 });
@@ -61,27 +70,36 @@ function DomainIcon({ id, className }: { id: HoloDomainId; className?: string })
   return <Radio className={className} />;
 }
 
-export function LandingExperience() {
+export function LandingExperience({ essayCount }: { essayCount: number }) {
   const router = useRouter();
   const [activeDomain, setActiveDomain] = useState<HoloDomainId>('all');
   const [activeSectorId, setActiveSectorId] = useState<string>('about');
   const [pulseToken, setPulseToken] = useState<number>(1);
   const [interactToken, setInteractToken] = useState<number>(0);
 
-  const domainCfg = HOLO_DOMAINS[activeDomain];
+  const holoDomains = useMemo(() => getHoloDomains(essayCount), [essayCount]);
+  const commandSectors = useMemo(
+    () => getCommandSectors(essayCount),
+    [essayCount],
+  );
+  const domainCfg = holoDomains[activeDomain];
 
   const activeSectorIndex = useMemo(() => {
-    const idx = COMMAND_SECTORS.findIndex((s) => s.id === activeSectorId);
+    const idx = commandSectors.findIndex((s) => s.id === activeSectorId);
     return idx >= 0 ? idx : 0;
-  }, [activeSectorId]);
+  }, [activeSectorId, commandSectors]);
 
-  const activeSector: CommandSector = COMMAND_SECTORS[activeSectorIndex] ?? COMMAND_SECTORS[0];
+  const activeSector: CommandSector =
+    commandSectors[activeSectorIndex] ?? commandSectors[0];
 
-  const handleSelectDomain = useCallback((domain: HoloDomainId) => {
-    setActiveDomain(domain);
-    setActiveSectorId(HOLO_DOMAINS[domain].targetSectorId);
-    setPulseToken((t) => t + 1);
-  }, []);
+  const handleSelectDomain = useCallback(
+    (domain: HoloDomainId) => {
+      setActiveDomain(domain);
+      setActiveSectorId(holoDomains[domain].targetSectorId);
+      setPulseToken((t) => t + 1);
+    },
+    [holoDomains],
+  );
 
   const handleSelectSector = useCallback(
     (sector: CommandSector) => {
@@ -107,6 +125,7 @@ export function LandingExperience() {
       <div className="pointer-events-none fixed inset-0 z-0 hidden lg:block">
         <div className="pointer-events-auto h-full w-full pt-16">
           <HoloCommandScene
+            essayCount={essayCount}
             activeDomain={activeDomain}
             activeSectorIndex={activeSectorIndex}
             pulseToken={pulseToken}
@@ -158,7 +177,7 @@ export function LandingExperience() {
             aria-label="Filter holographic telemetry by Code, Cloud, or Agentic AI"
           >
             {DOMAIN_ORDER.map((id) => {
-              const cfg = HOLO_DOMAINS[id];
+              const cfg = holoDomains[id];
               const isSelected = activeDomain === id;
               return (
                 <button
@@ -201,7 +220,7 @@ export function LandingExperience() {
               <DomainIcon id={activeDomain} className="h-3.5 w-3.5" />
               {domainCfg.code}
             </span>
-            <span className="text-[#5B7FA1]">PUNE · IST</span>
+            <span className="text-[#7A9AB8]">PUNE · IST</span>
           </div>
 
           <h2 className="dossier-display mt-2.5 text-xl font-semibold text-[#E6F4FF]">
@@ -225,7 +244,7 @@ export function LandingExperience() {
                 >
                   {m.value}
                 </div>
-                <div className="mt-0.5 font-mono text-[8.5px] uppercase tracking-[0.12em] text-[#6B8DAE]">
+                <div className="mt-0.5 font-mono text-[9.5px] uppercase tracking-[0.12em] text-[#8FB0CC]">
                   {m.label}
                 </div>
               </div>
@@ -268,13 +287,13 @@ export function LandingExperience() {
               />
               {activeSector.code}
             </span>
-            <span className="text-[#5B7FA1]">READY</span>
+            <span className="text-[#7A9AB8]">READY</span>
           </div>
 
           <h2 className="dossier-display mt-2.5 text-xl font-semibold text-[#E6F4FF]">
             {activeSector.title}
           </h2>
-          <p className="mt-1 font-mono text-[9.5px] tracking-[0.08em] text-[#6B8DAE]">
+          <p className="mt-1 font-mono text-[9.5px] tracking-[0.08em] text-[#8FB0CC]">
             {activeSector.traceLabel}
           </p>
 
@@ -335,6 +354,7 @@ export function LandingExperience() {
         {/* Full-width 3D Holo Stage */}
         <div className="relative h-[340px] w-full overflow-hidden border-b border-cyan-400/15 sm:h-[400px]">
           <HoloCommandScene
+            essayCount={essayCount}
             activeDomain={activeDomain}
             activeSectorIndex={activeSectorIndex}
             pulseToken={pulseToken}
@@ -346,7 +366,7 @@ export function LandingExperience() {
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 holo-scanlines opacity-40"
           />
-          <div className="pointer-events-none absolute bottom-2 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap border border-cyan-400/20 bg-[#030712]/75 px-2.5 py-0.5 font-mono text-[8.5px] uppercase tracking-[0.16em] text-cyan-200/80">
+          <div className="pointer-events-none absolute bottom-2 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap border border-cyan-400/20 bg-[#030712]/75 px-2.5 py-0.5 font-mono text-[9.5px] uppercase tracking-[0.16em] text-cyan-200/80">
             Drag Om to Orbit · Tap for Action
           </div>
         </div>
@@ -357,7 +377,7 @@ export function LandingExperience() {
             <HudCornerBrackets color={domainCfg.accent} />
             <div className="flex items-center justify-between font-mono text-[9.5px] uppercase tracking-[0.16em]">
               <span style={{ color: domainCfg.accent }}>{domainCfg.code}</span>
-              <span className="text-[#5B7FA1]">{domainCfg.tagline.split('·')[0]}</span>
+              <span className="text-[#7A9AB8]">{domainCfg.tagline.split('·')[0]}</span>
             </div>
             <p className="mt-2 text-xs leading-relaxed text-[#9CC0DE] sm:text-[13px]">
               {domainCfg.summary}
@@ -371,7 +391,7 @@ export function LandingExperience() {
                   >
                     {m.value}
                   </div>
-                  <div className="font-mono text-[8.5px] uppercase tracking-[0.1em] text-[#6B8DAE]">
+                  <div className="font-mono text-[9.5px] uppercase tracking-[0.1em] text-[#8FB0CC]">
                     {m.label}
                   </div>
                 </div>
@@ -425,7 +445,7 @@ export function LandingExperience() {
           aria-label="Holographic Command Sectors"
           className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3"
         >
-          {COMMAND_SECTORS.map((sector) => {
+          {commandSectors.map((sector) => {
             const isActive = activeSectorId === sector.id;
             return (
               <div
@@ -454,7 +474,7 @@ export function LandingExperience() {
                   <div className="flex items-center gap-2">
                     <span
                       className="hud-display text-[10px] font-semibold"
-                      style={{ color: isActive ? sector.accent : '#5B7FA1' }}
+                      style={{ color: isActive ? sector.accent : '#7A9AB8' }}
                     >
                       {sector.index}
                     </span>
@@ -466,7 +486,7 @@ export function LandingExperience() {
                       {sector.shortLabel}
                     </span>
                   </div>
-                  <span className="mt-1 hidden truncate font-mono text-[9px] tracking-[0.06em] text-[#5B7FA1] sm:block">
+                  <span className="mt-1 hidden truncate font-mono text-[9px] tracking-[0.06em] text-[#7A9AB8] sm:block">
                     {sector.highlights[0]}
                   </span>
                 </button>

@@ -16,7 +16,8 @@ const NAV_ROUTES: NavRoute[] = [
   { index: '02', label: 'About', href: '/about', matchPrefix: '/about' },
   { index: '03', label: 'Work', href: '/projects', matchPrefix: '/projects' },
   { index: '04', label: 'Writing', href: '/blog', matchPrefix: '/blog' },
-  { index: '05', label: 'Contact', href: '/contact', matchPrefix: '/contact' },
+  { index: '05', label: 'Echoes', href: '/recommendations', matchPrefix: '/recommendations' },
+  { index: '06', label: 'Contact', href: '/contact', matchPrefix: '/contact' },
 ];
 
 function isRouteActive(pathname: string, item: NavRoute): boolean {

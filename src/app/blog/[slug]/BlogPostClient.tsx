@@ -21,9 +21,19 @@ interface BlogPost {
   readTime?: string;
 }
 
+interface RelatedPost {
+  slug: string;
+  title: string;
+  excerpt: string;
+  date: string;
+  readTime?: string;
+  tags: string[];
+}
+
 interface BlogPostClientProps {
   post: BlogPost;
   category: 'tech' | 'farming';
+  relatedPosts?: RelatedPost[];
 }
 
 interface HeadingItem {
@@ -189,7 +199,7 @@ function TagChips({ tags }: { tags: string[] }) {
   );
 }
 
-export default function BlogPostClient({ post, category }: BlogPostClientProps) {
+export default function BlogPostClient({ post, category, relatedPosts = [] }: BlogPostClientProps) {
   const articleRef = useRef<HTMLElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
@@ -525,6 +535,63 @@ export default function BlogPostClient({ post, category }: BlogPostClientProps) 
 
           {/* Body */}
           <div className="prose mt-10">{markdownBody}</div>
+
+          {/* End-of-essay contact CTA */}
+          <section
+            aria-label="Contact Om Deshmukh"
+            className="mt-14 border border-cyan-400/25 bg-cyan-400/[0.05] p-5 sm:p-6"
+          >
+            <p className="dossier-mono-label text-[var(--cyan)]">
+              Working on something like this?
+            </p>
+            <p className="mt-2.5 text-[15px] leading-[1.65] text-[var(--ink-70)]">
+              I build production agent systems and modernise enterprise
+              Salesforce and AWS estates. If this essay maps to a problem you
+              own, start with context — the problem or role, your timeline,
+              and any useful links.
+            </p>
+            <Link
+              href="/contact"
+              className="mt-4 inline-flex items-center gap-2 border border-cyan-400/40 bg-cyan-400/[0.1] px-4 py-2 font-mono text-[11px] uppercase tracking-[0.16em] text-cyan-200 transition-colors hover:bg-cyan-400/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cyan)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
+            >
+              <span>Contact Om</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+          </section>
+
+          {/* Related essays */}
+          {relatedPosts.length > 0 && (
+            <section aria-label="Related essays" className="mt-12">
+              <p className="dossier-mono-label text-[var(--cyan)]">
+                Keep reading
+              </p>
+              <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {relatedPosts.map((related) => (
+                  <Link
+                    key={related.slug}
+                    href={`/blog/${related.slug}`}
+                    className="group block border border-[var(--line)] bg-[var(--surface)]/50 p-5 transition-colors hover:border-cyan-400/45 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cyan)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
+                  >
+                    <p className="dossier-mono-label text-[var(--ink-50)]">
+                      {related.tags[0] || 'Essay'}
+                      {related.readTime ? ` · ${related.readTime}` : ''}
+                    </p>
+                    <h2 className="mt-2.5 text-[17px] font-medium leading-[1.35] text-[var(--ink)] transition-colors group-hover:text-cyan-200">
+                      {related.title}
+                    </h2>
+                    {related.excerpt && (
+                      <p className="mt-2 text-[13.5px] leading-[1.6] text-[var(--ink-70)] line-clamp-3">
+                        {related.excerpt}
+                      </p>
+                    )}
+                    <span className="mt-3 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-cyan-300">
+                      Read essay <span aria-hidden="true">→</span>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Comments */}
           <Comments slug={post.slug} category={category} />

@@ -531,7 +531,9 @@ export default function ProjectsClient({
     }
   };
 
-  const liveCount = projects.filter((p) => p.featured).length;
+  // "Live" means a public live URL in the data — not merely featured.
+  const liveCount = projects.filter((p) => Boolean(p.liveUrl)).length;
+  const featuredCount = projects.filter((p) => p.featured).length;
   const repoCount = projects.filter((p) => Boolean(p.githubUrl)).length;
 
   const filteredProjects = projects.filter((project) =>
@@ -548,22 +550,28 @@ export default function ProjectsClient({
       />
       <div className="dossier-container relative z-10">
         {/* Holographic Command Header + Compact Side-by-Side GitHub Matrix */}
-        <header className="pb-7 border-b border-[var(--line)] grid grid-cols-1 lg:grid-cols-12 items-center gap-6 lg:gap-8">
-          <div className="lg:col-span-5">
+        <header className="pb-7 border-b border-[var(--line)]">
+          <div className="max-w-[62ch]">
             <p className="dossier-mono-label text-[var(--cyan)]">
               SEC-02 // SYSTEMS · 2026
             </p>
             <h1 className="dossier-display mt-2.5 text-[clamp(1.95rem,3vw,2.85rem)] leading-[1.06] font-semibold text-[var(--ink)]">
-              Twelve systems.{' '}
-              <span className="text-cyan-300 holo-glow-text">Four of them mine.</span>
+              {projects.length} systems.{' '}
+              <span className="text-cyan-300 holo-glow-text">
+                {featuredCount} featured builds.
+              </span>
             </h1>
-            <p className="mt-3 text-[15px] leading-[1.6] text-[var(--ink-70)] max-w-[46ch]">
+            <p className="mt-3 text-[15px] leading-[1.6] text-[var(--ink-70)] max-w-[52ch]">
               Enterprise cloud architecture, autonomous agent tooling, and AgriTech
-              prototypes — live, shipped, or both.
+              prototypes. Featured builds lead below; cards link out only where a
+              live site or public repo exists.
             </p>
             <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] tabular-nums">
               <span className="border border-cyan-400/20 bg-cyan-400/[0.06] px-2.5 py-1 text-cyan-200">
                 {projects.length} Systems
+              </span>
+              <span className="border border-cyan-400/20 bg-cyan-400/[0.06] px-2.5 py-1 text-cyan-200">
+                {featuredCount} Featured
               </span>
               <span className="border border-cyan-400/20 bg-cyan-400/[0.06] px-2.5 py-1 text-[#34D399]">
                 {liveCount} Live
@@ -572,14 +580,6 @@ export default function ProjectsClient({
                 {repoCount} Repos
               </span>
             </div>
-          </div>
-
-          <div className="lg:col-span-7 min-w-0">
-            <HoloGithubMatrix
-              githubStats={githubStats}
-              liveCount={liveCount}
-              totalProjects={projects.length}
-            />
           </div>
         </header>
 
@@ -733,6 +733,15 @@ export default function ProjectsClient({
             )}
           </div>
         )}
+
+        {/* GitHub activity sits below the work itself, not above it */}
+        <section aria-label="GitHub activity" className="mt-16">
+          <HoloGithubMatrix
+            githubStats={githubStats}
+            liveCount={liveCount}
+            totalProjects={projects.length}
+          />
+        </section>
 
         {/* End strip linking to /contact */}
         <div className="mt-16 pt-8 border-t border-[var(--line)] flex items-center justify-between gap-4">

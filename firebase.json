@@ -30,6 +30,18 @@
           }
         ]
       }
+    ],
+    "redirects": [
+      {
+        "source": "/work",
+        "destination": "/projects",
+        "type": 301
+      },
+      {
+        "source": "/writing",
+        "destination": "/blog",
+        "type": 301
+      }
     ]
   }
 }
