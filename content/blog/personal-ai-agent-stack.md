@@ -1,7 +1,7 @@
 ---
 title: "Anatomy of a Personal AI Agent: Hermes, Claude Code, Hindsight and an Obsidian Wiki That Remembers"
 date: "2026-12-07"
-excerpt: "The story of one small agent stack that had to learn to remember: two processes split by a git diff, a memory service that is really a graph database, and a wiki that keeps the current state of things. Explained in plain words, with the real terms and the real failures."
+excerpt: "One small agent stack that had to learn to remember, told as the story of what broke and what got rebuilt."
 author: "Om Deshmukh"
 authorLink: "https://www.linkedin.com/in/odesh009"
 tags: ["AI Agents", "Hermes", "Hindsight", "Obsidian", "Claude Code", "Infrastructure", "Memory"]
@@ -26,6 +26,23 @@ I wanted five things, and they pull against each other:
 
 A short way to say all five: I wanted something with the knowledge of a brilliant colleague and the memory of an amnesiac. Knowledge is the easy part now. Memory is the hard part.
 
+## What it actually does all week
+
+Before the design, the job. A personal assistant is only worth its wiring if it takes real work off a real week.
+
+Mine does six things, and none of them are clever on their own:
+
+- **It writes the work order.** I describe a change in one messy paragraph. It turns that into a brief for a coding agent: the goal, the acceptance test, the branch to start from, and the files not to touch.
+- **It reads the diff back.** When the coder is done, it looks at what changed, runs the checks, and tells me what to look at. It does not merge anything I have not seen.
+- **It remembers the decisions.** Which database we picked for the reporting service. What a hosting bill actually is. Why a plan was dropped two weeks ago. This is the part that made me build the stack.
+- **It keeps a knowledge base.** Notes, sources and open questions live in a wiki. The assistant files new material, lints the pages, and answers "where does this stand" from it.
+- **It runs the clock.** A morning check in, dated reminders, and a weekly review that looks at what is stuck.
+- **It drafts writing.** Blog posts, short posts, replies. It keeps my voice rules, and it flags the sentences that sound like a machine wrote them.
+
+The week this replaced looked different. Two half finished side projects, a notes folder I never reopened, and a coding agent that started each session knowing nothing about the last one. The work was not the bottleneck. Remembering the work was.
+
+One line describes the whole thing better than a feature list: it holds the plan, it hands the tools to someone else, and it never forgets a decision that took an evening to reach. Everything below is the machinery needed to make that true.
+
 ## One worker doing everything: the single counter kitchen
 
 My first version was one process, one context window, one agent doing the whole job.
@@ -36,7 +53,7 @@ That counter is the **context window**. It is the fixed amount of text the model
 
 The failure I hit was not a crash. It was code that looked right. It compiled, it passed the two tests we happened to run, and it quietly broke a rule nobody was checking. An agent with a full counter starts making confident, plausible, wrong moves, because there is no room left to be careful.
 
-![Control plane and data plane separated by a git diff](/blog/images/agent-control-data-plane.svg)
+![Animated view of the two planes: a brief goes down, a diff and test log come back up](/blog/images/control-data-plane-animated.png)
 
 So the system split into two processes. The interesting question is not that it split. It is where the cut goes.
 
@@ -67,7 +84,7 @@ So the stack keeps three layers, each with a different job:
 - A profile. Who the user is and how he wants to be answered. It changes slowly and must never be guessed away.
 - A retrieval backend. The warehouse, holding everything else. It can grow without limit and costs nothing while nobody fetches from it.
 
-![Three layers of memory: injected block, profile, and the retrieval backend](/blog/images/hermes-memory-layers.svg)
+![Animated view of the three memory layers: a capped block on the desk, the profile, and a warehouse that is only read on demand](/blog/images/memory-layers-animated.png)
 
 The warehouse is the layer people underestimate, usually because they model it as a vector index and stop thinking.
 
@@ -77,7 +94,7 @@ That is genuinely useful and it is not enough on its own. Meaning similarity can
 
 ## The ledger: facts, referents, and one card per person
 
-![Relational model of the memory store](/blog/images/memory-data-model.svg)
+![Animated walk through the memory model: a fact row, four duplicate cards collapsing into one, links, a rebuilt summary, and a correction appended](/blog/images/memory-data-model-animated.png)
 
 Read the schema as decisions, not tables.
 
@@ -150,7 +167,7 @@ Writing is asynchronous, so a fact saved on this turn may not be visible to this
 
 The tempting fix is to make retrieval wait for the write. That fix is how the system spent an evening remembering nothing.
 
-![The failure chain: each step reasonable, the composition useless](/blog/images/hermes-failure-chain.svg)
+![Animated failure chain: a dead component, a prefetch still waiting, an expired wait, and a result dropped in silence](/blog/images/failure-chain-animated.png)
 
 A component that failed to start. A prefetch step that still waited for the previous turn's write. A bounded wait that expired. And a result that was dropped, logged at a level nobody reads.
 
@@ -160,7 +177,7 @@ The lesson is bigger than memory. Any wait on state that lands later needs a vis
 
 ## The backpack problem
 
-![Token budget of the injected memory block, before and after capping](/blog/images/context-budget.svg)
+![Animated token budget: a 3,444 token block cut back to 1,046 tokens by a hard cap](/blog/images/context-budget-animated.png)
 
 Here is what happens when you treat the desk as a warehouse.
 

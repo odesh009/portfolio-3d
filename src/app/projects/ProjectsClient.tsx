@@ -27,6 +27,34 @@ function getServerFilterSnapshot(): string {
   return 'all';
 }
 
+const NUMBER_WORDS = [
+  'Zero',
+  'One',
+  'Two',
+  'Three',
+  'Four',
+  'Five',
+  'Six',
+  'Seven',
+  'Eight',
+  'Nine',
+  'Ten',
+  'Eleven',
+  'Twelve',
+  'Thirteen',
+  'Fourteen',
+  'Fifteen',
+  'Sixteen',
+  'Seventeen',
+  'Eighteen',
+  'Nineteen',
+  'Twenty',
+];
+
+function numberWord(n: number): string {
+  return NUMBER_WORDS[n] ?? String(n);
+}
+
 interface ProjectsClientProps {
   projects: WorldProject[];
   githubStats: GitHubContributionData;
@@ -554,8 +582,10 @@ export default function ProjectsClient({
               SEC-02 // SYSTEMS · 2026
             </p>
             <h1 className="dossier-display mt-2.5 text-[clamp(1.95rem,3vw,2.85rem)] leading-[1.06] font-semibold text-[var(--ink)]">
-              Twelve systems.{' '}
-              <span className="text-cyan-300 holo-glow-text">Four of them mine.</span>
+              {`${numberWord(projects.length)} ${projects.length === 1 ? 'system' : 'systems'}.`}{' '}
+              <span className="text-cyan-300 holo-glow-text">
+                {`${numberWord(liveCount)} of them mine.`}
+              </span>
             </h1>
             <p className="mt-3 text-[15px] leading-[1.6] text-[var(--ink-70)] max-w-[46ch]">
               Enterprise cloud architecture, autonomous agent tooling, and AgriTech
