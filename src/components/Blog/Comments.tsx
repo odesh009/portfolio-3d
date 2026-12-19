@@ -139,8 +139,10 @@ export default function Comments({ slug }: CommentsProps) {
     });
   };
 
-  return (
-    <section className="mt-16 pt-10 border-t border-[var(--line)]">
+  const hasActivity = comments.length > 0 || likes > 0;
+
+  const discussion = (
+    <>
       <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
         <div>
           <p className="dossier-mono-label text-[var(--copper)]">NOTES</p>
@@ -238,12 +240,28 @@ export default function Comments({ slug }: CommentsProps) {
           </div>
         ))}
 
-        {comments.length === 0 && (
-          <p className="py-8 dossier-mono-label text-[var(--ink-50)]">
-            No notes yet.
-          </p>
-        )}
       </div>
+    </>
+  );
+
+  // With no notes or endorsements yet, keep the discussion available but
+  // collapsed instead of showing an empty form and "no notes" state.
+  if (!hasActivity) {
+    return (
+      <section className="mt-16 pt-10 border-t border-[var(--line)]">
+        <details>
+          <summary className="cursor-pointer list-none font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink-70)] transition-colors hover:text-[var(--copper)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]">
+            Discussion — add a note or endorse ↓
+          </summary>
+          <div className="mt-8">{discussion}</div>
+        </details>
+      </section>
+    );
+  }
+
+  return (
+    <section className="mt-16 pt-10 border-t border-[var(--line)]">
+      {discussion}
     </section>
   );
 }

@@ -5,12 +5,12 @@ import { getGitHubContributions } from '@/lib/githubContributions';
 import ProjectsClient from './ProjectsClient';
 
 export const metadata: Metadata = {
-  title: 'Projects | Om Deshmukh',
+  title: 'Work — Enterprise Cloud, Agentic AI & MCP Systems | Om Deshmukh',
   description:
     'Enterprise architecture, agent tooling and AgriTech prototypes — live, shipped, or both.',
   alternates: { canonical: '/projects' },
   openGraph: {
-    title: 'Projects | Om Deshmukh',
+    title: 'Work — Enterprise Cloud, Agentic AI & MCP Systems | Om Deshmukh',
     description:
       'Enterprise architecture, agent tooling and AgriTech prototypes — live, shipped, or both.',
     url: '/projects',
@@ -21,13 +21,13 @@ export const metadata: Metadata = {
         url: '/blog/images/og/default.png',
         width: 1200,
         height: 630,
-        alt: 'Om Deshmukh — Projects',
+        alt: 'Om Deshmukh — Work in enterprise cloud and agentic AI',
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Projects | Om Deshmukh',
+    title: 'Work — Enterprise Cloud, Agentic AI & MCP Systems | Om Deshmukh',
     description:
       'Enterprise architecture, agent tooling and AgriTech prototypes — live, shipped, or both.',
     images: ['/blog/images/og/default.png'],

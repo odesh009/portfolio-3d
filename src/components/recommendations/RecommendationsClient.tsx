@@ -73,7 +73,13 @@ export function RecommendationsClient({
                     <p className="text-[15px] font-medium text-[var(--ink)] truncate">
                       {item.name}
                     </p>
-                    <p className="dossier-mono-label text-[var(--ink-50)] mt-0.5 truncate">
+                    {item.role && (
+                      <p className="dossier-mono-label text-[var(--copper)] mt-1 truncate">
+                        {item.role}
+                      </p>
+                    )}
+                    {/* Handles render in their natural case, not uppercased mono */}
+                    <p className="text-[13px] text-[var(--ink-50)] mt-0.5 truncate">
                       {item.handle}
                     </p>
                   </div>

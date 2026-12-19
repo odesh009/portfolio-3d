@@ -7,6 +7,7 @@ const testimonialsFile = path.join(process.cwd(), 'content/testimonials.md');
 export interface Testimonial {
   name: string;
   handle: string;
+  role?: string;
   avatar: string;
   text: string;
   featured?: boolean;

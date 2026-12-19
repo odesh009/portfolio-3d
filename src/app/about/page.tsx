@@ -9,11 +9,11 @@ import { ContactSection } from '@/components/dossier/ContactSection';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/about' },
-  title: 'About | Om Deshmukh',
+  title: 'About Om Deshmukh — Solution Architect, Enterprise Cloud & Agentic AI',
   description:
     'About Om Deshmukh: 11.5 years of enterprise architecture, Salesforce platforms, AWS cloud, agentic AI systems, writing, and modern farming.',
   openGraph: {
-    title: 'About | Om Deshmukh',
+    title: 'About Om Deshmukh — Solution Architect, Enterprise Cloud & Agentic AI',
     description: 'Enterprise architecture, agentic AI, Salesforce platforms & AgriTech.',
     type: 'website',
     url: '/about',
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'About | Om Deshmukh',
+    title: 'About Om Deshmukh — Solution Architect, Enterprise Cloud & Agentic AI',
     description: 'Enterprise architecture, agentic AI, Salesforce platforms & AgriTech.',
     images: ['/images/portrait/om-2026.jpg'],
   },

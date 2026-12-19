@@ -2,7 +2,8 @@
 title: "Recommendations"
 testimonials:
   - name: "Venkat Ramana G"
-    handle: "@enkat-ramana-g-8496a620"
+    handle: "@venkat-ramana-g-8496a620"
+    role: "programme lead"
     linkedin: "https://www.linkedin.com/in/venkat-ramana-g-8496a620/"
     avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Sarah"
     text: "It was a pleasure of working with Om in implementing an innovative solution for a US Life Sciences major. He has willingness to contribute on these +1 responsibilities which is something to be desired in any professional. He is a person with strong ownership and driving for results all the time. He is hard working and greatly skilled Salesforce technical professional. Beside this Om has very positive attitude towards work and I will always hold him in the high esteem. I wish Om all the best and hope to be able to work together with him in the future."
@@ -10,18 +11,21 @@ testimonials:
 
   - name: "Jennifer Colburn, CBAP"
     handle: "@jennifercolburncbappmp"
+    role: "product owner"
     linkedin: "https://www.linkedin.com/in/jennifercolburncbappmp"
     avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=David"
     text: "It was a delight to work with Om as our team enhanced a custom developed Salesforce application. His expertise allowed us to greatly improve the application, making it stable and scalable. He is able to create elegant solutions to complex problems, and can discuss technical challenges in terms that the business can understand. He quickly learned AWS integrations and configured Twilio for text messaging. His leadership resulted in a cohesive team that consistently delivered quality solutions."
 
   - name: "Hriday Daga"
     handle: "@hriday-daga-9b51891"
+    role: "delivery manager"
     linkedin: "https://www.linkedin.com/in/hriday-daga-9b51891/"
     avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Emily"
     text: "Om has very good technical skills and is an accomplished developer who goes beyond and above to come up with a quality solution. He is very passionate about his work and disciplined his approach. I have found him capable of integrating development needs with other constraints. He is an asset to the team and his professional attitude with an hunger to learn new things and I have seen him delivering complex capabilities by breaking them into small deliverable pieces and doing a thorough work"
 
   - name: "Ashish Agarwal"
     handle: "@ashish-agarwal-010489"
+    role: "engineering colleague"
     linkedin: "https://www.linkedin.com/in/ashish-agarwal-010489/"
     avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Emily"
     text: "I have had the privilege of working with Om across multiple companies, and I can confidently say that he is one of the most technically proficient and solution-oriented professionals I have ever met.

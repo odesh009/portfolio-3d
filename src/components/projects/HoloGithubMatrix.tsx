@@ -369,6 +369,23 @@ export function HoloGithubMatrix({
                     opacity = 1;
                   }
 
+                  // Inactive days are decorative: rendering them as buttons
+                  // would add hundreds of meaningless keyboard tab stops.
+                  if (day.count === 0) {
+                    return (
+                      <div
+                        key={row}
+                        aria-hidden="true"
+                        className="aspect-square rounded-[2px]"
+                        style={{
+                          backgroundColor: bg,
+                          boxShadow,
+                          opacity,
+                        }}
+                      />
+                    );
+                  }
+
                   return (
                     <button
                       key={row}
@@ -403,7 +420,7 @@ export function HoloGithubMatrix({
 
       {/* Bottom Legend & Signal Key */}
       <div className="mt-2.5 pt-2 border-t border-cyan-400/15 flex flex-wrap items-center justify-between gap-2 font-mono text-[8.5px] uppercase tracking-[0.12em] text-[var(--ink-50)]">
-        <span>Click square for sonar pulse · Hover to inspect</span>
+        <span>Hover or tap an active square to inspect</span>
         <div className="inline-flex items-center gap-1">
           <span>Low</span>
           {HOLO_LEVEL_STYLES.map((st, idx) => (

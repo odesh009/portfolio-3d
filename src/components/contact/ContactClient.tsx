@@ -7,6 +7,12 @@ import type { SiteContent } from '@/lib/siteContent';
 
 const DEFAULT_PHONE = '+91 9960462736';
 
+const BRIEF_TEMPLATE = [
+  'Problem / role:',
+  'Timeline:',
+  'Links / context:',
+].join('\n');
+
 export function ContactClient({
   contact,
   meta,
@@ -14,7 +20,7 @@ export function ContactClient({
   contact: SiteContent['contact'];
   meta: SiteContent['meta'];
 }) {
-  const [copiedField, setCopiedField] = useState<'email' | 'phone' | null>(null);
+  const [copiedField, setCopiedField] = useState<'email' | 'phone' | 'brief' | null>(null);
   const [cutoutError, setCutoutError] = useState(false);
 
   const displayPhone = contact.phone ?? DEFAULT_PHONE;
@@ -22,7 +28,7 @@ export function ContactClient({
   const whatsappDigits = displayPhone.replace(/[^\d]/g, '');
   const whatsappHref = `https://wa.me/${whatsappDigits}`;
 
-  const handleCopy = async (value: string, field: 'email' | 'phone') => {
+  const handleCopy = async (value: string, field: 'email' | 'phone' | 'brief') => {
     try {
       await navigator.clipboard.writeText(value);
       setCopiedField(field);
@@ -69,6 +75,43 @@ export function ContactClient({
               {contact.body}
             </p>
 
+            {/* Short brief template: what to include so the first reply can be useful */}
+            <div className="mt-8 border border-[var(--line)] bg-[var(--surface)]/60 p-5">
+              <p className="dossier-mono-label text-[var(--copper)]">
+                Start with context
+              </p>
+              <ul className="mt-3 space-y-1.5 text-[14.5px] leading-[1.6] text-[var(--ink-70)]">
+                <li>
+                  <span className="text-[var(--ink)]">Problem / role</span> —
+                  what needs to change, or the role you are hiring for
+                </li>
+                <li>
+                  <span className="text-[var(--ink)]">Timeline</span> — when it
+                  matters, and what happens if it slips
+                </li>
+                <li>
+                  <span className="text-[var(--ink)]">Links / context</span> —
+                  anything that saves a round of questions
+                </li>
+              </ul>
+              <button
+                type="button"
+                onClick={() => handleCopy(BRIEF_TEMPLATE, 'brief')}
+                className="mt-4 inline-flex items-center gap-2 px-4 py-2 border border-[var(--line-strong)] hover:border-[var(--copper)] font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink)] hover:text-[var(--copper)] transition-colors cursor-pointer"
+              >
+                {copiedField === 'brief' ? (
+                  <Check className="w-3.5 h-3.5 text-[var(--green)]" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5" />
+                )}
+                <span>
+                  {copiedField === 'brief'
+                    ? 'Brief template copied'
+                    : 'Copy brief template'}
+                </span>
+              </button>
+            </div>
+
             {/* Primary Direct Channels: Email + Phone (Call & WhatsApp) */}
             <div className="mt-10 pt-8 border-t border-[var(--line)] space-y-8">
               {/* Email Block */}
@@ -83,7 +126,9 @@ export function ContactClient({
 
                 <div className="mt-4 flex flex-wrap items-center gap-3">
                   <a
-                    href={`mailto:${contact.email}`}
+                    href={`mailto:${contact.email}?subject=${encodeURIComponent(
+                      'Context for Om',
+                    )}&body=${encodeURIComponent(BRIEF_TEMPLATE)}`}
                     className="inline-flex items-center gap-2 px-4 py-2 bg-[var(--copper)] text-[var(--ground)] font-mono text-[11px] uppercase tracking-[0.16em] font-semibold hover:opacity-90 transition-opacity"
                   >
                     <Mail className="w-3.5 h-3.5" />

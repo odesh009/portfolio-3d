@@ -5,7 +5,7 @@
   --surface-2: #0C1932;
   --ink: #E6F4FF;
   --ink-70: #93B4D4;
-  --ink-50: #5B7FA1;
+  --ink-50: #7A9AB8; /* raised from #5B7FA1 for small mono-label contrast on --ground */
   --ink-30: rgba(230, 244, 255, 0.28);
   --line: rgba(56, 189, 248, 0.16);
   --line-strong: rgba(56, 189, 248, 0.38);
