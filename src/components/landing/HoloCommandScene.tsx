@@ -3,7 +3,6 @@
 import React, { Component, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import {
-  ContactShadows,
   Environment,
   Grid,
   Lightformer,
@@ -13,11 +12,10 @@ import {
 import * as THREE from 'three';
 import { HOLO_DOMAINS, type HoloDomainId } from './holoCommandData';
 
-const AVATAR_URL = '/models/character/om-avatar.glb';
+const AVATAR_URL = '/models/character/om-avatar-home.glb';
 const LAND_CLIP = 'Land_Three_Point_RT';
-const CLICK_CLIPS = ['Punch_Cross_RT', 'Bow_RT', 'Backflip_RT'] as const;
 const STANDING_IDLE_CLIPS = ['Idle_FoldArms_RT', 'Idle_A_RT'] as const;
-const IDLE_FALLBACK_CLIPS = ['Idle_A_RT', 'Idle_FoldArms_RT', 'Idle_Talking_RT'] as const;
+const IDLE_FALLBACK_CLIPS = ['Idle_A_RT', 'Idle_FoldArms_RT'] as const;
 
 export interface HoloCommandSceneProps {
   activeDomain: HoloDomainId;
@@ -923,16 +921,17 @@ function GeometricAiRelic({
 }
 
 /* ========================================================================= */
-/* 5. OM'S ANIMATED 3D AVATAR RIG + DYNAMIC HOLOGRAPHIC LIGHTING             */
+/* 5. OM'S ANIMATED 3D HOLOGRAPHIC AVATAR RIG (SUSPENDS ONLY FOR GLB)        */
 /* ========================================================================= */
 function HoloAvatarRig({
   activeDomain,
-  activeSectorIndex,
-  pulseToken,
   interactToken,
   spinRef,
-  onSelectDomain,
-}: HoloCommandSceneProps & { spinRef: React.MutableRefObject<SpinControlState> }) {
+}: {
+  activeDomain: HoloDomainId;
+  interactToken: number;
+  spinRef: React.MutableRefObject<SpinControlState>;
+}) {
   const rootRef = useRef<THREE.Group>(null);
   const modelRef = useRef<THREE.Group>(null);
   const { scene, animations } = useGLTF(AVATAR_URL);
@@ -943,8 +942,6 @@ function HoloAvatarRig({
   const nextIdleSwitchAtRef = useRef<number>(0);
   const prevInteractTokenRef = useRef<number>(interactToken);
   const hasPlayedIntroRef = useRef<boolean>(false);
-  const leftRimRef = useRef<THREE.PointLight>(null);
-  const rightRimRef = useRef<THREE.PointLight>(null);
   const currentSpinYawRef = useRef<number>(0);
   const baseBodyYawRef = useRef<number>(0);
 
@@ -1162,13 +1159,16 @@ diffuseColor.a = clamp(0.89 + holoFresnel * 0.11 + scanSweep * 0.06, 0.88, 0.99)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [actions]);
 
-  // Direct click reaction clips
+  // Direct click cleanly alternates standing stance (zero heavy action clips)
   useEffect(() => {
     if (interactToken !== prevInteractTokenRef.current) {
       prevInteractTokenRef.current = interactToken;
-      const chosen = pickRandomClip(CLICK_CLIPS);
-      if (chosen) {
-        playOneShotClip(chosen, 2900);
+      const other =
+        activeClipRef.current === 'Idle_FoldArms_RT' ? 'Idle_A_RT' : 'Idle_FoldArms_RT';
+      if (actions[other]) {
+        oneShotEndAtRef.current = 0;
+        transitionTo(other, true, 0.96, true);
+        scheduleNextIdleRoll(performance.now());
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1300,18 +1300,50 @@ diffuseColor.a = clamp(0.89 + holoFresnel * 0.11 + scanSweep * 0.06, 0.88, 0.99)
       head.quaternion.slerp(desiredLocalQuat, 0.8 * gazeWeight);
     }
 
-    // Dynamic holographic rim light & hologram shader color blending
+    // Dynamic holographic shader color blending
     holoUniformsRef.current.uHoloTime.value = state.clock.elapsedTime;
     targetAccentColorRef.current.set(domainCfg.accent);
     targetSecondaryColorRef.current.set(domainCfg.secondaryAccent);
     holoUniformsRef.current.uHoloAccent.value.lerp(targetAccentColorRef.current, dt * 4);
     holoUniformsRef.current.uHoloSecondary.value.lerp(targetSecondaryColorRef.current, dt * 4);
+  });
 
+  return (
+    <group ref={rootRef} position={[0, 0, 0]}>
+      <group ref={modelRef}>
+        <primitive object={scene} />
+      </group>
+    </group>
+  );
+}
+
+/* ========================================================================= */
+/* 6. INSTANT HOLOGRAPHIC STAGE (RENDERS IMMEDIATELY WHILE AVATAR STREAMS)   */
+/* ========================================================================= */
+function HoloCommandStage({
+  activeDomain,
+  activeSectorIndex,
+  pulseToken,
+  onSelectDomain,
+}: Pick<
+  HoloCommandSceneProps,
+  'activeDomain' | 'activeSectorIndex' | 'pulseToken' | 'onSelectDomain'
+>) {
+  const leftRimRef = useRef<THREE.PointLight>(null);
+  const rightRimRef = useRef<THREE.PointLight>(null);
+  const targetAccentRef = useRef(new THREE.Color('#22D3EE'));
+  const targetSecondaryRef = useRef(new THREE.Color('#60A5FA'));
+  const domainCfg = HOLO_DOMAINS[activeDomain];
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    targetAccentRef.current.set(domainCfg.accent);
+    targetSecondaryRef.current.set(domainCfg.secondaryAccent);
     if (leftRimRef.current) {
-      leftRimRef.current.color.lerp(targetAccentColorRef.current, dt * 4);
+      leftRimRef.current.color.lerp(targetAccentRef.current, dt * 4);
     }
     if (rightRimRef.current) {
-      rightRimRef.current.color.lerp(targetSecondaryColorRef.current, dt * 4);
+      rightRimRef.current.color.lerp(targetSecondaryRef.current, dt * 4);
     }
   });
 
@@ -1345,7 +1377,7 @@ diffuseColor.a = clamp(0.89 + holoFresnel * 0.11 + scanSweep * 0.06, 0.88, 0.99)
         color={domainCfg.secondaryAccent}
       />
 
-      <Environment resolution={128} frames={1}>
+      <Environment resolution={64} frames={1}>
         <Lightformer
           form="rect"
           intensity={1.45}
@@ -1403,22 +1435,6 @@ diffuseColor.a = clamp(0.89 + holoFresnel * 0.11 + scanSweep * 0.06, 0.88, 0.99)
         activeDomain={activeDomain}
         onSelectDomain={onSelectDomain}
       />
-
-      {/* Om's Grounded Animated 3D Avatar */}
-      <group ref={rootRef} position={[0, 0, 0]}>
-        <group ref={modelRef}>
-          <primitive object={scene} />
-        </group>
-      </group>
-
-      <ContactShadows
-        position={[0, 0.001, 0]}
-        opacity={0.28}
-        scale={2.2}
-        blur={2.4}
-        far={2.0}
-        color="#04243D"
-      />
     </>
   );
 }
@@ -1465,7 +1481,7 @@ export default function HoloCommandScene(props: HoloCommandSceneProps) {
     <SceneErrorBoundary>
       <div className="relative h-full w-full select-none">
         <Canvas
-          dpr={[1, 2]}
+          dpr={[1, 1.5]}
           camera={{ position: [0, 1.08, 3.78], fov: 40, near: 0.1, far: 40 }}
           gl={{
             antialias: true,
@@ -1477,8 +1493,18 @@ export default function HoloCommandScene(props: HoloCommandSceneProps) {
             camera.lookAt(0, 0.96, 0);
           }}
         >
+          <HoloCommandStage
+            activeDomain={props.activeDomain}
+            activeSectorIndex={props.activeSectorIndex}
+            pulseToken={props.pulseToken}
+            onSelectDomain={props.onSelectDomain}
+          />
           <Suspense fallback={null}>
-            <HoloAvatarRig {...props} spinRef={spinRef} />
+            <HoloAvatarRig
+              activeDomain={props.activeDomain}
+              interactToken={props.interactToken}
+              spinRef={spinRef}
+            />
           </Suspense>
         </Canvas>
 

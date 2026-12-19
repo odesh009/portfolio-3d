@@ -32,5 +32,15 @@ export const metadata: Metadata = {
 };
 
 export default function Home() {
-  return <LandingExperience />;
+  return (
+    <>
+      <link
+        rel="preload"
+        href="/models/character/om-avatar-home.glb"
+        as="fetch"
+        crossOrigin="anonymous"
+      />
+      <LandingExperience />
+    </>
+  );
 }

@@ -77,6 +77,27 @@ export function HoloGithubMatrix({
   const [pinnedDay, setPinnedDay] = useState<ContributionDay | null>(null);
   const [sonar, setSonar] = useState<SonarState | null>(null);
   const rafRef = useRef<number | null>(null);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const userScrolledRef = useRef<boolean>(false);
+
+  // On narrow/mobile screens, start scrolled to the right so the latest month is immediately visible
+  useEffect(() => {
+    const scrollToLatest = () => {
+      const el = scrollContainerRef.current;
+      if (!el || userScrolledRef.current) return;
+      if (el.scrollWidth > el.clientWidth) {
+        el.scrollLeft = el.scrollWidth - el.clientWidth;
+      }
+    };
+
+    scrollToLatest();
+    const frameId = requestAnimationFrame(scrollToLatest);
+    window.addEventListener('resize', scrollToLatest);
+    return () => {
+      cancelAnimationFrame(frameId);
+      window.removeEventListener('resize', scrollToLatest);
+    };
+  }, []);
 
   const { maxCol, cellMap, monthTicks, bestStreakDates, activeDaysCount } = useMemo(() => {
     let maxC = 0;
@@ -251,7 +272,16 @@ export function HoloGithubMatrix({
       </div>
 
       {/* 53x7 Compact Holographic Contribution Squares Matrix */}
-      <div className="mt-3 overflow-x-auto pb-0.5 [scrollbar-width:thin]">
+      <div
+        ref={scrollContainerRef}
+        onTouchStart={() => {
+          userScrolledRef.current = true;
+        }}
+        onWheel={() => {
+          userScrolledRef.current = true;
+        }}
+        className="mt-3 overflow-x-auto pb-0.5 [scrollbar-width:thin]"
+      >
         <div className="min-w-[460px]">
           {/* Month axis */}
           <div className="relative h-3.5 mb-1">

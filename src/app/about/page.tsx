@@ -8,6 +8,7 @@ import { RecommendationsSection } from '@/components/dossier/RecommendationsSect
 import { ContactSection } from '@/components/dossier/ContactSection';
 
 export const metadata: Metadata = {
+  alternates: { canonical: '/about' },
   title: 'About | Om Deshmukh',
   description:
     'About Om Deshmukh: 11.5 years of enterprise architecture, Salesforce platforms, AWS cloud, agentic AI systems, writing, and modern farming.',
