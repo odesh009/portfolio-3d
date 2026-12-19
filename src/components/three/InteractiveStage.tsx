@@ -94,7 +94,7 @@ function StudioRig({
   target = [0, 0, 0],
   showFloorShadow = true,
   shadowY = -0.5,
-  accentLightColor = '#C97A46',
+  accentLightColor = '#22D3EE',
 }: StudioRigProps) {
   return (
     <>
@@ -198,7 +198,7 @@ export function InteractiveStage({
   target,
   showFloorShadow = true,
   shadowY = -0.5,
-  accentLightColor = '#C97A46',
+  accentLightColor = '#22D3EE',
 }: InteractiveStageProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const tier = useDeviceTier();

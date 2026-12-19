@@ -16,9 +16,13 @@ export function HeroSection({ hero }: HeroSectionProps) {
   return (
     <section
       id="hero"
-      className="hero-screen relative flex flex-col bg-[var(--ground)] pt-10 pb-14 md:pt-14 md:pb-16 min-[1440px]:pt-20 min-[1440px]:pb-24"
+      className="hero-screen relative flex flex-col bg-[var(--ground)] pt-10 pb-14 md:pt-14 md:pb-16 min-[1440px]:pt-20 min-[1440px]:pb-24 overflow-hidden"
     >
-      <div className="hero-screen-body dossier-container flex w-full flex-1 flex-col">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 holo-grid-bg opacity-30"
+      />
+      <div className="hero-screen-body dossier-container relative z-[1] flex w-full flex-1 flex-col">
         <div className="grid grid-cols-1 gap-8 items-center lg:flex-1 lg:grid-cols-12 lg:gap-6">
           {/* Left 7 columns: copy */}
           <div className="lg:col-span-7">
@@ -29,7 +33,7 @@ export function HeroSection({ hero }: HeroSectionProps) {
             <h1 className="dossier-display mt-4 sm:mt-5 text-[42px] sm:text-[54px] lg:text-[60px] min-[1440px]:text-[72px] leading-[1.02] font-semibold text-[var(--ink)]">
               {headlineLead}
               {hasAccentPhrase && (
-                <em className="font-serif italic font-normal tracking-normal text-[var(--copper)] sm:whitespace-nowrap">
+                <em className="not-italic font-semibold tracking-[-0.02em] text-cyan-300 holo-glow-text sm:whitespace-nowrap">
                   {headlinePhrase}
                 </em>
               )}

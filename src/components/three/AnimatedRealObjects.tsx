@@ -159,7 +159,7 @@ export function AnimatedDrone({
             </mesh>
             <mesh rotation={[0, Math.PI / 2, 0]}>
               <boxGeometry args={[0.19, 0.005, 0.016]} />
-              <meshStandardMaterial color="#C97A46" roughness={0.35} metalness={0.5} />
+              <meshStandardMaterial color="#22D3EE" roughness={0.35} metalness={0.5} />
             </mesh>
             <mesh>
               <cylinderGeometry args={[0.096, 0.096, 0.003, 20]} />
@@ -322,7 +322,7 @@ export function AnimatedWeatherMast({
             </mesh>
             <mesh position={[0.18, 0.015, 0]}>
               <sphereGeometry args={[0.026, 12, 12]} />
-              <meshStandardMaterial color="#C97A46" roughness={0.28} metalness={0.75} />
+              <meshStandardMaterial color="#22D3EE" roughness={0.28} metalness={0.75} />
             </mesh>
           </group>
         ))}
@@ -341,7 +341,7 @@ export function AnimatedWeatherMast({
           >
             <ringGeometry args={[0.24, 0.258, 40]} />
             <meshBasicMaterial
-              color="#C97A46"
+              color="#22D3EE"
               transparent
               opacity={0.35}
               side={THREE.DoubleSide}

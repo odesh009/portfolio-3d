@@ -28,7 +28,7 @@ function HobbyMark({
           stroke="#71767E"
           strokeWidth="1.25"
         />
-        <path d="M11 4V19.5M13 4V19.5" stroke="#C97A46" strokeWidth="1.25" />
+        <path d="M11 4V19.5M13 4V19.5" stroke="#22D3EE" strokeWidth="1.25" />
         <line x1="6.5" y1="8.5" x2="9" y2="8.5" stroke="#ECEDEF" strokeWidth="1.25" />
         <line x1="15" y1="8.5" x2="17.5" y2="8.5" stroke="#ECEDEF" strokeWidth="1.25" />
       </svg>
@@ -39,7 +39,7 @@ function HobbyMark({
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <rect x="3" y="7" width="18" height="13" stroke="#71767E" strokeWidth="1.25" />
         <path d="M8 7L9.5 4.5H14.5L16 7" stroke="#71767E" strokeWidth="1.25" />
-        <circle cx="12" cy="13.5" r="3.5" stroke="#C97A46" strokeWidth="1.25" />
+        <circle cx="12" cy="13.5" r="3.5" stroke="#22D3EE" strokeWidth="1.25" />
         <circle cx="17.5" cy="10" r="0.8" fill="#43D98B" />
       </svg>
     );
@@ -50,7 +50,7 @@ function HobbyMark({
         <path d="M12 20V10" stroke="#71767E" strokeWidth="1.25" />
         <path d="M12 13C12 9 15.5 6 19 6C19 10 16 13 12 13Z" stroke="#43D98B" strokeWidth="1.25" />
         <path d="M12 15C12 11.5 8.5 9 5 9C5 12.5 8 15 12 15Z" stroke="#71767E" strokeWidth="1.25" />
-        <line x1="7" y1="20" x2="17" y2="20" stroke="#C97A46" strokeWidth="1.25" />
+        <line x1="7" y1="20" x2="17" y2="20" stroke="#22D3EE" strokeWidth="1.25" />
       </svg>
     );
   }
@@ -59,7 +59,7 @@ function HobbyMark({
       <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <rect x="3" y="8" width="18" height="9" rx="4" stroke="#71767E" strokeWidth="1.25" />
         <path d="M8 10.5V14.5M6 12.5H10" stroke="#ECEDEF" strokeWidth="1.25" />
-        <circle cx="15.5" cy="11.5" r="1" fill="#C97A46" />
+        <circle cx="15.5" cy="11.5" r="1" fill="#22D3EE" />
         <circle cx="17.5" cy="13.5" r="1" fill="#43D98B" />
       </svg>
     );
@@ -67,7 +67,7 @@ function HobbyMark({
   return (
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d="M3 19L9.5 7L14 14.5L16.5 11L21 19H3Z" stroke="#71767E" strokeWidth="1.25" />
-      <path d="M7.5 10.7L9.5 11.8L11.3 10.3" stroke="#C97A46" strokeWidth="1.25" />
+      <path d="M7.5 10.7L9.5 11.8L11.3 10.3" stroke="#22D3EE" strokeWidth="1.25" />
     </svg>
   );
 }

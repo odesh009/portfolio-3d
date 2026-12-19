@@ -13,9 +13,9 @@
     "eyebrow": "SOLUTION ARCHITECT / AGENTIC AI / SALESFORCE / CLOUD",
     "headline": "I make AI useful inside real companies.",
     "deck": "Eleven and a half years of enterprise architecture: Salesforce platforms, cloud migrations, integrations with consequences. Now I build agent systems that survive contact with production, and point the same machinery at soil.",
-    "primary": { "label": "See the work", "href": "/projects" },
-    "secondary": { "label": "The journey", "href": "/journey" },
-    "figure": { "label": "FIG. 01 — the desk, 2026", "spec": "2 × 27\" · mech keyboard · 1 monitor arm · 1 plant" },
+    "primary": { "label": "Inspect systems", "href": "/projects" },
+    "secondary": { "label": "Direct comms", "href": "/contact" },
+    "figure": { "label": "SYS.CORE // CODE · CLOUD · AGENTIC AI", "spec": "Salesforce · AWS · LangGraph · MCP · Hindsight" },
     "numbers": [
       { "value": "11.5", "unit": "years", "label": "shipping in production" },
       { "value": "17", "unit": "certs", "label": "certifications held" },
@@ -26,7 +26,7 @@
   "now": {
     "title": "Now",
     "kicker": "UPDATED DECEMBER 2026",
-    "portraitCutout": "/images/portrait/om-2026-cut.webp",
+    "portraitCutout": "/images/portrait/om-holo-2026.jpg",
     "portraitCaption": "PUNE, 2026",
     "body": "Associate Specialist at Synechron, leading CRM modernisation architecture for a financial-services client. Outside office hours: an agent stack of my own, two MCP servers, a live word game, and a greenhouse tray on the bench.",
     "status": [
@@ -39,7 +39,7 @@
   "arc": {
     "title": "The arc",
     "kicker": "SEVEN TURNS, NO SHORTCUTS",
-    "note": "The detailed version lives on its own page, in 3D.",
+    "note": "Eleven and a half years from bare metal to autonomous agents.",
     "stages": [
       { "label": "School", "detail": "first computers" },
       { "label": "College", "detail": "engineering" },
@@ -49,7 +49,7 @@
       { "label": "Agents", "detail": "agentic AI" },
       { "label": "Modern farming", "detail": "the next one" }
     ],
-    "cta": { "label": "Walk the journey in 3D", "href": "/journey" }
+    "cta": { "label": "Inspect 12 systems", "href": "/projects" }
   },
   "numbers": [
     { "value": "500+", "label": "engineering hours returned through reusable assets", "source": "Accenture, survey asset" },

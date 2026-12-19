@@ -21,7 +21,7 @@ const MONOGRAPHS: MonographSpec[] = [
     id: 'agents',
     x: -0.78,
     coverColor: '#1E222B',
-    accentColor: '#C97A46',
+    accentColor: '#22D3EE',
     label: 'VOL. 01 · AGENT MEMORY',
   },
   {
@@ -222,7 +222,7 @@ function CursorTrackingLamp({
           </mesh>
           <mesh position={[0, -0.048, 0]} rotation={[0.25, 0, -0.35]}>
             <boxGeometry args={[0.268, 0.016, 0.168]} />
-            <meshStandardMaterial color="#C97A46" roughness={0.3} metalness={0.78} />
+            <meshStandardMaterial color="#22D3EE" roughness={0.3} metalness={0.78} />
           </mesh>
           <mesh position={[0, -0.052, 0]}>
             <sphereGeometry args={[0.032, 12, 12]} />
@@ -270,7 +270,7 @@ function EditorialDeskStage({
       {/* Copper ruler / pen tray along front edge */}
       <mesh position={[0.05, 0.054, 0.56]}>
         <boxGeometry args={[1.4, 0.012, 0.036]} />
-        <meshStandardMaterial color="#C97A46" roughness={0.3} metalness={0.78} />
+        <meshStandardMaterial color="#22D3EE" roughness={0.3} metalness={0.78} />
       </mesh>
 
       <CursorTrackingLamp activeX={activeSpec.x} />

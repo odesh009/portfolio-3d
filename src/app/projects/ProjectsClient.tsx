@@ -1,24 +1,10 @@
 'use client';
 
-import { useCallback, useRef, useState, useSyncExternalStore } from 'react';
-import dynamic from 'next/dynamic';
+import { useCallback, useRef, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import type { WorldProject } from '@/lib/worldContent';
 import type { GitHubContributionData } from '@/lib/githubContributions';
-import type { ProjectSceneMode } from '@/components/projects/ProjectsHero3D';
-
-const ProjectsHero3D = dynamic(
-  () => import('@/components/projects/ProjectsHero3D'),
-  { ssr: false }
-);
-
-function categoryToSceneMode(category: string): ProjectSceneMode {
-  const cat = category.toLowerCase();
-  if (cat === 'agritech') return 'agritech';
-  if (cat === 'cloud') return 'cloud';
-  if (cat === 'enterprise') return 'enterprise';
-  return 'ai';
-}
+import { HoloGithubMatrix } from '@/components/projects/HoloGithubMatrix';
 
 const FILTER_CHANGE_EVENT = 'projects:filterchange';
 
@@ -517,13 +503,6 @@ export default function ProjectsClient({
     getServerFilterSnapshot
   );
   const chipRefs = useRef<Array<HTMLButtonElement | null>>([]);
-  const [hoveredProject, setHoveredProject] = useState<WorldProject | null>(null);
-
-  const activeSceneMode: ProjectSceneMode = hoveredProject
-    ? categoryToSceneMode(hoveredProject.category)
-    : ((['all', 'ai', 'enterprise', 'cloud', 'agritech'].includes(activeFilter)
-        ? activeFilter
-        : 'all') as ProjectSceneMode);
 
   const selectFilter = useCallback((key: FilterKey) => {
     const nextUrl = key === 'all' ? '/projects' : `/projects?f=${key}`;
@@ -562,30 +541,44 @@ export default function ProjectsClient({
   const compactProjects = filteredProjects.filter((p) => !p.featured);
 
   return (
-    <div className="min-h-screen bg-[var(--ground)] text-[var(--ink)] pt-6 sm:pt-8 pb-16">
-      <div className="dossier-container">
-        {/* Header band with interactive 3D GitHub commit skyline */}
-        <header className="pb-7 border-b border-[var(--line)] grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
-          <div className="lg:col-span-7 max-w-[66ch]">
-            <p className="dossier-mono-label text-[var(--copper)]">WORK / 2026</p>
-            <h1 className="dossier-display mt-3 text-[clamp(2.1rem,3.8vw,3.35rem)] leading-[1.06] font-semibold text-[var(--ink)]">
-              Twelve systems. Four of them mine.
+    <div className="relative min-h-screen bg-[var(--ground)] text-[var(--ink)] pt-6 sm:pt-10 pb-16 overflow-hidden">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 z-0 holo-grid-bg opacity-25"
+      />
+      <div className="dossier-container relative z-10">
+        {/* Holographic Command Header + Compact Side-by-Side GitHub Matrix */}
+        <header className="pb-7 border-b border-[var(--line)] grid grid-cols-1 lg:grid-cols-12 items-center gap-6 lg:gap-8">
+          <div className="lg:col-span-5">
+            <p className="dossier-mono-label text-[var(--cyan)]">
+              SEC-02 // SYSTEMS · 2026
+            </p>
+            <h1 className="dossier-display mt-2.5 text-[clamp(1.95rem,3vw,2.85rem)] leading-[1.06] font-semibold text-[var(--ink)]">
+              Twelve systems.{' '}
+              <span className="text-cyan-300 holo-glow-text">Four of them mine.</span>
             </h1>
-            <p className="mt-4 text-[16.5px] leading-[1.6] text-[var(--ink-70)] max-w-[58ch]">
-              Enterprise architecture, agent tooling and AgriTech prototypes — live,
-              shipped, or both. Explore my live 3D GitHub commit skyline or filter
-              any system below.
+            <p className="mt-3 text-[15px] leading-[1.6] text-[var(--ink-70)] max-w-[46ch]">
+              Enterprise cloud architecture, autonomous agent tooling, and AgriTech
+              prototypes — live, shipped, or both.
             </p>
-            <p className="mt-5 dossier-mono-label tabular-nums text-[var(--ink-50)]">
-              {projects.length} projects · {liveCount} live · {repoCount} repos
-            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] tabular-nums">
+              <span className="border border-cyan-400/20 bg-cyan-400/[0.06] px-2.5 py-1 text-cyan-200">
+                {projects.length} Systems
+              </span>
+              <span className="border border-cyan-400/20 bg-cyan-400/[0.06] px-2.5 py-1 text-[#34D399]">
+                {liveCount} Live
+              </span>
+              <span className="border border-cyan-400/20 bg-cyan-400/[0.06] px-2.5 py-1 text-[var(--ink-70)]">
+                {repoCount} Repos
+              </span>
+            </div>
           </div>
 
-          <div className="lg:col-span-5">
-            <ProjectsHero3D
-              mode={activeSceneMode}
-              hoveredTitle={hoveredProject?.title ?? null}
+          <div className="lg:col-span-7 min-w-0">
+            <HoloGithubMatrix
               githubStats={githubStats}
+              liveCount={liveCount}
+              totalProjects={projects.length}
             />
           </div>
         </header>
@@ -640,8 +633,6 @@ export default function ProjectsClient({
                 {featuredProjects.map((project) => (
                   <article
                     key={project.title}
-                    onMouseEnter={() => setHoveredProject(project)}
-                    onMouseLeave={() => setHoveredProject(null)}
                     className="group md:col-span-6 transition-transform duration-200 hover:-translate-y-[2px] flex flex-col justify-between"
                   >
                     <div>
@@ -694,8 +685,6 @@ export default function ProjectsClient({
                 {compactProjects.map((project) => (
                   <article
                     key={project.title}
-                    onMouseEnter={() => setHoveredProject(project)}
-                    onMouseLeave={() => setHoveredProject(null)}
                     className="group md:col-span-6 lg:col-span-3 transition-transform duration-200 hover:-translate-y-[2px] flex flex-col justify-between"
                   >
                     <div>
@@ -745,16 +734,16 @@ export default function ProjectsClient({
           </div>
         )}
 
-        {/* End strip linking to /journey */}
+        {/* End strip linking to /contact */}
         <div className="mt-16 pt-8 border-t border-[var(--line)] flex items-center justify-between gap-4">
           <span className="dossier-mono-label text-[var(--ink-50)]">
-            CHRONOLOGY / SEVEN TURNS
+            DIRECT UPLINK // CODE · CLOUD · AI
           </span>
           <Link
-            href="/journey"
+            href="/contact"
             className="group inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.16em] text-[var(--ink)] hover:text-[var(--copper)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
           >
-            <span>Where this came from</span>
+            <span>Open direct comms</span>
             <span
               aria-hidden="true"
               className="inline-block transition-transform duration-200 group-hover:translate-x-1"

@@ -1,22 +1,16 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { Search, X } from 'lucide-react';
+import { RefreshCw, Search, X } from 'lucide-react';
 import type { BlogPostMetadata } from '@/lib/markdown';
-import type { WritingTopic } from '@/components/Blog/WritingHero3D';
 import {
   BlogTileWatermark,
   WritingPageBackdrop,
   motifForIndex,
 } from '@/components/Blog/WritingWatermark';
 
-const WritingHero3D = dynamic(
-  () => import('@/components/Blog/WritingHero3D'),
-  { ssr: false }
-);
-
+type WritingTopic = 'agents' | 'tooling' | 'agritech';
 type FilterKey = 'all' | WritingTopic | 'cloud';
 
 const FILTER_OPTIONS: ReadonlyArray<{
@@ -24,11 +18,11 @@ const FILTER_OPTIONS: ReadonlyArray<{
   label: string;
   dotClass: string;
 }> = [
-  { key: 'all', label: 'All', dotClass: 'bg-[var(--copper)]' },
-  { key: 'agents', label: 'AI & Agents', dotClass: 'bg-[#C97A46]' },
-  { key: 'tooling', label: 'MCP & Tooling', dotClass: 'bg-[#6B8CFF]' },
-  { key: 'agritech', label: 'AgriTech', dotClass: 'bg-[#4ADE80]' },
-  { key: 'cloud', label: 'Cloud', dotClass: 'bg-[#F59E0B]' },
+  { key: 'all', label: 'All', dotClass: 'bg-[var(--cyan)]' },
+  { key: 'agents', label: 'AI & Agents', dotClass: 'bg-[#22D3EE]' },
+  { key: 'tooling', label: 'MCP & Tooling', dotClass: 'bg-[#60A5FA]' },
+  { key: 'agritech', label: 'AgriTech', dotClass: 'bg-[#34D399]' },
+  { key: 'cloud', label: 'Cloud', dotClass: 'bg-[#818CF8]' },
 ];
 
 function postToTopic(post: BlogPostMetadata | null): WritingTopic {
@@ -78,9 +72,9 @@ interface BlogClientProps {
 }
 
 export default function BlogClient({ blogPosts }: BlogClientProps) {
-  const [hoveredPost, setHoveredPost] = useState<BlogPostMetadata | null>(null);
   const [activeFilter, setActiveFilter] = useState<FilterKey>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [spotlightIndex, setSpotlightIndex] = useState(0);
 
   const sortedPosts = useMemo(
     () =>
@@ -109,6 +103,35 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
     [sortedPosts]
   );
 
+  const totalWords = useMemo(
+    () => sortedPosts.reduce((sum, p) => sum + (p.wordCount ?? (p.readMinutes ?? 5) * 220), 0),
+    [sortedPosts]
+  );
+
+  const avgMinutes = useMemo(
+    () => (sortedPosts.length > 0 ? Math.max(1, Math.round(totalMinutes / sortedPosts.length)) : 0),
+    [sortedPosts.length, totalMinutes]
+  );
+
+  const conceptTags = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const post of sortedPosts) {
+      for (const rawTag of post.tags) {
+        const tag = rawTag.trim();
+        if (!tag) continue;
+        counts.set(tag, (counts.get(tag) ?? 0) + 1);
+      }
+    }
+    return Array.from(counts.entries())
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 8)
+      .map(([tag, count]) => ({ tag, count }));
+  }, [sortedPosts]);
+
+  const safeSpotlightIndex =
+    numberedPosts.length > 0 ? spotlightIndex % numberedPosts.length : 0;
+  const spotlightItem = numberedPosts[safeSpotlightIndex] ?? null;
+
   const query = searchQuery.trim().toLowerCase();
   const isDefaultView = activeFilter === 'all' && query === '';
 
@@ -126,28 +149,23 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
   const latestItem = isDefaultView ? numberedPosts[0] ?? null : null;
   const gridItems = isDefaultView ? numberedPosts.slice(1) : visibleItems;
 
-  const activeTopic: WritingTopic = hoveredPost
-    ? postToTopic(hoveredPost)
-    : activeFilter === 'agritech' || activeFilter === 'tooling'
-      ? activeFilter
-      : 'agents';
-
   return (
     <div className="relative min-h-screen bg-[var(--ground)] text-[var(--ink)] pt-6 sm:pt-10 pb-20">
       <WritingPageBackdrop />
       <div className="dossier-container relative z-10">
-        {/* Serene Masthead + Interactive 3D Writing Bench */}
+        {/* Holographic Command Masthead + Transmissions Telemetry HUD */}
         <header className="pb-8 border-b border-[var(--line)] grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           <div className="lg:col-span-7 max-w-[60ch]">
-            <p className="dossier-mono-label text-[var(--copper)]">
-              WRITING / 2026
+            <p className="dossier-mono-label text-[var(--cyan)]">
+              SEC-03 // TRANSMISSIONS · 2026
             </p>
             <h1 className="dossier-display mt-3 text-[clamp(2.2rem,3.8vw,3.4rem)] leading-[1.06] font-semibold text-[var(--ink)]">
-              Notes from the work.
+              Notes from{' '}
+              <span className="text-cyan-300 holo-glow-text">the work.</span>
             </h1>
             <p className="mt-4 text-[16.5px] leading-[1.68] text-[var(--ink-70)] max-w-[54ch]">
-              Long-form essays on agent memory, funding gates, MCP tooling, cloud
-              architecture and AgriTech. Hover any essay to shift the 3D bench.
+              Long-form engineering essays on agent stacks, graph memory, funding
+              gates, MCP tooling, cloud architecture, and AgriTech.
             </p>
             <p className="mt-5 dossier-mono-label tabular-nums text-[var(--ink-50)]">
               {sortedPosts.length} essays · {totalMinutes} min reading · 2024–2026
@@ -155,10 +173,158 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
           </div>
 
           <div className="lg:col-span-5">
-            <WritingHero3D
-              topic={activeTopic}
-              activeTitle={hoveredPost?.title ?? null}
-            />
+            <div className="relative holo-panel p-5">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-px -left-px h-2.5 w-2.5 border-t-2 border-l-2 border-cyan-400"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-px -right-px h-2.5 w-2.5 border-t-2 border-r-2 border-cyan-400"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-px -left-px h-2.5 w-2.5 border-b-2 border-l-2 border-cyan-400"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-px -right-px h-2.5 w-2.5 border-b-2 border-r-2 border-cyan-400"
+              />
+
+              {/* Header */}
+              <div className="flex items-center justify-between gap-2 font-mono text-[9.5px] uppercase tracking-[0.18em]">
+                <span className="inline-flex items-center gap-2 text-cyan-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34D399]" />
+                  SIGNAL DISPATCH // BRIEFING
+                </span>
+                {numberedPosts.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setSpotlightIndex((prev) => (prev + 1) % numberedPosts.length)
+                    }
+                    className="inline-flex items-center gap-1.5 rounded border border-cyan-400/25 bg-cyan-400/5 px-2 py-0.5 text-[9px] text-cyan-300 transition-colors hover:border-cyan-400/60 hover:bg-cyan-400/15 cursor-pointer"
+                    title="Cycle spotlighted essay"
+                  >
+                    <RefreshCw className="h-2.5 w-2.5" aria-hidden="true" />
+                    <span>Cycle</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Active Spotlight Transmission */}
+              {spotlightItem && (
+                <div className="mt-3.5 border-t border-cyan-400/15 pt-3.5">
+                  <div className="flex items-center justify-between gap-2 font-mono text-[9.5px] uppercase tracking-[0.14em] text-[var(--ink-50)] tabular-nums">
+                    <span className="text-cyan-300">
+                      LOG #{spotlightItem.number}
+                      {spotlightItem.isLatest ? ' · LATEST' : ''}
+                    </span>
+                    <span>
+                      {spotlightItem.post.readTime}
+                      {spotlightItem.post.sections?.length
+                        ? ` · ${spotlightItem.post.sections.length} SEC`
+                        : ''}
+                    </span>
+                  </div>
+                  <Link
+                    href={`/blog/${spotlightItem.post.slug}`}
+                    className="group mt-2 block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                  >
+                    <p className="text-[14.5px] leading-[1.35] font-medium text-[var(--ink)] transition-colors group-hover:text-cyan-300 line-clamp-2">
+                      {spotlightItem.post.title}
+                    </p>
+                    <p className="mt-1.5 text-[12px] leading-[1.55] text-[var(--ink-70)] line-clamp-2">
+                      {spotlightItem.post.excerpt}
+                    </p>
+                    <span className="mt-2.5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-cyan-300">
+                      <span>Open transmission</span>
+                      <span
+                        aria-hidden="true"
+                        className="inline-block transition-transform duration-200 group-hover:translate-x-1"
+                      >
+                        →
+                      </span>
+                    </span>
+                  </Link>
+                </div>
+              )}
+
+              {/* Reading Telemetry Strip */}
+              <div className="mt-4 grid grid-cols-3 gap-2 border-t border-cyan-400/15 pt-3">
+                <div className="rounded border border-cyan-400/15 bg-slate-950/60 px-2.5 py-1.5">
+                  <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-[var(--ink-50)]">
+                    Words
+                  </p>
+                  <p className="mt-0.5 font-mono text-[13px] font-semibold text-cyan-300 tabular-nums">
+                    {(totalWords / 1000).toFixed(1)}k
+                  </p>
+                </div>
+                <div className="rounded border border-cyan-400/15 bg-slate-950/60 px-2.5 py-1.5">
+                  <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-[var(--ink-50)]">
+                    Total Read
+                  </p>
+                  <p className="mt-0.5 font-mono text-[13px] font-semibold text-sky-300 tabular-nums">
+                    {totalMinutes}m
+                  </p>
+                </div>
+                <div className="rounded border border-cyan-400/15 bg-slate-950/60 px-2.5 py-1.5">
+                  <p className="font-mono text-[8.5px] uppercase tracking-[0.16em] text-[var(--ink-50)]">
+                    Avg Read
+                  </p>
+                  <p className="mt-0.5 font-mono text-[13px] font-semibold text-emerald-300 tabular-nums">
+                    {avgMinutes}m
+                  </p>
+                </div>
+              </div>
+
+              {/* Concept Radar (Cross-cutting Tags) */}
+              {conceptTags.length > 0 && (
+                <div className="mt-3.5 border-t border-cyan-400/15 pt-3">
+                  <div className="flex items-center justify-between gap-2 font-mono text-[9px] uppercase tracking-[0.16em] text-[var(--ink-50)]">
+                    <span>CONCEPT RADAR</span>
+                    {searchQuery && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchQuery('')}
+                        className="text-cyan-300 hover:underline cursor-pointer"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {conceptTags.map(({ tag, count }) => {
+                      const isActiveTag =
+                        searchQuery.trim().toLowerCase() === tag.toLowerCase();
+                      return (
+                        <button
+                          key={tag}
+                          type="button"
+                          aria-pressed={isActiveTag}
+                          onClick={() => {
+                            setActiveFilter('all');
+                            setSearchQuery((prev) =>
+                              prev.trim().toLowerCase() === tag.toLowerCase() ? '' : tag
+                            );
+                          }}
+                          className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 font-mono text-[9.5px] tracking-[0.06em] transition-colors cursor-pointer ${
+                            isActiveTag
+                              ? 'border-cyan-300 bg-cyan-400/20 text-cyan-200 shadow-[0_0_10px_rgba(34,211,238,0.28)]'
+                              : 'border-cyan-400/20 bg-slate-950/55 text-[var(--ink-70)] hover:border-cyan-400/50 hover:text-cyan-200'
+                          }`}
+                        >
+                          <span>{tag}</span>
+                          <span className="text-[8.5px] text-[var(--ink-50)] tabular-nums">
+                            {count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
@@ -227,8 +393,6 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
           {latestItem && (
             <Link
               href={`/blog/${latestItem.post.slug}`}
-              onMouseEnter={() => setHoveredPost(latestItem.post)}
-              onMouseLeave={() => setHoveredPost(null)}
               className="group relative overflow-hidden block rounded-[var(--radius-card)] border border-[var(--copper)]/40 bg-[var(--surface)]/55 p-6 sm:p-8 lg:p-9 transition-all duration-200 hover:border-[var(--copper)] hover:bg-[var(--surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
             >
               <BlogTileWatermark motif="pen" large />
@@ -303,8 +467,6 @@ export default function BlogClient({ blogPosts }: BlogClientProps) {
                   <Link
                     key={post.slug}
                     href={`/blog/${post.slug}`}
-                    onMouseEnter={() => setHoveredPost(post)}
-                    onMouseLeave={() => setHoveredPost(null)}
                     className={`group relative overflow-hidden flex flex-col justify-between gap-6 rounded-[var(--radius-card)] border bg-[var(--surface)]/35 p-6 sm:p-7 transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--surface)]/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)] ${
                       isLatest
                         ? 'border-[var(--copper)]/45 hover:border-[var(--copper)]'

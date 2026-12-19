@@ -40,10 +40,10 @@ export function ContactClient({
       meta: link.href.replace(/^https?:\/\//, ''),
     })),
     {
-      label: 'Dossier',
+      label: 'About',
       href: '/about',
       external: false,
-      meta: 'Full profile, credentials & desk',
+      meta: 'Full profile, credentials & architecture record',
     },
     {
       label: 'Writing',
@@ -131,7 +131,7 @@ export function ContactClient({
                     href={whatsappHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2 border border-[var(--green)]/55 bg-[var(--green)]/12 text-[#8EF0BA] hover:bg-[var(--green)] hover:text-[#0B0C0E] font-mono text-[11px] uppercase tracking-[0.16em] font-semibold transition-colors"
+                    className="inline-flex items-center gap-2 px-4 py-2 border border-[var(--green)]/55 bg-[var(--green)]/12 text-[#8EF0BA] hover:bg-[var(--green)] hover:text-[#030712] font-mono text-[11px] uppercase tracking-[0.16em] font-semibold transition-colors"
                   >
                     <MessageCircle className="w-3.5 h-3.5" />
                     <span>WhatsApp</span>
@@ -198,41 +198,31 @@ export function ContactClient({
 
           {/* Right 5 columns: Dossier Cutout Portrait & Availability Card (Clean 2D editorial balance) */}
           <div className="lg:col-span-5 lg:sticky lg:top-24">
-            <figure className="relative overflow-hidden border border-[var(--line)] bg-[#0E1015]">
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -top-12 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full blur-[90px] opacity-20"
-                style={{
-                  background:
-                    'radial-gradient(circle, var(--copper) 0%, transparent 70%)',
-                }}
-              />
-              <div className="relative aspect-[4/4.3] w-full overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element -- static export uses plain <img> for transparent cutout */}
-                <img
-                  src={
-                    cutoutError
-                      ? '/images/portrait/om-2026-cut.png'
-                      : '/images/portrait/om-2026-cut.webp'
-                  }
-                  alt="Om Deshmukh, solution architect"
-                  width={1024}
-                  height={1024}
-                  loading="eager"
-                  onError={() => setCutoutError(true)}
-                  className="relative z-[1] h-full w-full object-cover object-[35%_10%]"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-x-0 bottom-0 z-[2] h-24"
-                  style={{
-                    background:
-                      'linear-gradient(0deg, #0E1015 0%, transparent 100%)',
-                  }}
-                />
+            <figure className="relative overflow-hidden border border-[var(--line)] bg-[var(--surface)]">
+              <div className="relative flex aspect-square w-full items-center justify-center overflow-hidden bg-black p-5">
+                <div className="relative aspect-square h-full max-w-full">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={
+                      cutoutError
+                        ? '/images/portrait/om-2026-cut.webp'
+                        : '/images/portrait/om-holo-2026.jpg'
+                    }
+                    alt="Om Deshmukh, solution architect"
+                    width={2000}
+                    height={2000}
+                    loading="eager"
+                    onError={() => setCutoutError(true)}
+                    className="h-full w-full object-contain object-center"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute bottom-0 right-0 h-[12%] w-[12%] bg-black"
+                  />
+                </div>
               </div>
 
-              <figcaption className="relative z-[3] border-t border-[var(--line)] bg-[#0E1015] p-5 space-y-2.5">
+              <figcaption className="relative z-[3] border-t border-[var(--line)] bg-[var(--surface)] p-5 space-y-2.5">
                 <div className="flex items-center gap-2.5 dossier-mono-label text-[var(--ink)]">
                   <span
                     aria-hidden="true"

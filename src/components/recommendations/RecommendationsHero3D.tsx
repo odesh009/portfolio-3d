@@ -58,7 +58,7 @@ function AcousticEchoConsole({ activeIndex }: { activeIndex: number }) {
       </mesh>
       <mesh position={[0, 0.012, 0]}>
         <boxGeometry args={[2.64, 0.016, 1.19]} />
-        <meshStandardMaterial color="#C97A46" roughness={0.32} metalness={0.75} />
+        <meshStandardMaterial color="#22D3EE" roughness={0.32} metalness={0.75} />
       </mesh>
 
       {/* Left & Right grounded studio monitor speakers */}
@@ -79,7 +79,7 @@ function AcousticEchoConsole({ activeIndex }: { activeIndex: number }) {
             rotation={[Math.PI / 2, 0, 0]}
           >
             <cylinderGeometry args={[0.13, 0.07, 0.03, 24]} />
-            <meshStandardMaterial color="#C97A46" roughness={0.38} metalness={0.65} />
+            <meshStandardMaterial color="#22D3EE" roughness={0.38} metalness={0.65} />
           </mesh>
           {/* Tweeter dome facing front (+Z) */}
           <mesh position={[0, 0.5, 0.194]} rotation={[Math.PI / 2, 0, 0]}>
@@ -110,7 +110,7 @@ function AcousticEchoConsole({ activeIndex }: { activeIndex: number }) {
               <mesh>
                 <boxGeometry args={[0.075, 0.045, 0.11]} />
                 <meshStandardMaterial
-                  color={isSelected ? '#C97A46' : '#303642'}
+                  color={isSelected ? '#22D3EE' : '#303642'}
                   roughness={0.32}
                   metalness={0.7}
                 />
@@ -126,7 +126,7 @@ function AcousticEchoConsole({ activeIndex }: { activeIndex: number }) {
             >
               <boxGeometry args={[0.07, 0.12, 0.06]} />
               <meshBasicMaterial
-                color={isSelected ? '#43D98B' : '#C97A46'}
+                color={isSelected ? '#43D98B' : '#22D3EE'}
                 toneMapped={false}
               />
             </mesh>
@@ -152,14 +152,14 @@ export default function RecommendationsHero3D({
         target={[0, 0.04, 0]}
         shadowY={-0.42}
         glowColor="rgba(201, 122, 70, 0.15)"
-        accentLightColor="#C97A46"
+        accentLightColor="#22D3EE"
         hint="Drag to orbit console"
         ariaLabel="Interactive grounded 3D studio acoustic mixing console mapped to colleague recommendations"
       >
         <AcousticEchoConsole activeIndex={activeIndex} />
       </InteractiveStage>
 
-      <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-1 bg-[#0B0C0E]/85 backdrop-blur-sm border border-[var(--line)] font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--ink-70)] max-w-[90%] truncate">
+      <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-1 bg-[#030712]/85 backdrop-blur-sm border border-[var(--line)] font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--ink-70)] max-w-[90%] truncate">
         <span className="text-[var(--copper)] mr-1.5">●</span>
         {activeAuthor
           ? `CH 0${(activeIndex % CHANNEL_COUNT) + 1} · ${activeAuthor}`

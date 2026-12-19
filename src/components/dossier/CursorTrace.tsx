@@ -24,9 +24,9 @@ interface TrailOptions {
 
 type StopTrail = () => void;
 
-// One theme colour; the rotation lookup below stays in place harmlessly.
-const TRAIL_COLORS = ['#C97A46'] as const;
-const PATH_LIFE_MS = 480;
+// Holographic cyan & sapphire gradient stops along the streak ribbon.
+const TRAIL_COLORS = ['#22D3EE', '#38BDF8', '#60A5FA'] as const;
+const PATH_LIFE_MS = 520;
 const MAX_DPR = 2;
 
 /**
@@ -38,6 +38,13 @@ export function CursorTrace() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   useEffect(() => {
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -84,6 +91,8 @@ export function CursorTrace() {
 
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
+        ctx.shadowColor = 'rgba(34, 211, 238, 0.55)';
+        ctx.shadowBlur = 10;
 
         for (let i = 0; i < segments; i += 1) {
           const sample = path[i];
@@ -97,11 +106,11 @@ export function CursorTrace() {
           const start = i === 0 ? sample : midpoint(path[i - 1], sample);
           const end = i === segments - 1 ? next : midpoint(sample, next);
           const k = (i + 1) / segments;
-          const color = TRAIL_COLORS[Math.floor(i / 3) % TRAIL_COLORS.length];
+          const color = TRAIL_COLORS[Math.min(TRAIL_COLORS.length - 1, Math.floor((1 - k) * TRAIL_COLORS.length))];
 
-          ctx.globalAlpha = alpha > 1 ? 1 : alpha;
+          ctx.globalAlpha = Math.min(1, alpha * 0.92);
           ctx.strokeStyle = color;
-          ctx.lineWidth = 10 * size * k + 1;
+          ctx.lineWidth = 10 * size * k + 1.25;
           ctx.beginPath();
           ctx.moveTo(start.x, start.y);
           ctx.quadraticCurveTo(sample.x, sample.y, end.x, end.y);
@@ -109,6 +118,7 @@ export function CursorTrace() {
           drew = true;
         }
 
+        ctx.shadowBlur = 0;
         ctx.globalAlpha = 1;
         return drew;
       };

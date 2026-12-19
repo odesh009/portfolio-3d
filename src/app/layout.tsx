@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
+import { Geist, Geist_Mono, Instrument_Serif, Orbitron, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import "./syntax-highlighting.css";
 import { Navigation } from "@/components/Navigation/Navigation";
 import { Footer } from "@/components/Navigation/Footer";
+import { ScrollManager } from "@/components/Navigation/ScrollManager";
 import Analytics from "@/components/Analytics/Analytics";
+import { CursorTrace } from "@/components/dossier/CursorTrace";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -14,6 +16,18 @@ const geistSans = Geist({
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+});
+
+const spaceGrotesk = Space_Grotesk({
+  variable: "--font-space-grotesk",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+});
+
+const orbitron = Orbitron({
+  variable: "--font-orbitron",
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
 });
 
 const instrumentSerif = Instrument_Serif({
@@ -61,9 +75,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="scroll-smooth">
+    <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${instrumentSerif.variable} antialiased bg-[var(--ground)] text-[var(--ink)] min-h-screen flex flex-col`}
+        className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} ${orbitron.variable} ${instrumentSerif.variable} antialiased bg-[var(--ground)] text-[var(--ink)] min-h-screen flex flex-col`}
       >
         <a
           href="#main-content"
@@ -72,6 +86,8 @@ export default function RootLayout({
           Skip to main content
         </a>
         <Navigation />
+        <CursorTrace />
+        <ScrollManager />
         <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
           {children}
         </main>

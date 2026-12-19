@@ -214,32 +214,15 @@ export function WritingPageBackdrop() {
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none"
     >
-      {/* Whisper-quiet ruled drafting paper pattern */}
+      {/* Subtle holographic command grid */}
+      <div className="absolute inset-0 holo-grid-bg opacity-25" />
       <div
-        className="absolute inset-0 opacity-[0.045]"
+        className="absolute inset-0"
         style={{
-          backgroundImage:
-            'linear-gradient(to bottom, rgba(243,242,238,0.45) 1px, transparent 1px), radial-gradient(rgba(201,122,70,0.45) 1px, transparent 1px)',
-          backgroundSize: '100% 44px, 32px 32px',
+          background:
+            'radial-gradient(ellipse 65% 45% at 50% 0%, rgba(34, 211, 238, 0.08) 0%, transparent 70%)',
         }}
       />
-
-      {/* Ambient corner & margin editorial watermarks */}
-      <div className="absolute -left-6 top-28 h-56 w-56 -rotate-12 text-[var(--ink)] opacity-[0.055]">
-        <MotifSvg motif="quill" className="h-full w-full" />
-      </div>
-
-      <div className="hidden lg:block absolute right-6 top-[22%] h-64 w-64 rotate-6 text-[var(--copper)] opacity-[0.075]">
-        <MotifSvg motif="pen" className="h-full w-full" />
-      </div>
-
-      <div className="hidden lg:block absolute left-8 bottom-[14%] h-60 w-60 rotate-6 text-[var(--ink)] opacity-[0.055]">
-        <MotifSvg motif="book" className="h-full w-full" />
-      </div>
-
-      <div className="absolute -right-6 bottom-12 h-56 w-56 -rotate-6 text-[var(--ink)] opacity-[0.055]">
-        <MotifSvg motif="pages" className="h-full w-full" />
-      </div>
     </div>
   );
 }

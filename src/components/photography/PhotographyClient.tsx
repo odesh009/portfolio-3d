@@ -126,7 +126,7 @@ export function PhotographyClient({ content }: { content: PhotographyContent }) 
           aria-modal="true"
           aria-label={selectedFrame.caption}
           onClick={() => setSelectedFrame(null)}
-          className="fixed inset-0 z-[80] bg-[#0B0C0E]/92 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
+          className="fixed inset-0 z-[80] bg-[#030712]/92 backdrop-blur-md flex items-center justify-center p-4 sm:p-8"
         >
           <div
             onClick={(e) => e.stopPropagation()}

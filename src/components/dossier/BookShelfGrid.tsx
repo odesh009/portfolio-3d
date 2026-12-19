@@ -91,14 +91,14 @@ export function BookShelfGrid({
                 {/* Bottom-right flip indicator badge */}
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute bottom-2 right-2 z-10 inline-flex h-6 w-6 items-center justify-center rounded-full border border-white/25 bg-[#0B0C0E]/82 text-[#F3F2EE] shadow-[0_2px_8px_rgba(0,0,0,0.55)]"
+                  className="pointer-events-none absolute bottom-2 right-2 z-10 inline-flex h-6 w-6 items-center justify-center rounded-full border border-white/25 bg-[#030712]/82 text-[#F3F2EE] shadow-[0_2px_8px_rgba(0,0,0,0.55)]"
                 >
                   <RotateCw className="h-3 w-3 text-[var(--copper)]" />
                 </span>
               </div>
 
               {/* Back Face: Same dimmed cover + detailed 3-4 line takeaway */}
-              <div className="book-flip-face book-flip-back absolute inset-0 rounded-[var(--radius-photo)] bg-[#0B0C0E] border border-[var(--copper)]/70 overflow-hidden shadow-[0_14px_28px_rgba(0,0,0,0.6)] flex flex-col justify-between p-3">
+              <div className="book-flip-face book-flip-back absolute inset-0 rounded-[var(--radius-photo)] bg-[#030712] border border-[var(--copper)]/70 overflow-hidden shadow-[0_14px_28px_rgba(0,0,0,0.6)] flex flex-col justify-between p-3">
                 {book.cover && (
                   <div
                     aria-hidden="true"
@@ -112,7 +112,7 @@ export function BookShelfGrid({
                       loading="lazy"
                       className="w-full h-full object-cover"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-b from-[#0B0C0E]/80 via-[#0B0C0E]/60 to-[#0B0C0E]/88" />
+                    <div className="absolute inset-0 bg-gradient-to-b from-[#030712]/80 via-[#030712]/60 to-[#030712]/88" />
                   </div>
                 )}
 

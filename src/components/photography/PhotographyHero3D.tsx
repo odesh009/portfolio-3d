@@ -128,7 +128,7 @@ export default function PhotographyHero3D({
         target={[0, 0.14, 0]}
         shadowY={-0.42}
         glowColor="rgba(201, 122, 70, 0.15)"
-        accentLightColor="#C97A46"
+        accentLightColor="#22D3EE"
         hint="Drag to orbit · Click camera"
         ariaLabel="Interactive 3D 35mm camera, Sahyadri mountain, and trekking pack"
       >
@@ -139,7 +139,7 @@ export default function PhotographyHero3D({
         />
       </InteractiveStage>
 
-      <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-1 bg-[#0B0C0E]/82 backdrop-blur-sm border border-[var(--line)] font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--ink-70)] max-w-[85%] truncate">
+      <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-1 bg-[#030712]/82 backdrop-blur-sm border border-[var(--line)] font-mono text-[10px] uppercase tracking-[0.14em] text-[var(--ink-70)] max-w-[85%] truncate">
         <span className="text-[var(--copper)] mr-1.5">●</span>
         {activeCaption
           ? `FRAME ${String((activeIndex ?? 0) + 1).padStart(2, '0')} — ${activeCaption}`
@@ -149,7 +149,7 @@ export default function PhotographyHero3D({
       <button
         type="button"
         onClick={onShutter}
-        className="absolute bottom-3 left-3 px-2.5 py-1 bg-[#0B0C0E]/85 hover:bg-[var(--copper)] text-[var(--ink)] hover:text-[var(--ground)] border border-[var(--copper)] font-mono text-[10px] uppercase tracking-[0.14em] transition-colors"
+        className="absolute bottom-3 left-3 px-2.5 py-1 bg-[#030712]/85 hover:bg-[var(--copper)] text-[var(--ink)] hover:text-[var(--ground)] border border-[var(--copper)] font-mono text-[10px] uppercase tracking-[0.14em] transition-colors"
       >
         Shutter
       </button>

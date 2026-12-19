@@ -14,7 +14,7 @@ export function Footer() {
     <footer className="bg-[var(--ground)] border-t border-[var(--line)] py-6">
       <div className="dossier-container flex flex-col sm:flex-row sm:items-center justify-between gap-3 dossier-mono-label">
         <span className="text-[var(--ink-50)]">
-          {meta.name} · {meta.location} · 2026
+          SYS.ID // {meta.name} · {meta.location} · 2026
         </span>
 
         <div className="flex flex-wrap items-center gap-6">
@@ -22,7 +22,7 @@ export function Footer() {
             href="/about"
             className="text-[var(--ink-70)] hover:text-[var(--copper)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--copper)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--ground)]"
           >
-            Dossier
+            About
           </Link>
           <Link
             href="/recommendations"
@@ -41,7 +41,7 @@ export function Footer() {
               {link.label} ↗
             </a>
           ))}
-          <span className="text-[var(--ink-50)]">built with intent</span>
+          <span className="text-cyan-400/70">CODE · CLOUD · AI</span>
         </div>
       </div>
     </footer>

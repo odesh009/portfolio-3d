@@ -1,42 +1,46 @@
 :root {
-  /* Core dark-instrument palette */
-  --ground: #0B0C0E;
-  --surface: #121417;
-  --surface-2: #171A1E;
-  --ink: #ECEDEF;
-  --ink-70: #A8ACB3;
-  --ink-50: #7D828B;
-  --ink-30: rgba(236, 237, 239, 0.3);
-  --line: #23262B;
-  --line-strong: #333840;
+  /* Core Holographic Command (J.A.R.V.I.S. / Tron) sci-fi palette */
+  --ground: #030712;
+  --surface: #071022;
+  --surface-2: #0C1932;
+  --ink: #E6F4FF;
+  --ink-70: #93B4D4;
+  --ink-50: #5B7FA1;
+  --ink-30: rgba(230, 244, 255, 0.28);
+  --line: rgba(56, 189, 248, 0.16);
+  --line-strong: rgba(56, 189, 248, 0.38);
 
-  /* Accents */
-  --copper: #C97A46;
-  --copper-ink: #8A4A24;
-  --copper-dim: rgba(201, 122, 70, 0.18);
-  --green: #43D98B;
-  --blue: #6B8CFF;
+  /* Primary Sci-Fi Holo Accents (keeps --copper alias mapped to electric cyan for seamless site-wide theming) */
+  --cyan: #22D3EE;
+  --ice: #7DD3FC;
+  --holo-glow: rgba(34, 211, 238, 0.32);
+  --copper: #22D3EE;
+  --copper-ink: #0891B2;
+  --copper-dim: rgba(34, 211, 238, 0.22);
+  --green: #34D399;
+  --blue: #60A5FA;
+  --violet: #818CF8;
 
-  /* Inverted paper break */
-  --paper: #F2EFE9;
-  --paper-ink: #0B0C0E;
-  --paper-ink-70: #3E434B;
-  --paper-ink-50: #5B6069;
-  --paper-line: #D5D0C5;
-  --paper-line-strong: #B5AEA0;
+  /* Cool schematic plate for light-ink technical SVG diagrams */
+  --paper: #EBF5FF;
+  --paper-ink: #050B16;
+  --paper-ink-70: #29415E;
+  --paper-ink-50: #4B6785;
+  --paper-line: #B8D4EE;
+  --paper-line-strong: #87B4DE;
 
-  /* Night ring on /journey — cream paper and ink type */
-  --gallery-poster-cream: #EFEAE0;
-  --gallery-ink: #1A1A18;
-  --gallery-ink-70: #4C4842;
+  /* Legacy tokens retained for fallback compatibility */
+  --gallery-poster-cream: #EBF5FF;
+  --gallery-ink: #050B16;
+  --gallery-ink-70: #29415E;
 
   /* Radii */
   --radius-rule: 0px;
-  --radius-card: 10px;
-  --radius-photo: 18px;
+  --radius-card: 8px;
+  --radius-photo: 14px;
 
   /* Shadows */
-  --shadow-hover: 0 12px 40px rgba(0, 0, 0, 0.5);
+  --shadow-hover: 0 12px 42px rgba(3, 7, 18, 0.72), 0 0 28px rgba(34, 211, 238, 0.12);
 
   /* Layout grid & spacing (4/8 base) */
   /* Fluid shell: 1200px floor, 88vw through the middle, 1720px ceiling. */
@@ -60,9 +64,44 @@
   --text-mono: 0.6875rem; /* 11px */
 }
 
-/* Editorial typography helpers */
+/* Editorial / Sci-Fi display typography helpers */
 .dossier-display {
-  letter-spacing: -0.03em;
+  font-family: var(--font-space-grotesk), var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.hud-display {
+  font-family: var(--font-orbitron), var(--font-space-grotesk), ui-sans-serif, sans-serif;
+  letter-spacing: 0.04em;
+}
+
+.holo-glow-text {
+  text-shadow: 0 0 22px rgba(34, 211, 238, 0.42);
+}
+
+.holo-panel {
+  background: linear-gradient(180deg, rgba(8, 19, 39, 0.82) 0%, rgba(4, 10, 23, 0.9) 100%);
+  border: 1px solid rgba(56, 189, 248, 0.2);
+  box-shadow: inset 0 1px 0 rgba(125, 211, 252, 0.12), 0 12px 32px rgba(2, 6, 18, 0.55);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.holo-grid-bg {
+  background-image:
+    linear-gradient(to right, rgba(34, 211, 238, 0.07) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(34, 211, 238, 0.07) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+.holo-scanlines {
+  background-image: repeating-linear-gradient(
+    0deg,
+    rgba(34, 211, 238, 0.03) 0px,
+    rgba(34, 211, 238, 0.03) 1px,
+    transparent 1px,
+    transparent 4px
+  );
 }
 
 .dossier-mono-label {
@@ -170,14 +209,16 @@ section[id] {
   opacity: 0.03;
 }
 
-/* Process step outlined copper numeral */
+/* Process step outlined holo-cyan numeral */
 .process-numeral {
-  font-size: 72px;
+  font-family: var(--font-orbitron), var(--font-space-grotesk), ui-sans-serif, sans-serif;
+  font-size: 64px;
   line-height: 0.95;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
-  color: rgba(201, 122, 70, 0.08);
-  -webkit-text-stroke: 1.25px rgba(201, 122, 70, 0.72);
+  color: rgba(34, 211, 238, 0.08);
+  -webkit-text-stroke: 1.25px rgba(34, 211, 238, 0.78);
+  text-shadow: 0 0 24px rgba(34, 211, 238, 0.22);
 }
 
 /* Opacity-only 200ms cross-fade for Journey event card */

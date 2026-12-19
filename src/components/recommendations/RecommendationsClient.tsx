@@ -100,7 +100,7 @@ export function RecommendationsClient({
             href="/about"
             className="dossier-mono-label text-[var(--ink-70)] hover:text-[var(--copper)] transition-colors"
           >
-            ← Back to full dossier
+            ← Back to About
           </Link>
           <Link
             href="/contact"

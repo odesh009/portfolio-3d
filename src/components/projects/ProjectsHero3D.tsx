@@ -13,8 +13,8 @@ import type {
 export type ProjectSceneMode = 'all' | 'ai' | 'enterprise' | 'cloud' | 'agritech';
 export type CommitTheme = 'github' | 'copper';
 
-const GITHUB_PALETTE = ['#212832', '#0E4429', '#006D32', '#26A641', '#39D353'];
-const COPPER_PALETTE = ['#21252E', '#5A341E', '#9B562F', '#C97A46', '#43D98B'];
+const GITHUB_PALETTE = ['#102033', '#0E4429', '#006D32', '#26A641', '#39D353'];
+const COPPER_PALETTE = ['#0D1D33', '#0B3B5E', '#0284C7', '#22D3EE', '#7DD3FC'];
 
 function CommitSkylineBoard({
   days,
@@ -100,7 +100,7 @@ function CommitSkylineBoard({
       return new THREE.Color('#6B8CFF');
     }
     if (pulseMode === 'agritech') return new THREE.Color('#43D98B');
-    return new THREE.Color(theme === 'copper' ? '#E59D6B' : '#56E370');
+    return new THREE.Color(theme === 'copper' ? '#22D3EE' : '#56E370');
   }, [pulseMode, theme]);
 
   const dummy = useMemo(() => new THREE.Object3D(), []);
@@ -238,19 +238,19 @@ function CommitSkylineBoard({
 
   return (
     <group position={[0, -0.18, 0]}>
-      {/* Grounded matte obsidian plinth with copper trim */}
+      {/* Grounded matte obsidian plinth with holo-cyan rim */}
       <mesh geometry={basePlinthGeo} position={[0, 0.0, 0]} receiveShadow>
-        <meshStandardMaterial color="#0F1116" roughness={0.62} metalness={0.28} />
+        <meshStandardMaterial color="#060D1D" roughness={0.55} metalness={0.45} />
       </mesh>
       <mesh position={[0, 0.062, 0]}>
         <boxGeometry args={[boardW + 0.08, 0.01, boardD + 0.08]} />
-        <meshStandardMaterial color="#C97A46" roughness={0.34} metalness={0.78} />
+        <meshStandardMaterial color="#22D3EE" emissive="#0891B2" emissiveIntensity={0.65} roughness={0.28} metalness={0.82} />
       </mesh>
       <mesh geometry={deckGeo} position={[0, 0.08, 0]} receiveShadow>
-        <meshStandardMaterial color="#14171E" roughness={0.5} metalness={0.34} />
+        <meshStandardMaterial color="#0A162C" roughness={0.45} metalness={0.4} />
       </mesh>
 
-      {/* Corner machined brass rivets */}
+      {/* Corner holographic emitter pins */}
       {[
         [-boardW / 2 + 0.06, -boardD / 2 + 0.06],
         [boardW / 2 - 0.06, -boardD / 2 + 0.06],
@@ -259,7 +259,7 @@ function CommitSkylineBoard({
       ].map(([cx, cz], i) => (
         <mesh key={i} position={[cx, 0.11, cz]}>
           <cylinderGeometry args={[0.018, 0.018, 0.018, 12]} />
-          <meshStandardMaterial color="#C97A46" roughness={0.25} metalness={0.85} />
+          <meshStandardMaterial color="#22D3EE" emissive="#22D3EE" emissiveIntensity={0.5} roughness={0.25} metalness={0.85} />
         </mesh>
       ))}
 
@@ -267,9 +267,9 @@ function CommitSkylineBoard({
       <mesh ref={sweepLineRef} position={[0, 0.112, 0]}>
         <boxGeometry args={[0.012, 0.006, 7 * cellPitch + 0.04]} />
         <meshBasicMaterial
-          color={theme === 'copper' ? '#C97A46' : '#39D353'}
+          color={theme === 'copper' ? '#22D3EE' : '#39D353'}
           transparent
-          opacity={0.45}
+          opacity={0.55}
           toneMapped={false}
         />
       </mesh>
@@ -328,7 +328,7 @@ export default function ProjectsHero3D({
   hoveredTitle?: string | null;
   githubStats: GitHubContributionData;
 }) {
-  const [theme, setTheme] = useState<CommitTheme>('github');
+  const [theme, setTheme] = useState<CommitTheme>('copper');
   const [waveToken, setWaveToken] = useState<number>(1);
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(() => {
@@ -350,7 +350,7 @@ export default function ProjectsHero3D({
       : githubStats.peakDay;
 
   return (
-    <div className="relative h-[260px] sm:h-[300px] w-full overflow-hidden border border-[var(--line)] bg-[#0A0C0F]">
+    <div className="relative h-[260px] sm:h-[300px] w-full overflow-hidden border border-[var(--line)] bg-[#050C1B]">
       <InteractiveStage
         cameraPosition={[2.28, 1.54, 2.38]}
         fov={35}
@@ -373,11 +373,11 @@ export default function ProjectsHero3D({
       </InteractiveStage>
 
       {/* Top-Left Live Inspected Commit / Summary Readout */}
-      <div className="pointer-events-none absolute left-3 top-3 max-w-[70%] border border-[var(--line)] bg-[#0B0C0E]/88 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.13em] text-[var(--ink-70)] backdrop-blur-sm">
+      <div className="pointer-events-none absolute left-3 top-3 max-w-[70%] border border-[var(--line)] bg-[#030712]/88 px-2.5 py-1.5 font-mono text-[10px] uppercase tracking-[0.13em] text-[var(--ink-70)] backdrop-blur-sm">
         <div className="flex items-center gap-1.5 text-[var(--ink)]">
           <span
             className={`inline-block h-1.5 w-1.5 rounded-full ${
-              theme === 'copper' ? 'bg-[#C97A46]' : 'bg-[#39D353]'
+              theme === 'copper' ? 'bg-[#22D3EE]' : 'bg-[#39D353]'
             }`}
           />
           <span>
@@ -402,15 +402,15 @@ export default function ProjectsHero3D({
           onClick={() =>
             setTheme((t) => (t === 'github' ? 'copper' : 'github'))
           }
-          className="border border-[var(--line)] bg-[#0B0C0E]/88 px-2 py-1 font-mono text-[9.5px] uppercase tracking-[0.12em] text-[var(--ink-70)] hover:border-[var(--copper)] hover:text-[var(--ink)] transition-colors cursor-pointer backdrop-blur-sm"
+          className="border border-[var(--line)] bg-[#030712]/88 px-2 py-1 font-mono text-[9.5px] uppercase tracking-[0.12em] text-[var(--ink-70)] hover:border-[var(--copper)] hover:text-[var(--ink)] transition-colors cursor-pointer backdrop-blur-sm"
           title="Switch commit graph palette"
         >
-          {theme === 'github' ? 'GitHub' : 'Copper'}
+          {theme === 'github' ? 'GitHub' : 'Holo'}
         </button>
         <button
           type="button"
           onClick={() => setWaveToken((t) => t + 1)}
-          className="border border-[var(--line)] bg-[#0B0C0E]/88 px-2 py-1 font-mono text-[9.5px] uppercase tracking-[0.12em] text-[var(--ink-70)] hover:border-[var(--copper)] hover:text-[var(--ink)] transition-colors cursor-pointer backdrop-blur-sm"
+          className="border border-[var(--line)] bg-[#030712]/88 px-2 py-1 font-mono text-[9.5px] uppercase tracking-[0.12em] text-[var(--ink-70)] hover:border-[var(--copper)] hover:text-[var(--ink)] transition-colors cursor-pointer backdrop-blur-sm"
           title="Replay contribution wave"
         >
           Wave
@@ -423,11 +423,11 @@ export default function ProjectsHero3D({
           href={`https://github.com/${githubStats.username}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="pointer-events-auto border border-[var(--line)] bg-[#0B0C0E]/88 px-2.5 py-1 font-mono text-[9.5px] uppercase tracking-[0.13em] text-[var(--ink-70)] hover:border-[var(--copper)] hover:text-[var(--copper)] transition-colors backdrop-blur-sm"
+          className="pointer-events-auto border border-[var(--line)] bg-[#030712]/88 px-2.5 py-1 font-mono text-[9.5px] uppercase tracking-[0.13em] text-[var(--ink-70)] hover:border-[var(--copper)] hover:text-[var(--copper)] transition-colors backdrop-blur-sm"
         >
           github.com/{githubStats.username} ↗
         </a>
-        <div className="border border-[var(--line)] bg-[#0B0C0E]/88 px-2.5 py-1 font-mono text-[9.5px] uppercase tracking-[0.13em] text-[var(--ink-50)] backdrop-blur-sm">
+        <div className="border border-[var(--line)] bg-[#030712]/88 px-2.5 py-1 font-mono text-[9.5px] uppercase tracking-[0.13em] text-[var(--ink-50)] backdrop-blur-sm">
           Hover bar · Click to ripple · Drag
         </div>
       </div>
