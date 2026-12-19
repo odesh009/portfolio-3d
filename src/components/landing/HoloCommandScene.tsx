@@ -14,6 +14,7 @@ import { HOLO_DOMAINS, type HoloDomainId } from './holoCommandData';
 
 const AVATAR_URL = '/models/character/om-avatar-home.glb';
 const LAND_CLIP = 'Land_Three_Point_RT';
+const CLICK_CLIPS = ['Punch_Cross_RT', 'Bow_RT', 'Backflip_RT'] as const;
 const STANDING_IDLE_CLIPS = ['Idle_FoldArms_RT', 'Idle_A_RT'] as const;
 const IDLE_FALLBACK_CLIPS = ['Idle_A_RT', 'Idle_FoldArms_RT'] as const;
 
@@ -927,15 +928,21 @@ function HoloAvatarRig({
   activeDomain,
   interactToken,
   spinRef,
+  onReady,
 }: {
   activeDomain: HoloDomainId;
   interactToken: number;
   spinRef: React.MutableRefObject<SpinControlState>;
+  onReady?: () => void;
 }) {
   const rootRef = useRef<THREE.Group>(null);
   const modelRef = useRef<THREE.Group>(null);
   const { scene, animations } = useGLTF(AVATAR_URL);
   const { actions } = useAnimations(animations, modelRef);
+
+  useEffect(() => {
+    onReady?.();
+  }, [onReady]);
 
   const activeClipRef = useRef<string | null>(null);
   const oneShotEndAtRef = useRef<number>(0);
@@ -1159,16 +1166,13 @@ diffuseColor.a = clamp(0.89 + holoFresnel * 0.11 + scanSweep * 0.06, 0.88, 0.99)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [actions]);
 
-  // Direct click cleanly alternates standing stance (zero heavy action clips)
+  // Direct click reaction clips (punch, bow, backflip)
   useEffect(() => {
     if (interactToken !== prevInteractTokenRef.current) {
       prevInteractTokenRef.current = interactToken;
-      const other =
-        activeClipRef.current === 'Idle_FoldArms_RT' ? 'Idle_A_RT' : 'Idle_FoldArms_RT';
-      if (actions[other]) {
-        oneShotEndAtRef.current = 0;
-        transitionTo(other, true, 0.96, true);
-        scheduleNextIdleRoll(performance.now());
+      const chosen = pickRandomClip(CLICK_CLIPS);
+      if (chosen) {
+        playOneShotClip(chosen, 2900);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1318,6 +1322,86 @@ diffuseColor.a = clamp(0.89 + holoFresnel * 0.11 + scanSweep * 0.06, 0.88, 0.99)
 }
 
 /* ========================================================================= */
+/* 5B. 3D HOLOGRAPHIC MATERIALIZATION LOADER (SHOWN WHILE GLB STREAMS IN)    */
+/* ========================================================================= */
+function HoloAvatarLoader({ accentHex }: { accentHex: string }) {
+  const ringARef = useRef<THREE.Mesh>(null);
+  const ringBRef = useRef<THREE.Mesh>(null);
+  const ringCRef = useRef<THREE.Mesh>(null);
+  const coreRef = useRef<THREE.Mesh>(null);
+
+  useFrame((state, delta) => {
+    const t = state.clock.elapsedTime;
+    const dt = Math.min(delta, 0.05);
+    const rings = [ringARef.current, ringBRef.current, ringCRef.current];
+    rings.forEach((mesh, idx) => {
+      if (!mesh) return;
+      const phase = (t * 0.65 + idx / 3) % 1;
+      mesh.position.y = 0.1 + phase * 1.65;
+      const radiusScale = 0.85 + Math.sin(phase * Math.PI) * 0.25;
+      mesh.scale.set(radiusScale, radiusScale, 1);
+      const mat = mesh.material as THREE.MeshBasicMaterial;
+      mat.opacity = Math.sin(phase * Math.PI) * 0.75;
+    });
+    if (coreRef.current) {
+      coreRef.current.rotation.y += dt * 1.6;
+      coreRef.current.rotation.x += dt * 0.9;
+    }
+  });
+
+  return (
+    <group position={[0, 0, 0]}>
+      {/* Three rising holographic scan rings */}
+      <mesh ref={ringARef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.3, 0]}>
+        <ringGeometry args={[0.32, 0.355, 48]} />
+        <meshBasicMaterial
+          color={accentHex}
+          transparent
+          opacity={0.6}
+          side={THREE.DoubleSide}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh ref={ringBRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.8, 0]}>
+        <ringGeometry args={[0.32, 0.355, 48]} />
+        <meshBasicMaterial
+          color={accentHex}
+          transparent
+          opacity={0.6}
+          side={THREE.DoubleSide}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
+      <mesh ref={ringCRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 1.3, 0]}>
+        <ringGeometry args={[0.32, 0.355, 48]} />
+        <meshBasicMaterial
+          color={accentHex}
+          transparent
+          opacity={0.6}
+          side={THREE.DoubleSide}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
+      {/* Rotating wireframe crystal core */}
+      <mesh ref={coreRef} position={[0, 1.0, 0]}>
+        <octahedronGeometry args={[0.16, 0]} />
+        <meshBasicMaterial
+          color={accentHex}
+          wireframe
+          transparent
+          opacity={0.8}
+          blending={THREE.AdditiveBlending}
+          depthWrite={false}
+        />
+      </mesh>
+    </group>
+  );
+}
+
+/* ========================================================================= */
 /* 6. INSTANT HOLOGRAPHIC STAGE (RENDERS IMMEDIATELY WHILE AVATAR STREAMS)   */
 /* ========================================================================= */
 function HoloCommandStage({
@@ -1443,7 +1527,9 @@ useGLTF.preload(AVATAR_URL);
 
 export default function HoloCommandScene(props: HoloCommandSceneProps) {
   const [spinning, setSpinning] = useState(false);
+  const [avatarReady, setAvatarReady] = useState(false);
   const spinRef = useRef<SpinControlState>({ isSpinning: false, targetYaw: 0 });
+  const handleAvatarReady = React.useCallback(() => setAvatarReady(true), []);
   const lastXRef = useRef<number>(0);
   const dragTravelRef = useRef<number>(0);
 
@@ -1499,14 +1585,31 @@ export default function HoloCommandScene(props: HoloCommandSceneProps) {
             pulseToken={props.pulseToken}
             onSelectDomain={props.onSelectDomain}
           />
-          <Suspense fallback={null}>
+          <Suspense fallback={<HoloAvatarLoader accentHex={HOLO_DOMAINS[props.activeDomain].accent} />}>
             <HoloAvatarRig
               activeDomain={props.activeDomain}
               interactToken={props.interactToken}
               spinRef={spinRef}
+              onReady={handleAvatarReady}
             />
           </Suspense>
         </Canvas>
+
+        {/* Crisp HUD loading badge visible while the 3D hologram streams in */}
+        {!avatarReady && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="pointer-events-none absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center gap-2"
+          >
+            <div className="inline-flex items-center gap-2 border border-cyan-400/40 bg-[#040B18]/85 px-3 py-1.5 backdrop-blur-md shadow-[0_0_24px_rgba(34,211,238,0.18)]">
+              <span className="h-2 w-2 rounded-full bg-cyan-300 animate-ping" />
+              <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-cyan-200">
+                Projecting Hologram…
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* Centered drag-to-orbit / click-to-interact hit zone directly over Om */}
         <div
