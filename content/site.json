@@ -61,9 +61,9 @@
   ],
   "work": {
     "title": "Selected work",
-    "kicker": "SIX OF TWELVE",
+    "kicker": "SIX OF THIRTEEN",
     "deck": "Live projects first. Everything here has code behind it, most of it public.",
-    "cta": { "label": "All twelve projects", "href": "/projects" },
+    "cta": { "label": "All thirteen projects", "href": "/projects" },
     "items": [
       { "title": "Jugaad", "year": "2026", "category": "AI product", "line": "Seven characters guard a code. Talk it out of them in 25 messages.", "tech": ["React", "FastAPI", "LangGraph"], "href": "/projects" },
       { "title": "Bitbucket MCP", "year": "2026", "category": "Agent tooling", "line": "An MCP server so an agent can read repos, pull requests and review comments.", "tech": ["Python", "MCP"], "href": "/projects" },

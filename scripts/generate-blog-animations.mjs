@@ -680,6 +680,723 @@ const SCENES = [
       );
     },
   },
+
+  // 6. Anatomy of a Personal AI Agent: Control Plane vs Data Plane
+  {
+    filename: 'control-data-plane-animated.png',
+    keyframes: 4,
+    frameDelayMs: 1450,
+    renderHtml: (step) => {
+      const pills = [
+        'TASK BRIEF GOES DOWN',
+        'DATA PLANE RUNS',
+        'DIFF COMES UP',
+        'A HUMAN READS BOTH',
+      ];
+      const dimAll = step === 3;
+      const cpLit = step === 0;
+      const downLit = step === 1;
+      const dpLit = step === 1;
+      const upLit = step === 2;
+      const deployLit = step === 3;
+
+      return wrapSceneHtml(
+        `
+        <div class="header">
+          <span class="mono eyebrow">TWO PLANES - ONE NARROW CUT</span>
+          <span class="mono step-pill">${pills[step]}</span>
+        </div>
+
+        <div class="planes ${dimAll ? 'dim-body' : ''}">
+          <div class="plane-card ${cpLit ? 'card-cobalt' : ''}">
+            <div class="card-head">
+              <span class="mono card-lbl">CONTROL PLANE</span>
+              <span class="card-sub">intent, judgment, your context</span>
+            </div>
+            <div class="box-row four">
+              <div class="pbox ${cpLit ? 'lit-cobalt' : ''}">Goal</div>
+              <div class="pbox ${cpLit ? 'lit-cobalt' : ''}">Acceptance criteria</div>
+              <div class="pbox ${cpLit ? 'lit-cobalt' : ''}">Branch to start from</div>
+              <div class="pbox ${cpLit ? 'lit-cobalt' : ''}">Paths not to touch</div>
+            </div>
+          </div>
+
+          <div class="mid-row">
+            <div class="conn-left ${downLit ? 'conn-cobalt' : ''}">
+              <span class="arrow-glyph down">-&gt;</span>
+              <span class="mono conn-lbl">task brief</span>
+            </div>
+            <div class="conn-right ${upLit ? 'conn-emerald' : ''}">
+              <span class="arrow-glyph up">&lt;-</span>
+              <div class="diff-box ${upLit ? 'lit-emerald' : ''}">diff + test log</div>
+            </div>
+          </div>
+
+          <div class="plane-card ${dpLit ? 'card-cobalt' : ''}">
+            <div class="card-head">
+              <span class="mono card-lbl">DATA PLANE</span>
+              <span class="card-sub">tools, files, test output</span>
+            </div>
+            <div class="box-row three">
+              <div class="pbox ${dpLit ? 'lit-cobalt' : ''}">Fresh worktree</div>
+              <div class="pbox ${dpLit ? 'lit-cobalt' : ''}">Coder agent</div>
+              <div class="pbox ${dpLit ? 'lit-cobalt' : ''}">Tests in its own loop</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer mono">
+          <span class="${dimAll ? 'dim-text' : ''}">THE PLANNER NEVER EDITS - THE DIFF IS THE ONLY DOOR IN</span>
+          <span class="deploy-pill ${deployLit ? 'lit-copper' : ''}">MERGE IS THE DEPLOY</span>
+          <span class="${dimAll ? 'dim-text' : ''}">STEP ${step + 1} / 4</span>
+        </div>
+        `,
+        `
+        .planes { display: flex; flex-direction: column; gap: 8px; }
+        .planes.dim-body { opacity: 0.35; }
+        .dim-text { opacity: 0.4; }
+        .plane-card {
+          border: 1px solid #22262E; background: #12151B; border-radius: 10px;
+          padding: 11px 15px;
+        }
+        .plane-card.card-cobalt { border-color: #364770; }
+        .card-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 9px; }
+        .card-lbl { font-size: 10.5px; font-weight: 700; color: #C97A46; }
+        .card-sub { font-size: 12px; color: #8A919E; }
+        .box-row { display: grid; gap: 10px; }
+        .box-row.four { grid-template-columns: repeat(4, 1fr); }
+        .box-row.three { grid-template-columns: repeat(3, 1fr); }
+        .pbox {
+          border: 1px solid #22262E; background: #0D0F14; border-radius: 8px;
+          padding: 10px 10px; min-height: 52px;
+          display: flex; align-items: center; justify-content: center; text-align: center;
+          font-size: 15px; font-weight: 600; color: #F3F2EE; line-height: 1.2;
+        }
+        .pbox.lit-cobalt { border-color: #6B8CFF; background: #111828; }
+        .mid-row {
+          display: flex; justify-content: space-between; align-items: center;
+          padding: 2px 36px; height: 34px;
+        }
+        .conn-left, .conn-right { display: flex; align-items: center; gap: 10px; color: #8A919E; }
+        .conn-cobalt { color: #6B8CFF; }
+        .conn-emerald { color: #4ADE80; }
+        .arrow-glyph {
+          display: inline-block; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-size: 16px; font-weight: 700; line-height: 1;
+        }
+        .arrow-glyph.down { transform: rotate(90deg); }
+        .arrow-glyph.up { transform: rotate(90deg); }
+        .conn-lbl { font-size: 10px; }
+        .diff-box {
+          border: 1px solid #22262E; background: #0D0F14; border-radius: 6px;
+          padding: 4px 12px; font-size: 12px; font-weight: 600; color: #8A919E;
+        }
+        .diff-box.lit-emerald { border-color: #4ADE80; background: #101C15; color: #F3F2EE; }
+        .deploy-pill {
+          border: 1px solid #22262E; background: #0D0F14; color: #7D8592;
+          padding: 3px 10px; border-radius: 999px; font-size: 10px; font-weight: 700;
+        }
+        .deploy-pill.lit-copper {
+          border-color: #C97A46; background: #1B1411; color: #F3F2EE;
+        }
+        `
+      );
+    },
+  },
+
+  // 7. Anatomy of a Personal AI Agent: Memory Layers
+  {
+    filename: 'memory-layers-animated.png',
+    keyframes: 4,
+    frameDelayMs: 1450,
+    renderHtml: (step) => {
+      const pills = [
+        'ON THE DESK',
+        'WHO THE USER IS',
+        'THE WAREHOUSE',
+        'FETCH BY RELEVANCE',
+      ];
+      const row1Class = step === 0 ? 'lit-copper' : step === 3 ? 'lit-emerald' : '';
+      const row2Class = step === 1 ? 'lit-cobalt' : '';
+      const row3Class = step === 2 ? 'lit-cobalt' : '';
+      const showShelves = step >= 2;
+      const showUpArrow = step === 3;
+
+      return wrapSceneHtml(
+        `
+        <div class="header">
+          <span class="mono eyebrow">MEMORY IS A WAREHOUSE, NOT A DESK</span>
+          <span class="mono step-pill">${pills[step]}</span>
+        </div>
+
+        <div class="layers-layout">
+          <div class="stack">
+            <div class="layer-row ${row1Class}">
+              <span class="mono tag-chip">INJECTED BLOCK</span>
+              <div class="layer-text">
+                <div class="l-title">a dozen stable facts always in view</div>
+                <div class="l-sub">about 1,000 tokens after the cap</div>
+              </div>
+            </div>
+
+            <div class="layer-row ${row2Class}">
+              <span class="mono tag-chip">PROFILE</span>
+              <div class="layer-text">
+                <div class="l-title">who the user is, how he wants answers</div>
+                <div class="l-sub">changes slowly, never guessed</div>
+              </div>
+            </div>
+
+            <div class="layer-row row-warehouse ${row3Class}">
+              <span class="mono tag-chip">RETRIEVAL BACKEND</span>
+              <div class="layer-main">
+                <div class="layer-text">
+                  <div class="l-title">everything else, on shelves</div>
+                  <div class="l-sub">free while nobody fetches</div>
+                </div>
+                <div class="shelves ${showShelves ? 'shelves-on' : 'shelves-off'}">
+                  <span class="shelf-cell ${step === 2 ? 'cell-cobalt' : ''}">3 days of chat</span>
+                  <span class="shelf-cell ${step === 2 ? 'cell-cobalt' : ''}">decisions</span>
+                  <span class="shelf-cell ${step === 2 ? 'cell-cobalt' : ''}">projects</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="right-rail">
+            <div class="meter-box ${step === 0 ? 'lit-copper' : ''}">
+              <div class="mono m-lbl">TOKEN METER</div>
+              <div class="m-val">1,046 tokens</div>
+            </div>
+
+            <div class="fetch-overlay ${showUpArrow ? 'rail-on' : 'rail-dim'}">
+              <span class="top-arrow">&lt;-</span>
+              <span class="top-h"></span>
+              <span class="vert-line"></span>
+              <span class="bot-h"></span>
+              <div class="fetch-badge ${showUpArrow ? 'lit-emerald' : ''}">3 facts - 140 tokens</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer mono">
+          <span>RETRIEVAL DECIDES WHAT THE MODEL SEES, ACCUMULATION NEVER DOES</span>
+          <span>STEP ${step + 1} / 4</span>
+        </div>
+        `,
+        `
+        .layers-layout {
+          display: grid; grid-template-columns: 1fr 196px; gap: 12px; align-items: stretch;
+        }
+        .stack { display: flex; flex-direction: column; gap: 10px; }
+        .layer-row {
+          border: 1px solid #22262E; background: #12151B; border-radius: 10px;
+          padding: 12px 14px; display: flex; align-items: center; gap: 14px;
+        }
+        .row-warehouse { align-items: flex-start; padding-top: 12px; padding-bottom: 12px; }
+        .layer-row.lit-copper { border-color: #C97A46; background: #1B1411; }
+        .layer-row.lit-cobalt { border-color: #6B8CFF; background: #111828; }
+        .layer-row.lit-emerald { border-color: #4ADE80; background: #101C15; }
+        .tag-chip {
+          width: 142px; flex-shrink: 0; text-align: center;
+          font-size: 9.5px; font-weight: 700; color: #F3F2EE;
+          border: 1px solid #22262E; background: #0D0F14;
+          padding: 6px 8px; border-radius: 6px;
+        }
+        .layer-main { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
+        .l-title { font-size: 15px; font-weight: 600; color: #F3F2EE; line-height: 1.25; }
+        .l-sub { font-size: 12px; color: #8A919E; margin-top: 2px; line-height: 1.25; }
+        .shelves { display: flex; gap: 8px; }
+        .shelves-off { opacity: 0.1; }
+        .shelves-on { opacity: 1; }
+        .shelf-cell {
+          border: 1px solid #22262E; background: #0D0F14; border-radius: 6px;
+          padding: 4px 10px; font-size: 11.5px; color: #8A919E;
+        }
+        .shelf-cell.cell-cobalt { border-color: #6B8CFF; background: #111828; color: #F3F2EE; }
+        .right-rail { position: relative; display: flex; flex-direction: column; }
+        .meter-box {
+          width: 148px; margin-left: auto;
+          border: 1px solid #22262E; background: #12151B; border-radius: 10px;
+          padding: 11px 10px; text-align: center;
+        }
+        .meter-box.lit-copper { border-color: #C97A46; background: #1B1411; }
+        .m-lbl { font-size: 9px; color: #8A919E; margin-bottom: 4px; }
+        .m-val { font-size: 12.5px; font-weight: 600; color: #F3F2EE; }
+        .fetch-overlay { position: absolute; inset: 0; pointer-events: none; }
+        .rail-dim { opacity: 0.18; }
+        .rail-on { opacity: 1; }
+        .top-arrow {
+          position: absolute; top: 28px; left: -2px;
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-size: 14px; font-weight: 700; color: #4ADE80; line-height: 1;
+        }
+        .rail-dim .top-arrow { color: #8A919E; }
+        .top-h {
+          position: absolute; top: 35px; left: 15px; width: 12px; height: 2px;
+          background: #4ADE80;
+        }
+        .vert-line {
+          position: absolute; top: 35px; bottom: 48px; left: 25px; width: 2px;
+          background: #4ADE80;
+        }
+        .bot-h {
+          position: absolute; bottom: 48px; left: 0; width: 27px; height: 2px;
+          background: #4ADE80;
+        }
+        .rail-dim .top-h, .rail-dim .vert-line, .rail-dim .bot-h { background: #22262E; }
+        .fetch-badge {
+          position: absolute; left: 14px; top: 58%;
+          border: 1px solid #22262E; background: #0D0F14; border-radius: 6px;
+          padding: 5px 10px; font-size: 11.5px; font-weight: 600; color: #8A919E;
+          white-space: nowrap; z-index: 2;
+        }
+        .fetch-badge.lit-emerald { border-color: #4ADE80; background: #101C15; color: #F3F2EE; }
+        `
+      );
+    },
+  },
+
+  // 8. Anatomy of a Personal AI Agent: Memory Data Model
+  {
+    filename: 'memory-data-model-animated.png',
+    keyframes: 5,
+    frameDelayMs: 1450,
+    renderHtml: (step) => {
+      const pills = [
+        'A FACT IS A ROW',
+        'ONE CARD PER PERSON',
+        'LINKS EARN THEIR KEEP',
+        'SUMMARIES REBUILD',
+        'A CORRECTION IS A NEW FACT',
+      ];
+      const factLit = step === 0;
+      const entityLit = step === 1;
+      const graphLit = step === 2;
+      const derivedLit = step === 3;
+      const corrLit = step === 4;
+
+      return wrapSceneHtml(
+        `
+        <div class="header">
+          <span class="mono eyebrow">FACTS, REFERENTS, LINKS, DERIVED</span>
+          <span class="mono step-pill">${pills[step]}</span>
+        </div>
+
+        <div class="dm-grid">
+          <div class="dm-left">
+            <div class="fact-card ${factLit ? 'lit-cobalt' : ''}">
+              <div class="mono card-cap">FACT ROW</div>
+              <div class="field full">
+                <div class="mono f-lbl">TEXT</div>
+                <div class="f-val">Om builds personal agent memory</div>
+              </div>
+              <div class="field-pair">
+                <div class="field">
+                  <div class="mono f-lbl">TYPE</div>
+                  <div class="f-val-sm">world / event / derived</div>
+                </div>
+                <div class="field">
+                  <div class="mono f-lbl">EVENT DATE</div>
+                  <div class="f-val-sm">2026-12-10</div>
+                </div>
+              </div>
+              <div class="field-pair">
+                <div class="field">
+                  <div class="mono f-lbl">EMBEDDING</div>
+                  <div class="f-val-sm">384 dims</div>
+                </div>
+                <div class="field">
+                  <div class="mono f-lbl">VALIDITY</div>
+                  <div class="f-val-sm ${corrLit ? 'val-coral' : ''}">${corrLit ? 'invalidated' : 'current'}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="corr-card ${corrLit ? 'lit-cobalt' : 'corr-ghost'}">
+              <div class="mono card-cap">${corrLit ? 'NEW FACT APPENDED' : 'NEXT VERSION'}</div>
+              <div class="corr-title">the correction</div>
+              <div class="corr-sub">validity: current - supersedes old fact</div>
+            </div>
+          </div>
+
+          <div class="dm-mid">
+            <div class="mid-lbl">rebuild,<br/>never edit</div>
+            <svg class="mid-arrow-svg" width="104" height="20" viewBox="0 0 104 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <line x1="104" y1="10" x2="12" y2="10" stroke="#4ADE80" stroke-width="2.5" />
+              <polygon points="0,10 14,3 14,17" fill="#4ADE80" />
+            </svg>
+          </div>
+
+          <div class="dm-right">
+            <div class="r-card ${entityLit ? 'lit-copper' : ''}">
+              <div class="mono card-cap">ENTITY LEDGER</div>
+              <div class="chip-row">
+                <span class="e-chip ${entityLit ? 'chip-copper' : ''}">OM DESHMUKH</span>
+                ${
+                  step === 1
+                    ? `<span class="e-chip bad-chip">user</span>
+                       <span class="e-chip bad-chip">Om</span>
+                       <span class="e-chip bad-chip">file path</span>`
+                    : ''
+                }
+              </div>
+              <div class="r-sub">same company + similar spelling</div>
+            </div>
+
+            <div class="r-card ${graphLit ? 'lit-cobalt' : ''}">
+              <div class="mono card-cap">GRAPH LINKS</div>
+              <div class="graph-row">
+                <span class="g-node ${graphLit ? 'node-cobalt' : ''}">om</span>
+                <span class="g-line ${graphLit ? 'line-cobalt' : ''}"></span>
+                <span class="g-node ${graphLit ? 'node-cobalt' : ''}">hindsight</span>
+                <span class="g-line ${graphLit ? 'line-cobalt' : ''}"></span>
+                <span class="g-node ${graphLit ? 'node-cobalt' : ''}">memory</span>
+              </div>
+            </div>
+
+            <div class="r-card ${derivedLit ? 'lit-emerald' : ''}">
+              <div class="mono card-cap">DERIVED SUMMARY</div>
+              <div class="d-line">carries the ids it was built from</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer mono">
+          <span>HISTORY IS APPEND ONLY - A WRONG FACT IS RETIRED, NOT REWRITTEN</span>
+          <span>STEP ${step + 1} / 5</span>
+        </div>
+        `,
+        `
+        .dm-grid {
+          display: grid; grid-template-columns: 348px 104px 360px; align-items: stretch;
+        }
+        .dm-left { display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+        .fact-card, .corr-card, .r-card {
+          border: 1px solid #22262E; background: #12151B; border-radius: 10px; padding: 11px 14px;
+        }
+        .fact-card { display: flex; flex-direction: column; gap: 8px; }
+        .card-cap { font-size: 9.5px; font-weight: 700; color: #C97A46; }
+        .f-lbl { font-size: 8.5px; color: #8A919E; margin-bottom: 2px; }
+        .f-val { font-size: 15px; font-weight: 600; color: #F3F2EE; line-height: 1.25; }
+        .f-val-sm { font-size: 12px; font-weight: 500; color: #F3F2EE; line-height: 1.25; }
+        .val-coral { color: #F87171; font-weight: 700; }
+        .field-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .corr-card { padding: 10px 14px; }
+        .corr-ghost { opacity: 0.2; }
+        .corr-title { font-size: 15px; font-weight: 600; color: #F3F2EE; margin-top: 3px; }
+        .corr-sub { font-size: 11.5px; color: #8A919E; margin-top: 2px; }
+        .lit-cobalt { border-color: #6B8CFF; background: #111828; }
+        .lit-copper { border-color: #C97A46; background: #1B1411; }
+        .lit-emerald { border-color: #4ADE80; background: #101C15; }
+        .dm-mid {
+          position: relative;
+        }
+        .mid-arrow-svg {
+          position: absolute; left: 0; bottom: 44px; display: block;
+        }
+        .mid-lbl {
+          position: absolute; left: 0; right: 0; bottom: 84px;
+          font-size: 12px; line-height: 1.25; color: #8A919E; text-align: center;
+        }
+        .dm-right { display: flex; flex-direction: column; justify-content: space-between; gap: 9px; }
+        .chip-row { display: flex; align-items: center; gap: 6px; margin: 7px 0 6px; min-height: 26px; }
+        .e-chip {
+          border: 1px solid #22262E; background: #0D0F14; border-radius: 6px;
+          padding: 4px 8px; font-size: 11.5px; font-weight: 600; color: #F3F2EE;
+        }
+        .e-chip.chip-copper { border-color: #C97A46; background: #1B1411; }
+        .e-chip.bad-chip {
+          text-decoration: line-through; opacity: 0.42; color: #8A919E; font-weight: 400;
+        }
+        .r-sub { font-size: 11.5px; color: #8A919E; }
+        .graph-row {
+          display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 8px;
+        }
+        .g-node {
+          border: 1px solid #22262E; background: #0D0F14; border-radius: 999px;
+          padding: 5px 12px; font-size: 13px; font-weight: 600; color: #F3F2EE;
+        }
+        .g-node.node-cobalt { border-color: #6B8CFF; background: #111828; }
+        .g-line { flex: 1; height: 2px; background: #22262E; }
+        .g-line.line-cobalt { background: #6B8CFF; }
+        .d-line { font-size: 13.5px; font-weight: 500; color: #F3F2EE; margin-top: 6px; }
+        `
+      );
+    },
+  },
+
+  // 9. Anatomy of a Personal AI Agent: Failure Chain
+  {
+    filename: 'failure-chain-animated.png',
+    keyframes: 5,
+    frameDelayMs: 1450,
+    renderHtml: (step) => {
+      const pills = [
+        'COMPONENT DOWN',
+        'PREFETCH STILL WAITING',
+        'BOUNDED WAIT EXPIRES',
+        'RESULT DROPPED',
+        'NOTHING REMEMBERED',
+      ];
+      const boxes = [
+        { num: '01', text: 'Component failed to start' },
+        { num: '02', text: "Prefetch waited on last turn's write" },
+        { num: '03', text: 'Bounded wait expired' },
+        { num: '04', text: 'Result dropped, logged at a low level' },
+      ];
+      const allLit = step === 4;
+
+      return wrapSceneHtml(
+        `
+        <div class="header">
+          <span class="mono eyebrow">EACH STEP REASONABLE, THE RESULT SILENT</span>
+          <span class="mono step-pill">${pills[step]}</span>
+        </div>
+
+        <div class="chain-wrap">
+          <div class="chain-row">
+            ${boxes
+              .map((b, idx) => {
+                const isActive = step === idx || allLit;
+                const isPast = !allLit && step > idx;
+                const cls = isActive ? 'lit-coral' : isPast ? 'past-coral' : '';
+                return `
+                ${idx > 0 ? '<div class="c-arrow">-&gt;</div>' : ''}
+                <div class="c-box ${cls}">
+                  <div class="mono c-num">${b.num}</div>
+                  <div class="c-text">${b.text}</div>
+                </div>`;
+              })
+              .join('')}
+          </div>
+
+          <div class="result-strip ${allLit ? 'lit-coral' : ''}">
+            <div class="res-main">answers in 40 ms - no errors - remembers nothing</div>
+            ${
+              allLit
+                ? '<div class="mono alarm-badge">SMOKE ALARM, NO BATTERY</div>'
+                : '<div class="mono status-idle">RETURNED TO USER</div>'
+            }
+          </div>
+        </div>
+
+        <div class="footer mono">
+          <span>EVERY WAIT ON LATE STATE NEEDS A VISIBLE FAILURE</span>
+          <span>STEP ${step + 1} / 5</span>
+        </div>
+        `,
+        `
+        .chain-wrap { display: flex; flex-direction: column; gap: 18px; }
+        .chain-row {
+          display: grid; grid-template-columns: 1fr 24px 1fr 24px 1fr 24px 1fr;
+          align-items: center; gap: 6px;
+        }
+        .c-box {
+          border: 1px solid #22262E; background: #12151B; border-radius: 10px;
+          padding: 15px 13px; min-height: 156px;
+          display: flex; flex-direction: column; justify-content: space-between;
+        }
+        .c-box.lit-coral { border-color: #F87171; background: #1E1315; }
+        .c-box.past-coral { border-color: #6B363B; background: #161114; opacity: 0.78; }
+        .c-num { font-size: 11px; font-weight: 700; color: #8A919E; }
+        .c-box.lit-coral .c-num, .c-box.past-coral .c-num { color: #F87171; }
+        .c-text { font-size: 15px; font-weight: 600; color: #F3F2EE; line-height: 1.3; }
+        .c-arrow {
+          text-align: center; color: #8A919E;
+          font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+          font-size: 15px; font-weight: 700;
+        }
+        .result-strip {
+          border: 1px solid #22262E; background: #12151B; border-radius: 10px;
+          padding: 15px 18px; display: flex; align-items: center; justify-content: space-between; gap: 14px;
+        }
+        .result-strip.lit-coral { border-color: #F87171; background: #1E1315; }
+        .res-main { font-size: 15px; font-weight: 600; color: #F3F2EE; }
+        .status-idle {
+          font-size: 10px; color: #8A919E; border: 1px solid #22262E;
+          background: #0D0F14; padding: 5px 10px; border-radius: 6px; flex-shrink: 0;
+        }
+        .alarm-badge {
+          font-size: 10.5px; font-weight: 700; color: #F87171;
+          border: 1px solid #F87171; background: #0D0F14;
+          padding: 6px 12px; border-radius: 6px; flex-shrink: 0;
+        }
+        `
+      );
+    },
+  },
+
+  // 10. Anatomy of a Personal AI Agent: Context Budget Before & After
+  {
+    filename: 'context-budget-animated.png',
+    keyframes: 4,
+    frameDelayMs: 1450,
+    renderHtml: (step) => {
+      const pills = [
+        'UNBOUNDED',
+        'THE BLOCK GROWS',
+        'HARD CEILING',
+        'WHAT ARRIVES NOW',
+      ];
+      const capVisible = step >= 2;
+      const beforeCut = step >= 2;
+      const afterVisible = step === 3;
+
+      return wrapSceneHtml(
+        `
+        <div class="header">
+          <span class="mono eyebrow">TOKENS PER TURN - BEFORE AND AFTER THE CAP</span>
+          <span class="mono step-pill">${pills[step]}</span>
+        </div>
+
+        <div class="budget-wrap">
+          <div class="axis-row mono">
+            <span class="tick t-0">0</span>
+            <span class="tick t-1000">1,000</span>
+            <span class="tick t-3500">3,500</span>
+          </div>
+
+          <div class="chart-area">
+            ${
+              capVisible
+                ? `<div class="cap-line">
+                     <span class="mono cap-tag">hard cap</span>
+                   </div>`
+                : ''
+            }
+
+            <div class="bar-group">
+              <div class="g-head">
+                <div class="g-left">
+                  <span class="mono g-lbl">BEFORE</span>
+                  ${step === 1 ? '<span class="cap-note">for a four character message</span>' : ''}
+                </div>
+                <span class="mono g-val">12,399 CHARS - 3,444 TOKENS</span>
+              </div>
+              <div class="track">
+                ${
+                  beforeCut
+                    ? `<div class="bar-fill coral" style="width:28.57%"></div>
+                       <div class="bar-dropped">
+                         <span class="cut-badge">cut</span>
+                         <div class="bar-text bar-text-cut">about 50 near duplicate facts, most of them plumbing</div>
+                       </div>`
+                    : `<div class="bar-fill coral ${step === 1 ? 'hatched' : ''}" style="width:98.4%"></div>
+                       <div class="bar-text">about 50 near duplicate facts, most of them plumbing</div>`
+                }
+              </div>
+            </div>
+
+            <div class="bar-group ${afterVisible ? '' : 'group-dim'}">
+              <div class="g-head">
+                <span class="mono g-lbl">AFTER</span>
+                <span class="mono g-val">${afterVisible ? '1,046 tokens - 3,764 chars' : 'pending cap'}</span>
+              </div>
+              <div class="track">
+                ${
+                  afterVisible
+                    ? `<div class="bar-fill emerald" style="width:30%"></div>
+                       <div class="bar-text bar-text-after">identity and active projects</div>`
+                    : `<div class="bar-text muted-lbl">awaiting hard cap</div>`
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer mono">
+          <span>A BLOCK WITHOUT A BUDGET IS A SYSTEM WHERE THE LOUDEST FACT WINS</span>
+          <span>STEP ${step + 1} / 4</span>
+        </div>
+        `,
+        `
+        .budget-wrap { display: flex; flex-direction: column; gap: 8px; }
+        .axis-row {
+          position: relative; height: 18px; font-size: 10px; color: #8A919E;
+          border-bottom: 1px solid #22262E;
+        }
+        .tick { position: absolute; bottom: 4px; }
+        .t-0 { left: 0; }
+        .t-1000 { left: 28.57%; transform: translateX(-50%); }
+        .t-3500 { right: 0; }
+        .chart-area {
+          position: relative; display: flex; flex-direction: column; gap: 22px;
+          padding-top: 24px; padding-bottom: 8px;
+        }
+        .cap-line {
+          position: absolute; left: 28.57%; top: 0; bottom: 0;
+          border-left: 2px dashed #C97A46; z-index: 3;
+        }
+        .cap-tag {
+          position: absolute; top: 0; left: 30px;
+          font-size: 9.5px; font-weight: 700; color: #C97A46;
+          background: #1B1411; border: 1px solid #C97A46;
+          padding: 2px 7px; border-radius: 4px; white-space: nowrap;
+        }
+        .bar-group { display: flex; flex-direction: column; gap: 8px; }
+        .group-dim { opacity: 0.35; }
+        .g-head { display: flex; justify-content: space-between; align-items: baseline; }
+        .g-left { display: flex; align-items: baseline; gap: 12px; }
+        .g-lbl { font-size: 11px; font-weight: 700; color: #F3F2EE; }
+        .cap-note { font-size: 12px; color: #F87171; font-weight: 500; }
+        .g-val { font-size: 10.5px; color: #8A919E; }
+        .track {
+          position: relative; height: 54px; border-radius: 8px;
+          border: 1px solid #22262E; background: #0D0F14; overflow: hidden;
+          display: flex; align-items: center; padding: 0 14px;
+        }
+        .bar-fill {
+          position: absolute; left: 0; top: 0; bottom: 0;
+        }
+        .bar-fill.coral {
+          background: #2A1618; border-right: 2px solid #F87171;
+        }
+        .bar-fill.coral.hatched {
+          background-image: repeating-linear-gradient(
+            -45deg,
+            rgba(248, 113, 113, 0.22),
+            rgba(248, 113, 113, 0.22) 8px,
+            rgba(13, 15, 20, 0.45) 8px,
+            rgba(13, 15, 20, 0.45) 16px
+          );
+        }
+        .bar-dropped {
+          position: absolute; left: 28.57%; width: calc(98.4% - 28.57%); top: 0; bottom: 0;
+          background: rgba(248, 113, 113, 0.22);
+          border: 1.5px dashed #F87171;
+          border-radius: 0 6px 6px 0;
+          display: flex; align-items: center; gap: 10px;
+          padding: 0 14px 0 30px; z-index: 2;
+        }
+        .cut-badge {
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+          font-size: 10.5px; font-weight: 700; letter-spacing: 0.08em;
+          color: #F87171; border: 1px solid rgba(248, 113, 113, 0.55);
+          background: rgba(13, 15, 20, 0.78);
+          padding: 2px 7px; border-radius: 4px; flex-shrink: 0;
+        }
+        .bar-fill.emerald {
+          background: #102418; border-right: 2px solid #4ADE80;
+        }
+        .bar-text {
+          position: relative; z-index: 2; font-size: 13px; font-weight: 600; color: #F3F2EE;
+        }
+        .bar-text-cut {
+          margin-left: 0;
+          color: #8A919E;
+          font-weight: 500;
+          white-space: nowrap;
+        }
+        .bar-text-after {
+          margin-left: calc(30% + 18px);
+          font-size: 12px;
+        }
+        .muted-lbl { color: #8A919E; font-weight: 400; }
+        `
+      );
+    },
+  },
 ];
 
 async function launchBrowser() {
