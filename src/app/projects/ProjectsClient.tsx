@@ -84,6 +84,10 @@ const PROJECT_DIAGRAM_MAP: Record<string, { src: string; alt: string }> = {
     src: '/blog/images/jira-mcp-diagram.svg',
     alt: 'JIRA MCP automation flow diagram',
   },
+  'Hermes': {
+    src: '/blog/images/hermes-desk-overview.svg',
+    alt: 'Hermes assistant diagram: planner hands a brief to a coder agent, reads the diff back, and keeps a memory bank, a wiki and a schedule',
+  },
   'Hindsight memory': {
     src: '/blog/images/hermes-memory-layers.svg',
     alt: 'Three layers of memory architecture diagram',
