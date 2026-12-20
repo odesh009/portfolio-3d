@@ -2,7 +2,7 @@
 title: "Recommendations"
 testimonials:
   - name: "Venkat Ramana G"
-    handle: "@enkat-ramana-g-8496a620"
+    handle: "@venkat-ramana-g-8496a620"
     linkedin: "https://www.linkedin.com/in/venkat-ramana-g-8496a620/"
     avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Sarah"
     text: "It was a pleasure of working with Om in implementing an innovative solution for a US Life Sciences major. He has willingness to contribute on these +1 responsibilities which is something to be desired in any professional. He is a person with strong ownership and driving for results all the time. He is hard working and greatly skilled Salesforce technical professional. Beside this Om has very positive attitude towards work and I will always hold him in the high esteem. I wish Om all the best and hope to be able to work together with him in the future."

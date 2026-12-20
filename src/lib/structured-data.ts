@@ -111,7 +111,7 @@ export function buildProjectsJsonLd(projects: WorldProject[]): ProjectsCollectio
   return {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    name: 'Projects | Om Deshmukh',
+    name: 'Work — Enterprise Cloud, Agentic AI & MCP Systems | Om Deshmukh',
     description:
       'Enterprise architecture, agent tooling and AgriTech prototypes — live, shipped, or both.',
     url: `${SITE_URL}/projects`,

@@ -10,7 +10,7 @@ import {
   useGLTF,
 } from '@react-three/drei';
 import * as THREE from 'three';
-import { HOLO_DOMAINS, type HoloDomainId } from './holoCommandData';
+import { getHoloDomains, type HoloDomainId } from './holoCommandData';
 
 const AVATAR_URL = '/models/character/om-avatar-home.glb';
 const LAND_CLIP = 'Land_Three_Point_RT';
@@ -19,6 +19,7 @@ const STANDING_IDLE_CLIPS = ['Idle_FoldArms_RT', 'Idle_A_RT'] as const;
 const IDLE_FALLBACK_CLIPS = ['Idle_A_RT', 'Idle_FoldArms_RT'] as const;
 
 export interface HoloCommandSceneProps {
+  essayCount: number;
   activeDomain: HoloDomainId;
   activeSectorIndex: number;
   pulseToken: number;
@@ -925,11 +926,13 @@ function GeometricAiRelic({
 /* 5. OM'S ANIMATED 3D HOLOGRAPHIC AVATAR RIG (SUSPENDS ONLY FOR GLB)        */
 /* ========================================================================= */
 function HoloAvatarRig({
+  essayCount,
   activeDomain,
   interactToken,
   spinRef,
   onReady,
 }: {
+  essayCount: number;
   activeDomain: HoloDomainId;
   interactToken: number;
   spinRef: React.MutableRefObject<SpinControlState>;
@@ -963,7 +966,7 @@ function HoloAvatarRig({
   const gazeWeightRef = useRef<number>(1);
   const cameraLookYRef = useRef<number>(0.96);
 
-  const domainCfg = HOLO_DOMAINS[activeDomain];
+  const domainCfg = getHoloDomains(essayCount)[activeDomain];
 
   // Shared hologram shader uniforms updated per-frame with zero allocations
   const holoUniformsRef = useRef({
@@ -1405,19 +1408,24 @@ function HoloAvatarLoader({ accentHex }: { accentHex: string }) {
 /* 6. INSTANT HOLOGRAPHIC STAGE (RENDERS IMMEDIATELY WHILE AVATAR STREAMS)   */
 /* ========================================================================= */
 function HoloCommandStage({
+  essayCount,
   activeDomain,
   activeSectorIndex,
   pulseToken,
   onSelectDomain,
 }: Pick<
   HoloCommandSceneProps,
-  'activeDomain' | 'activeSectorIndex' | 'pulseToken' | 'onSelectDomain'
+  | 'essayCount'
+  | 'activeDomain'
+  | 'activeSectorIndex'
+  | 'pulseToken'
+  | 'onSelectDomain'
 >) {
   const leftRimRef = useRef<THREE.PointLight>(null);
   const rightRimRef = useRef<THREE.PointLight>(null);
   const targetAccentRef = useRef(new THREE.Color('#22D3EE'));
   const targetSecondaryRef = useRef(new THREE.Color('#60A5FA'));
-  const domainCfg = HOLO_DOMAINS[activeDomain];
+  const domainCfg = getHoloDomains(essayCount)[activeDomain];
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
@@ -1580,13 +1588,15 @@ export default function HoloCommandScene(props: HoloCommandSceneProps) {
           }}
         >
           <HoloCommandStage
+            essayCount={props.essayCount}
             activeDomain={props.activeDomain}
             activeSectorIndex={props.activeSectorIndex}
             pulseToken={props.pulseToken}
             onSelectDomain={props.onSelectDomain}
           />
-          <Suspense fallback={<HoloAvatarLoader accentHex={HOLO_DOMAINS[props.activeDomain].accent} />}>
+          <Suspense fallback={<HoloAvatarLoader accentHex={getHoloDomains(props.essayCount)[props.activeDomain].accent} />}>
             <HoloAvatarRig
+              essayCount={props.essayCount}
               activeDomain={props.activeDomain}
               interactToken={props.interactToken}
               spinRef={spinRef}

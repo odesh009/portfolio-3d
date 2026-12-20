@@ -31,7 +31,8 @@ export interface CommandSector {
   secondaryHref?: string;
 }
 
-export const HOLO_DOMAINS: Record<HoloDomainId, HoloDomainConfig> = {
+export function getHoloDomains(essayCount: number): Record<HoloDomainId, HoloDomainConfig> {
+  return {
   all: {
     id: 'all',
     code: 'SYS // ALL CHANNELS',
@@ -96,7 +97,7 @@ export const HOLO_DOMAINS: Record<HoloDomainId, HoloDomainConfig> = {
     tagline: 'Hermes · MCP Servers · Hindsight Memory · Jugaad',
     metrics: [
       { label: 'MCP Servers', value: '2 LIVE' },
-      { label: 'Essays', value: '8 PUB' },
+      { label: 'Essays', value: `${essayCount} PUB` },
       { label: 'AI Cert', value: 'CLAUDE' },
     ],
     stack: ['LangGraph', 'MCP', 'Claude Code', 'Hindsight Memory', 'Agentforce', 'IoT Soil'],
@@ -104,11 +105,13 @@ export const HOLO_DOMAINS: Record<HoloDomainId, HoloDomainConfig> = {
       'Production multi-agent workflows with strict evaluation loops: Bitbucket & Jira MCP servers, Hindsight graph memory with decay/repair, Jugaad AI game, and smart irrigation.',
     targetSectorId: 'writing',
   },
-};
+  };
+}
 
 export const DOMAIN_ORDER: HoloDomainId[] = ['all', 'code', 'cloud', 'ai'];
 
-export const COMMAND_SECTORS: CommandSector[] = [
+export function getCommandSectors(essayCount: number): CommandSector[] {
+  return [
   {
     id: 'about',
     index: '01',
@@ -151,11 +154,11 @@ export const COMMAND_SECTORS: CommandSector[] = [
     title: 'Engineering & Agent Architecture Notes',
     domain: 'ai',
     accent: '#38BDF8',
-    traceLabel: '8 LONG-FORM ESSAYS · AGENT STACKS · GRAPH MEMORY · MCP',
+    traceLabel: `${essayCount} LONG-FORM ESSAYS · AGENT STACKS · GRAPH MEMORY · MCP`,
     summary:
       'Field notes from production: anatomy of a personal AI agent stack, automating PR reviews with MCP, funding gates for real agents, scalable cloud design, and future AgriTech.',
     highlights: ['Personal AI Agent Stack', 'MCP Code Review', 'Agent Funding Gates'],
-    ctaLabel: 'Read 8 Essays',
+    ctaLabel: `Read ${essayCount} Essays`,
     href: '/blog',
     secondaryLabel: 'Inspect Systems',
     secondaryHref: '/projects',
@@ -177,4 +180,5 @@ export const COMMAND_SECTORS: CommandSector[] = [
     secondaryLabel: 'About Om',
     secondaryHref: '/about',
   },
-];
+  ];
+}

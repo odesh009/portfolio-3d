@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { LandingExperience } from '@/components/landing/LandingExperience';
+import { getAllPosts } from '@/lib/markdown';
 
 export const metadata: Metadata = {
   alternates: { canonical: '/' },
@@ -40,7 +41,7 @@ export default function Home() {
         as="fetch"
         crossOrigin="anonymous"
       />
-      <LandingExperience />
+      <LandingExperience essayCount={getAllPosts().length} />
     </>
   );
 }

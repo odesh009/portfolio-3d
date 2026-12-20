@@ -8,9 +8,9 @@ import { ArrowRight, Cpu, Cloud, Code2, Radio, Sparkles } from 'lucide-react';
 import { siteContent } from '@/lib/siteContent';
 import { AgentAuditOffer } from '@/components/offer/AgentAuditOffer';
 import {
-  COMMAND_SECTORS,
   DOMAIN_ORDER,
-  HOLO_DOMAINS,
+  getCommandSectors,
+  getHoloDomains,
   type CommandSector,
   type HoloDomainId,
 } from './holoCommandData';
@@ -63,27 +63,36 @@ function DomainIcon({ id, className }: { id: HoloDomainId; className?: string })
   return <Radio className={className} />;
 }
 
-export function LandingExperience() {
+export function LandingExperience({ essayCount }: { essayCount: number }) {
   const router = useRouter();
   const [activeDomain, setActiveDomain] = useState<HoloDomainId>('all');
   const [activeSectorId, setActiveSectorId] = useState<string>('about');
   const [pulseToken, setPulseToken] = useState<number>(1);
   const [interactToken, setInteractToken] = useState<number>(0);
 
-  const domainCfg = HOLO_DOMAINS[activeDomain];
+  const holoDomains = useMemo(() => getHoloDomains(essayCount), [essayCount]);
+  const commandSectors = useMemo(
+    () => getCommandSectors(essayCount),
+    [essayCount],
+  );
+  const domainCfg = holoDomains[activeDomain];
 
   const activeSectorIndex = useMemo(() => {
-    const idx = COMMAND_SECTORS.findIndex((s) => s.id === activeSectorId);
+    const idx = commandSectors.findIndex((s) => s.id === activeSectorId);
     return idx >= 0 ? idx : 0;
-  }, [activeSectorId]);
+  }, [activeSectorId, commandSectors]);
 
-  const activeSector: CommandSector = COMMAND_SECTORS[activeSectorIndex] ?? COMMAND_SECTORS[0];
+  const activeSector: CommandSector =
+    commandSectors[activeSectorIndex] ?? commandSectors[0];
 
-  const handleSelectDomain = useCallback((domain: HoloDomainId) => {
-    setActiveDomain(domain);
-    setActiveSectorId(HOLO_DOMAINS[domain].targetSectorId);
-    setPulseToken((t) => t + 1);
-  }, []);
+  const handleSelectDomain = useCallback(
+    (domain: HoloDomainId) => {
+      setActiveDomain(domain);
+      setActiveSectorId(holoDomains[domain].targetSectorId);
+      setPulseToken((t) => t + 1);
+    },
+    [holoDomains],
+  );
 
   const handleSelectSector = useCallback(
     (sector: CommandSector) => {
@@ -109,6 +118,7 @@ export function LandingExperience() {
       <div className="pointer-events-none fixed inset-0 z-0 hidden lg:block">
         <div className="pointer-events-auto h-full w-full pt-16">
           <HoloCommandScene
+            essayCount={essayCount}
             activeDomain={activeDomain}
             activeSectorIndex={activeSectorIndex}
             pulseToken={pulseToken}
@@ -160,7 +170,7 @@ export function LandingExperience() {
             aria-label="Filter holographic telemetry by Code, Cloud, or Agentic AI"
           >
             {DOMAIN_ORDER.map((id) => {
-              const cfg = HOLO_DOMAINS[id];
+              const cfg = holoDomains[id];
               const isSelected = activeDomain === id;
               return (
                 <button
@@ -337,6 +347,7 @@ export function LandingExperience() {
         {/* Full-width 3D Holo Stage */}
         <div className="relative h-[340px] w-full overflow-hidden border-b border-cyan-400/15 sm:h-[400px]">
           <HoloCommandScene
+            essayCount={essayCount}
             activeDomain={activeDomain}
             activeSectorIndex={activeSectorIndex}
             pulseToken={pulseToken}
@@ -428,7 +439,7 @@ export function LandingExperience() {
           aria-label="Holographic Command Sectors"
           className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3"
         >
-          {COMMAND_SECTORS.map((sector) => {
+          {commandSectors.map((sector) => {
             const isActive = activeSectorId === sector.id;
             return (
               <div
