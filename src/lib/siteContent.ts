@@ -99,6 +99,17 @@ export interface RecommendationItem {
   text: string;
 }
 
+export interface OfferContent {
+  label: string;
+  title: string;
+  price: string;
+  body: string;
+  deliverables: string[];
+  email: string;
+  subject: string;
+  ctaLabel: string;
+}
+
 export interface SiteContent {
   meta: {
     name: string;
@@ -183,6 +194,7 @@ export interface SiteContent {
     phone?: string;
     availability: string;
   };
+  offer: OfferContent;
 }
 
 export const siteContent = siteData as SiteContent;
