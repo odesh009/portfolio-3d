@@ -223,5 +223,15 @@
     "email": "odesh009@gmail.com",
     "phone": "+91 9960462736",
     "availability": "Open to architecture roles and freelance agent work"
+  },
+  "offer": {
+    "label": "PAID AUDIT",
+    "title": "30-minute agent audit",
+    "price": "₹10,000",
+    "body": "One concrete risk in your Salesforce or agent flow, written up. One fix. One cost estimate. Thirty minutes of my time, done in a day.",
+    "deliverables": ["one risk, written up", "one fix", "one cost estimate"],
+    "email": "odesh009@gmail.com",
+    "subject": "Agent audit — 30 minutes",
+    "ctaLabel": "Book the audit"
   }
 }

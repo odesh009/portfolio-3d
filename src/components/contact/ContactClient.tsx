@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { Copy, Check, Mail, MessageCircle, Phone } from 'lucide-react';
-import type { SiteContent } from '@/lib/siteContent';
+import { siteContent, type SiteContent } from '@/lib/siteContent';
+import { AgentAuditOffer } from '@/components/offer/AgentAuditOffer';
 
 const DEFAULT_PHONE = '+91 9960462736';
 
@@ -153,6 +154,9 @@ export function ContactClient({
                 </div>
               </div>
             </div>
+
+            {/* Paid 30-minute agent audit panel */}
+            <AgentAuditOffer variant="panel" offer={siteContent.offer} />
 
             {/* Links as hairline rows */}
             <div className="mt-12 border-t border-[var(--line)]">

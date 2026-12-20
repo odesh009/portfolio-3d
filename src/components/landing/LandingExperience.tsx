@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { ArrowRight, Cpu, Cloud, Code2, Radio, Sparkles } from 'lucide-react';
+import { siteContent } from '@/lib/siteContent';
+import { AgentAuditOffer } from '@/components/offer/AgentAuditOffer';
 import {
   COMMAND_SECTORS,
   DOMAIN_ORDER,
@@ -421,6 +423,7 @@ export function LandingExperience() {
       {/* BOTTOM 4-SECTOR HOLOGRAPHIC COMMAND DOCK (NO JOURNEY)                 */}
       {/* ===================================================================== */}
       <footer className="relative z-20 mx-auto w-full max-w-[1520px] shrink-0 px-4 py-4 sm:px-8 lg:px-10 lg:py-3.5">
+        <AgentAuditOffer variant="strip" offer={siteContent.offer} />
         <nav
           aria-label="Holographic Command Sectors"
           className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3"
