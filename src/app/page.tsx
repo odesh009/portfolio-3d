@@ -16,10 +16,10 @@ export const metadata: Metadata = {
     siteName: 'Om Deshmukh',
     images: [
       {
-        url: '/images/portrait/om-2026.jpg',
+        url: '/images/og/portfolio-home.jpg',
         width: 1200,
-        height: 798,
-        alt: 'Om Deshmukh',
+        height: 630,
+        alt: 'Om Deshmukh — Solution Architect portfolio home page',
       },
     ],
   },
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     title: 'Om Deshmukh | Solution Architect — Enterprise Cloud & Agentic AI',
     description:
       'Leading enterprise CRM modernisation by day, building production AI agents & MCP servers by night.',
-    images: ['/images/portrait/om-2026.jpg'],
+    images: ['/images/og/portfolio-home.jpg'],
   },
 };
 
