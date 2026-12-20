@@ -17,11 +17,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 
   return {
     title: `${post.title} | Om Deshmukh`,
-    description: post.excerpt || `Read about ${post.title} on Om Deshmukh's blog.`,
+    description: post.excerpt || `Read ${post.title} in Om Deshmukh's writing on agentic AI and enterprise cloud.`,
     alternates: { canonical: `/blog/${slug}` },
     openGraph: {
       title: post.title,
-      description: post.excerpt || `Read about ${post.title} on Om Deshmukh's blog.`,
+      description: post.excerpt || `Read ${post.title} in Om Deshmukh's writing on agentic AI and enterprise cloud.`,
       url: `/blog/${slug}`,
       siteName: 'Om Deshmukh',
       type: 'article',
@@ -41,7 +41,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     twitter: {
       card: 'summary_large_image',
       title: post.title,
-      description: post.excerpt || `Read about ${post.title} on Om Deshmukh's blog.`,
+      description: post.excerpt || `Read ${post.title} in Om Deshmukh's writing on agentic AI and enterprise cloud.`,
       images: [`/blog/images/og/${slug}.png`],
     },
   };

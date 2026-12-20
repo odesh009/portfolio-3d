@@ -563,7 +563,9 @@ export default function ProjectsClient({
     }
   };
 
-  const liveCount = projects.filter((p) => p.featured).length;
+  // "Live" means a public live URL in the data — not merely featured.
+  const liveCount = projects.filter((p) => Boolean(p.liveUrl)).length;
+  const featuredCount = projects.filter((p) => p.featured).length;
   const repoCount = projects.filter((p) => Boolean(p.githubUrl)).length;
 
   const filteredProjects = projects.filter((project) =>
@@ -588,7 +590,7 @@ export default function ProjectsClient({
             <h1 className="dossier-display mt-2.5 text-[clamp(1.95rem,3vw,2.85rem)] leading-[1.06] font-semibold text-[var(--ink)]">
               {`${numberWord(projects.length)} ${projects.length === 1 ? 'system' : 'systems'}.`}{' '}
               <span className="text-cyan-300 holo-glow-text">
-                {`${numberWord(liveCount)} of them mine.`}
+                {`${numberWord(featuredCount)} of them mine.`}
               </span>
             </h1>
             <p className="mt-3 text-[15px] leading-[1.6] text-[var(--ink-70)] max-w-[46ch]">

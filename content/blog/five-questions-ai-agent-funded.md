@@ -34,12 +34,12 @@ Say an agent gets it right the first time ninety times out of a hundred. That is
 |---|---|
 | Right first time | 90 |
 | Right after a retry | 6 |
-| Given up, sent to a person | 4 |
-| Model calls for those 100 jobs | about 112 |
-| Attempts per finished job | 1.24 |
-| Jobs of a person's day given back | 90 |
+| Given up after three attempts, sent to a person | 4 |
+| Model calls for those 100 jobs | 114 |
+| Attempts per finished job | 1.19 |
+| Jobs of a person's day given back | 96 |
 
-Read the last two rows together. The agent made twelve percent more calls than the simple sum, and it still gave back ninety jobs of a person's day. That is a good deal. But you can only make that argument if somebody counted.
+Read the last two rows together. The agent made fourteen percent more calls than the simple sum of one per job, and it still gave back ninety-six jobs of a person's day. That is a good deal. But you can only make that argument if somebody counted.
 
 Ask for: attempts per finished job, and how often a human has to review. Those two numbers are the real price. The headline model cost describes the agent's best day, not its average one.
 
